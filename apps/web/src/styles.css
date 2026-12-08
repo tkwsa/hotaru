@@ -1,0 +1,67 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: #0b0d17;
+  color: #e6e8f5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.topology-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.hud {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 12px 16px;
+  border: 1px solid #2a3060;
+  border-radius: 8px;
+  background: rgb(11 13 23 / 0.8);
+  pointer-events: none;
+}
+
+.hud h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.hud p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #9aa0c3;
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
