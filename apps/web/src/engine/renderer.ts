@@ -17,7 +17,7 @@ const WORLD_ORIGIN: Point = { x: 0, y: 0 };
 
 /**
  * PixiJS で通信トポロジーを描画する。
- * ノード・接続線・光の玉はワールド座標で配置し、画面サイズの変化は world コンテナの位置だけで吸収する。
+ * ノード・接続線・光の玉はワールド座標で配置し、ウィンドウサイズの変化は world コンテナの位置だけで吸収する。
  * 光の玉の座標は React の state を経由せず、PixiJS の ticker で毎フレーム更新する。
  */
 export class TopologyRenderer {
@@ -58,8 +58,14 @@ export class TopologyRenderer {
       autoDensity: true,
       resolution: window.devicePixelRatio,
     });
-    host.appendChild(app.canvas);
-    return new TopologyRenderer(app, createGlowTexture());
+    try {
+      const glowTexture = createGlowTexture();
+      host.appendChild(app.canvas);
+      return new TopologyRenderer(app, glowTexture);
+    } catch (error) {
+      app.destroy({ removeView: true }, { children: true });
+      throw error;
+    }
   }
 
   setTopology(topology: Topology): void {
@@ -84,6 +90,8 @@ export class TopologyRenderer {
   }
 
   emit(event: CommunicationEvent): void {
+    // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
+    if (document.hidden) return;
     const from = this.positions.get(event.source);
     const to = this.positions.get(event.target);
     if (from === undefined || to === undefined) return;

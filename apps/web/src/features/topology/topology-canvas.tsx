@@ -15,6 +15,7 @@ type TopologyCanvasProps = {
 export function TopologyCanvas({ topology, subscribe }: TopologyCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [renderer, setRenderer] = useState<TopologyRenderer>();
+  const [initError, setInitError] = useState<string>();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -22,14 +23,21 @@ export function TopologyCanvas({ topology, subscribe }: TopologyCanvasProps) {
 
     let disposed = false;
     let created: TopologyRenderer | undefined;
-    void TopologyRenderer.create(host).then((instance) => {
-      if (disposed) {
-        instance.destroy();
-        return;
-      }
-      created = instance;
-      setRenderer(instance);
-    });
+    TopologyRenderer.create(host).then(
+      (instance) => {
+        if (disposed) {
+          instance.destroy();
+          return;
+        }
+        created = instance;
+        setRenderer(instance);
+      },
+      (error: Error) => {
+        if (disposed) return;
+        console.error("Failed to initialize the renderer", error);
+        setInitError(error.message);
+      },
+    );
 
     return () => {
       disposed = true;
@@ -47,5 +55,11 @@ export function TopologyCanvas({ topology, subscribe }: TopologyCanvasProps) {
     return subscribe((event) => renderer.emit(event));
   }, [renderer, subscribe]);
 
-  return <div ref={hostRef} className="topology-canvas" />;
+  return (
+    <div ref={hostRef} className="topology-canvas">
+      {initError !== undefined && (
+        <p className="topology-canvas-error">描画を初期化できなかった: {initError}</p>
+      )}
+    </div>
+  );
 }
