@@ -1,2 +1,3 @@
-# network-visualizer
+# hotaru
+
 Visualize service-to-service communication as flowing particles of light
