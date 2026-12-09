@@ -20,7 +20,7 @@ export function App() {
     <main className="app">
       <TopologyCanvas topology={DEMO_TOPOLOGY} subscribe={subscribeDummyEvents} />
       <header className="hud">
-        <h1>network-visualizer</h1>
+        <h1>hotaru</h1>
         <p>ダミーの通信イベントを表示中</p>
         <ul className="legend">
           {LEGEND.map(([status, color]) => (
