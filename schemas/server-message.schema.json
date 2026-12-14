@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tkwsa/hotaru/schemas/server-message.schema.json",
+  "title": "ServerMessage",
+  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement.",
+  "oneOf": [{ "$ref": "#/$defs/SnapshotMessage" }, { "$ref": "#/$defs/EventMessage" }],
+  "$defs": {
+    "SnapshotMessage": {
+      "type": "object",
+      "required": ["type", "topology"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "snapshot" },
+        "topology": { "$ref": "#/$defs/Topology" }
+      }
+    },
+    "EventMessage": {
+      "type": "object",
+      "required": ["type", "event"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "event" },
+        "event": { "$ref": "#/$defs/CommunicationEvent" }
+      }
+    },
+    "Topology": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/TopologyNode" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/TopologyEdge" } }
+      }
+    },
+    "TopologyNode": {
+      "type": "object",
+      "required": ["id", "label"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" }
+      }
+    },
+    "TopologyEdge": {
+      "type": "object",
+      "required": ["source", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 }
+      }
+    },
+    "CommunicationEvent": {
+      "description": "A communication between two services, normalized for visualization.",
+      "type": "object",
+      "required": [
+        "id",
+        "traceId",
+        "spanId",
+        "source",
+        "target",
+        "protocol",
+        "operation",
+        "startedAt",
+        "durationMs",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "traceId": { "type": "string" },
+        "spanId": { "type": "string" },
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "protocol": { "type": "string" },
+        "operation": { "type": "string" },
+        "startedAt": { "description": "Unix time in milliseconds.", "type": "integer" },
+        "durationMs": { "type": "number", "minimum": 0 },
+        "status": { "enum": ["ok", "error"] }
+      }
+    }
+  }
+}

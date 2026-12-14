@@ -1,0 +1,10 @@
+{
+  "type": "snapshot",
+  "topology": {
+    "nodes": [
+      { "id": "api-gateway", "label": "api-gateway" },
+      { "id": "order-service", "label": "order-service" }
+    ],
+    "edges": [{ "source": "api-gateway", "target": "order-service" }]
+  }
+}

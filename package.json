@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @hotaru/web dev",
+    "dev:server": "pnpm --filter @hotaru/web dev:server",
+    "server": "cd apps/server && go run ./cmd/hotaru-server -demo",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

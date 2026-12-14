@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import eventFixture from "../../../../schemas/fixtures/event-message.json?raw";
+import snapshotFixture from "../../../../schemas/fixtures/snapshot-message.json?raw";
+import { parseServerMessage, ServerMessageError } from "./server-message.ts";
+
+// fixture は Go 側のテストでも同じものを読み、エンコード結果と JSON Schema の両方と突き合わせている
+describe("parseServerMessage", () => {
+  it("parses the shared snapshot fixture", () => {
+    expect(parseServerMessage(snapshotFixture)).toEqual({
+      type: "snapshot",
+      topology: {
+        nodes: [
+          { id: "api-gateway", label: "api-gateway" },
+          { id: "order-service", label: "order-service" },
+        ],
+        edges: [{ source: "api-gateway", target: "order-service" }],
+      },
+    });
+  });
+
+  it("parses the shared event fixture", () => {
+    expect(parseServerMessage(eventFixture)).toEqual({
+      type: "event",
+      event: {
+        id: "event-1",
+        traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+        spanId: "00f067aa0ba902b7",
+        source: "api-gateway",
+        target: "order-service",
+        protocol: "http",
+        operation: "POST /orders",
+        startedAt: 1765713600000,
+        durationMs: 12.5,
+        status: "error",
+      },
+    });
+  });
+
+  it.each([
+    ["not JSON", "{"],
+    ["not an object", "[]"],
+    ["unknown type", '{"type":"hello"}'],
+    ["snapshot without edges", '{"type":"snapshot","topology":{"nodes":[]}}'],
+    [
+      "node with empty id",
+      '{"type":"snapshot","topology":{"nodes":[{"id":"","label":""}],"edges":[]}}',
+    ],
+  ])("rejects %s", (_, data) => {
+    expect(() => parseServerMessage(data)).toThrow(ServerMessageError);
+  });
+
+  it.each([
+    ["startedAt", 1.5],
+    ["durationMs", -1],
+  ])("rejects an event with an out-of-range %s", (key, value) => {
+    const message = JSON.parse(eventFixture);
+    message.event[key] = value;
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
+  });
+
+  it("rejects an event with an unknown status", () => {
+    const message = JSON.parse(eventFixture);
+    message.event.status = "timeout";
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(/status/);
+  });
+});
