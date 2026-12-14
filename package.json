@@ -1,0 +1,22 @@
+{
+  "name": "hotaru",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @hotaru/web dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.25.1",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10"
+  }
+}
