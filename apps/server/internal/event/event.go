@@ -5,6 +5,7 @@ package event
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 )
 
@@ -59,6 +60,8 @@ func Normalize(e CommunicationEvent) (CommunicationEvent, error) {
 		return CommunicationEvent{}, fmt.Errorf("%w: target is empty", ErrInvalid)
 	case e.Status != StatusOK && e.Status != StatusError:
 		return CommunicationEvent{}, fmt.Errorf("%w: unknown status %q", ErrInvalid, e.Status)
+	case math.IsNaN(e.DurationMs) || math.IsInf(e.DurationMs, 0):
+		return CommunicationEvent{}, fmt.Errorf("%w: durationMs is %v", ErrInvalid, e.DurationMs)
 	}
 	if e.DurationMs < 0 {
 		e.DurationMs = 0

@@ -45,8 +45,8 @@ func TestNextProducesValidEventsOnKnownRoutes(t *testing.T) {
 	if statuses[event.StatusOK] == 0 || statuses[event.StatusError] == 0 {
 		t.Errorf("statuses = %v, want both ok and error", statuses)
 	}
-	if first, second := NewGenerator(GeneratorOptions{}).Next().ID, g.Next().ID; first == second {
-		t.Errorf("IDs should advance per generator, got %q twice", first)
+	if first, second := g.Next().ID, g.Next().ID; first == second {
+		t.Errorf("IDs should advance on every event, got %q twice", first)
 	}
 }
 

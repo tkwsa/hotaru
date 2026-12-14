@@ -1,26 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
-import type { SubscribeCommunicationEvents } from "../../model/communication-event.ts";
+import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { Selection } from "../../model/selection.ts";
-import type { Topology } from "../../model/topology.ts";
 
 type TopologyCanvasProps = {
-  topology: Topology;
-  subscribe: SubscribeCommunicationEvents;
+  source: CommunicationSource;
   selection: Selection | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
 };
 
 /**
  * PixiJS の描画領域を React に載せる。描画そのものは TopologyRenderer に任せる。
- * renderer の生成・トポロジー反映・イベント購読・選択の反映を別々の effect に分け、props の変化で WebGL を作り直さない。
+ * renderer の生成・供給元の購読・選択の反映を別々の effect に分け、props の変化で WebGL を作り直さない。
  */
-export function TopologyCanvas({
-  topology,
-  subscribe,
-  selection,
-  onSelectionChange,
-}: TopologyCanvasProps) {
+export function TopologyCanvas({ source, selection, onSelectionChange }: TopologyCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const onSelect = useEffectEvent(onSelectionChange);
   const [renderer, setRenderer] = useState<TopologyRenderer>();
@@ -56,17 +49,20 @@ export function TopologyCanvas({
   }, []);
 
   useEffect(() => {
-    renderer?.setTopology(topology);
-  }, [renderer, topology]);
-
-  useEffect(() => {
     renderer?.setSelection(selection);
   }, [renderer, selection]);
 
   useEffect(() => {
     if (renderer === undefined) return;
-    return subscribe((event) => renderer.emit(event));
-  }, [renderer, subscribe]);
+    // トポロジーも React の state を経由させずに渡す。state を挟むと、スナップショットの直後に届いた
+    // イベントが反映前の古いグラフに描かれ、遅れて来たトポロジーのリセットで消えてしまう
+    const stopTopology = source.subscribeTopology((topology) => renderer.setTopology(topology));
+    const stopEvents = source.subscribeEvents((event) => renderer.emit(event));
+    return () => {
+      stopEvents();
+      stopTopology();
+    };
+  }, [renderer, source]);
 
   return (
     <div className="topology-canvas">

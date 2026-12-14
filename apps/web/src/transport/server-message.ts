@@ -29,8 +29,9 @@ function field<T>(
 
 const isString = (value: unknown): value is string => typeof value === "string";
 const isNonEmptyString = (value: unknown): value is string => isString(value) && value !== "";
-const isFiniteNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
+const isInteger = (value: unknown): value is number => Number.isInteger(value);
+const isNonNegativeNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
 const isStatus = (value: unknown): value is CommunicationEvent["status"] =>
   value === "ok" || value === "error";
 
@@ -67,8 +68,8 @@ function parseEvent(value: unknown): CommunicationEvent {
     target: field(value, "target", isNonEmptyString, "a non-empty string"),
     protocol: field(value, "protocol", isString, "a string"),
     operation: field(value, "operation", isString, "a string"),
-    startedAt: field(value, "startedAt", isFiniteNumber, "a number"),
-    durationMs: field(value, "durationMs", isFiniteNumber, "a number"),
+    startedAt: field(value, "startedAt", isInteger, "an integer"),
+    durationMs: field(value, "durationMs", isNonNegativeNumber, "a non-negative number"),
     status: field(value, "status", isStatus, '"ok" or "error"'),
   };
 }

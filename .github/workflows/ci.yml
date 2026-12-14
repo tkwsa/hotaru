@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
+      # also checks formatting (gofmt, goimports in .golangci.yml)
       - run: golangci-lint run
       - run: go test -race ./...

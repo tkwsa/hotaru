@@ -5,12 +5,10 @@ import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import type { Selection } from "./model/selection.ts";
-import type { Topology } from "./model/topology.ts";
 import { useCommunicationStats } from "./stores/communication-stats.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 
 const SOURCE = createCommunicationSource(import.meta.env, window.location);
-const EMPTY_TOPOLOGY: Topology = { nodes: [], edges: [] };
 
 const STATUS_TEXT: Record<SourceStatus, string> = {
   demo: "ダミーの通信イベントを表示中",
@@ -23,25 +21,18 @@ const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
 export function App() {
   const [selection, setSelection] = useState<Selection>();
-  const [topology, setTopology] = useState(EMPTY_TOPOLOGY);
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats((state) => state.record);
 
-  useEffect(() => SOURCE.subscribeTopology(setTopology), []);
   useEffect(() => SOURCE.subscribeStatus(setStatus), []);
   useEffect(() => SOURCE.subscribeEvents(recordEvent), [recordEvent]);
 
   return (
     <main className="app">
-      <TopologyCanvas
-        topology={topology}
-        subscribe={SOURCE.subscribeEvents}
-        selection={selection}
-        onSelectionChange={setSelection}
-      />
+      <TopologyCanvas source={SOURCE} selection={selection} onSelectionChange={setSelection} />
       <header className="hud">
         <h1>hotaru</h1>
-        <p className={status === "reconnecting" ? "hud-warning" : undefined}>
+        <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
           {status === undefined ? "" : STATUS_TEXT[status]}
         </p>
         <ul className="legend">

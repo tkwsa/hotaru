@@ -2,6 +2,7 @@ package event
 
 import (
 	"errors"
+	"math"
 	"testing"
 )
 
@@ -50,6 +51,8 @@ func TestNormalizeRejectsUndrawableEvents(t *testing.T) {
 		"empty source":   func(e *CommunicationEvent) { e.Source = "" },
 		"empty target":   func(e *CommunicationEvent) { e.Target = "\t" },
 		"unknown status": func(e *CommunicationEvent) { e.Status = "timeout" },
+		"NaN duration":   func(e *CommunicationEvent) { e.DurationMs = math.NaN() },
+		"inf duration":   func(e *CommunicationEvent) { e.DurationMs = math.Inf(1) },
 	}
 	for name, mutate := range tests {
 		t.Run(name, func(t *testing.T) {

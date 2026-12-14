@@ -49,6 +49,15 @@ describe("parseServerMessage", () => {
     expect(() => parseServerMessage(data)).toThrow(ServerMessageError);
   });
 
+  it.each([
+    ["startedAt", 1.5],
+    ["durationMs", -1],
+  ])("rejects an event with an out-of-range %s", (key, value) => {
+    const message = JSON.parse(eventFixture);
+    message.event[key] = value;
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
+  });
+
   it("rejects an event with an unknown status", () => {
     const message = JSON.parse(eventFixture);
     message.event.status = "timeout";

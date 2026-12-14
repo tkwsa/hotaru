@@ -20,7 +20,8 @@ import (
 const shutdownTimeout = 5 * time.Second
 
 func main() {
-	addr := flag.String("addr", ":8080", "address to listen on")
+	addr := flag.String("addr", "localhost:8080",
+		"address to listen on; use :8080 to accept connections from other hosts")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")

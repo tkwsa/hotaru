@@ -10,9 +10,15 @@ import (
 	"github.com/coder/websocket"
 )
 
-// writeTimeout bounds each write; a browser that cannot keep up within it is
-// disconnected.
-const writeTimeout = 5 * time.Second
+const (
+	// writeTimeout bounds each write and ping; a browser that cannot keep up
+	// within it is disconnected.
+	writeTimeout = 5 * time.Second
+	// pingInterval finds browsers that vanished without closing the
+	// connection, which would otherwise hold a subscriber while nothing is
+	// published.
+	pingInterval = 30 * time.Second
+)
 
 // Handler upgrades requests to WebSocket, sends the message from snapshot
 // first, and then streams what the hub broadcasts. The connection subscribes
@@ -47,10 +53,17 @@ func Handler(hub *Hub, snapshot func() ([]byte, error), originPatterns []string,
 			return
 		}
 
+		pinger := time.NewTicker(pingInterval)
+		defer pinger.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
+			case <-pinger.C:
+				if err := ping(ctx, conn); err != nil {
+					logWriteError(logger, err)
+					return
+				}
 			case <-subscription.Dropped():
 				_ = conn.Close(websocket.StatusTryAgainLater, "client fell behind")
 				return
@@ -68,6 +81,12 @@ func write(ctx context.Context, conn *websocket.Conn, msg []byte) error {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	return conn.Write(ctx, websocket.MessageText, msg)
+}
+
+func ping(ctx context.Context, conn *websocket.Conn) error {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	return conn.Ping(ctx)
 }
 
 func logWriteError(logger *slog.Logger, err error) {

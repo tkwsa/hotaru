@@ -54,11 +54,12 @@ func (s *Server) Publish(e event.CommunicationEvent) error {
 	if err != nil {
 		return err
 	}
-	s.topology.Observe(normalized)
 	msg, err := protocol.EncodeEvent(normalized)
 	if err != nil {
 		return err
 	}
+	// Record the route only for events that reach the browsers.
+	s.topology.Observe(normalized)
 	s.hub.Broadcast(msg)
 	return nil
 }
