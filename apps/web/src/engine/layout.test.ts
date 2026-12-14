@@ -1,23 +1,75 @@
 import { describe, expect, it } from "vitest";
-import { circularLayout } from "./layout.ts";
+import { alignToPrevious, layeredLayout } from "./layout.ts";
 
-describe("circularLayout", () => {
-  it("places a single node at the center", () => {
-    const positions = circularLayout(["a"], { x: 100, y: 50 }, 80);
-    expect(positions.get("a")).toEqual({ x: 100, y: 50 });
+const size = { width: 140, height: 44 };
+
+describe("layeredLayout", () => {
+  it("places callers to the left of callees", async () => {
+    const positions = await layeredLayout(
+      [
+        { id: "web", ...size },
+        { id: "api", ...size },
+        { id: "db", ...size },
+      ],
+      [
+        { source: "web", target: "api" },
+        { source: "api", target: "db" },
+      ],
+    );
+    const web = positions.get("web");
+    const api = positions.get("api");
+    const db = positions.get("db");
+    if (web === undefined || api === undefined || db === undefined) {
+      throw new Error("missing position");
+    }
+    expect(web.x).toBeLessThan(api.x);
+    expect(api.x).toBeLessThan(db.x);
   });
 
-  it("places the first node at the top and the rest clockwise on the circle", () => {
-    const positions = circularLayout(["a", "b", "c", "d"], { x: 0, y: 0 }, 10);
-    expect(positions.get("a")?.x).toBeCloseTo(0);
-    expect(positions.get("a")?.y).toBeCloseTo(-10);
-    expect(positions.get("b")?.x).toBeCloseTo(10);
-    expect(positions.get("b")?.y).toBeCloseTo(0);
-    expect(positions.get("c")?.y).toBeCloseTo(10);
-    expect(positions.get("d")?.x).toBeCloseTo(-10);
+  it("does not overlap nodes in the same layer", async () => {
+    const positions = await layeredLayout(
+      [
+        { id: "api", ...size },
+        { id: "users", ...size },
+        { id: "orders", ...size },
+      ],
+      [
+        { source: "api", target: "users" },
+        { source: "api", target: "orders" },
+      ],
+    );
+    const users = positions.get("users");
+    const orders = positions.get("orders");
+    if (users === undefined || orders === undefined) throw new Error("missing position");
+    expect(Math.abs(users.y - orders.y)).toBeGreaterThanOrEqual(size.height);
   });
 
-  it("returns an empty map for no nodes", () => {
-    expect(circularLayout([], { x: 0, y: 0 }, 10).size).toBe(0);
+  it("ignores edges to unknown nodes", async () => {
+    const positions = await layeredLayout([{ id: "a", ...size }], [{ source: "a", target: "x" }]);
+    expect([...positions.keys()]).toEqual(["a"]);
+  });
+});
+
+describe("alignToPrevious", () => {
+  it("shifts the layout so that the shared nodes keep their centroid", () => {
+    const aligned = alignToPrevious(
+      new Map([
+        ["a", { x: 0, y: 0 }],
+        ["b", { x: 100, y: 0 }],
+        ["new", { x: 200, y: 50 }],
+      ]),
+      new Map([
+        ["a", { x: 500, y: 300 }],
+        ["b", { x: 620, y: 300 }],
+      ]),
+    );
+    expect(aligned.get("a")).toEqual({ x: 510, y: 300 });
+    expect(aligned.get("b")).toEqual({ x: 610, y: 300 });
+    expect(aligned.get("new")).toEqual({ x: 710, y: 350 });
+  });
+
+  it("keeps the layout as is when no node is shared", () => {
+    const next = new Map([["a", { x: 1, y: 2 }]]);
+    expect(alignToPrevious(next, new Map())).toEqual(next);
   });
 });

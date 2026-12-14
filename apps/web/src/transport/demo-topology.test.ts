@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { topologyFromRoutes } from "./demo-topology.ts";
+import {
+  DEMO_DISCOVERED_ROUTES,
+  DEMO_INITIAL_ROUTES,
+  topologyFromRoutes,
+} from "./demo-topology.ts";
 
 describe("topologyFromRoutes", () => {
   it("builds unique nodes and one edge per route", () => {
@@ -12,5 +16,13 @@ describe("topologyFromRoutes", () => {
       { source: "a", target: "b" },
       { source: "b", target: "c" },
     ]);
+  });
+});
+
+describe("demo routes", () => {
+  it("discover at least one service that is not in the initial topology", () => {
+    const initial = new Set(topologyFromRoutes(DEMO_INITIAL_ROUTES).nodes.map((node) => node.id));
+    const discovered = topologyFromRoutes(DEMO_DISCOVERED_ROUTES).nodes.map((node) => node.id);
+    expect(discovered.some((id) => !initial.has(id))).toBe(true);
   });
 });

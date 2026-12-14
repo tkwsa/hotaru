@@ -1,5 +1,6 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { Point, TopologyNode } from "../model/topology.ts";
+import { SELECTION_COLOR } from "./status-colors.ts";
 
 const MIN_NODE_WIDTH = 140;
 const NODE_PADDING_X = 16;
@@ -8,25 +9,54 @@ const NODE_RADIUS = 10;
 const NODE_FILL = 0x161a33;
 const NODE_STROKE = 0x5b6bd8;
 const LABEL_COLOR = 0xe6e8f5;
+// ズームしてもラベルがぼやけないよう、画面解像度より高めに描いておく
+const LABEL_RESOLUTION_SCALE = 2;
 
-/** サービスを表す角丸の四角形とラベル。position はノード中心。 */
-export function createNodeView(node: TopologyNode, position: Point): Container {
-  const view = new Container();
-  view.label = node.id;
-  view.position.set(position.x, position.y);
+/** サービスを表す角丸の四角形とラベル。container の position がノード中心。 */
+export class NodeView {
+  readonly container = new Container();
+  readonly width: number;
+  readonly height = NODE_HEIGHT;
+  private readonly box = new Graphics();
 
-  const label = new Text({
-    text: node.label,
-    style: { fill: LABEL_COLOR, fontSize: 14, fontFamily: "ui-monospace, monospace" },
-  });
-  label.anchor.set(0.5);
+  constructor(node: TopologyNode) {
+    this.container.label = node.id;
+    this.container.eventMode = "static";
+    this.container.cursor = "pointer";
+    this.container.interactiveChildren = false;
 
-  const width = Math.max(MIN_NODE_WIDTH, label.width + NODE_PADDING_X * 2);
-  const box = new Graphics()
-    .roundRect(-width / 2, -NODE_HEIGHT / 2, width, NODE_HEIGHT, NODE_RADIUS)
-    .fill({ color: NODE_FILL })
-    .stroke({ width: 2, color: NODE_STROKE });
+    const label = new Text({
+      text: node.label,
+      style: { fill: LABEL_COLOR, fontSize: 14, fontFamily: "ui-monospace, monospace" },
+      resolution: window.devicePixelRatio * LABEL_RESOLUTION_SCALE,
+    });
+    label.anchor.set(0.5);
 
-  view.addChild(box, label);
-  return view;
+    this.width = Math.max(MIN_NODE_WIDTH, label.width + NODE_PADDING_X * 2);
+    // 子要素の当たり判定を切っているので、ノード全体をクリック・ドラッグの対象にする
+    this.container.hitArea = new Rectangle(
+      -this.width / 2,
+      -this.height / 2,
+      this.width,
+      this.height,
+    );
+    this.setSelected(false);
+    this.container.addChild(this.box, label);
+  }
+
+  moveTo(position: Point): void {
+    this.container.position.set(position.x, position.y);
+  }
+
+  destroy(): void {
+    this.container.destroy({ children: true });
+  }
+
+  setSelected(selected: boolean): void {
+    this.box
+      .clear()
+      .roundRect(-this.width / 2, -this.height / 2, this.width, this.height, NODE_RADIUS)
+      .fill({ color: NODE_FILL })
+      .stroke({ width: 2, color: selected ? SELECTION_COLOR : NODE_STROKE });
+  }
 }
