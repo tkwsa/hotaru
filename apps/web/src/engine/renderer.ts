@@ -68,6 +68,8 @@ export class TopologyRenderer {
   private readonly graph = new TopologyGraph();
   private readonly positions = new Map<string, Point>();
   private readonly nodeViews = new Map<string, NodeView>();
+  /** 通信から見つかり、まだレイアウトで位置が決まっていない（仮置きの）ノード */
+  private readonly unplacedNodes = new Set<string>();
   private readonly transition = new LayoutTransition();
   private readonly resizeObserver: ResizeObserver;
   private selection: Selection | undefined;
@@ -146,6 +148,7 @@ export class TopologyRenderer {
     this.positions.clear();
     for (const view of this.nodeViews.values()) view.destroy();
     this.nodeViews.clear();
+    this.unplacedNodes.clear();
     for (const particle of this.activeParticles) this.pool.release(particle);
     this.activeParticles.clear();
 
@@ -154,6 +157,7 @@ export class TopologyRenderer {
     this.hasLaidOut = false;
     this.world.visible = false;
     this.cameraMovedByUser = false;
+    this.setSelection(this.selection);
     this.relayout();
   }
 
@@ -206,6 +210,7 @@ export class TopologyRenderer {
       const start =
         neighbor === undefined ? { x: 0, y: 0 } : { x: neighbor.x + offset, y: neighbor.y };
       this.addNodeView(id, id, start);
+      this.unplacedNodes.add(id);
     }
     this.edgesDirty = true;
     clearTimeout(this.relayoutTimer);
@@ -238,7 +243,10 @@ export class TopologyRenderer {
   }
 
   private applyLayout(layout: ReadonlyMap<string, Point>): void {
-    const targets = this.hasLaidOut ? alignToPrevious(layout, this.positions) : layout;
+    // 仮置きのノードを基準に混ぜると、ノードが増えるたびに既存のノードまでずれる
+    const placed = new Map([...this.positions].filter(([id]) => !this.unplacedNodes.has(id)));
+    const targets = this.hasLaidOut ? alignToPrevious(layout, placed) : layout;
+    for (const id of layout.keys()) this.unplacedNodes.delete(id);
     const dragging = this.drag?.nodeId;
     const moves = [...targets].flatMap(([id, to]) => {
       const point = this.positions.get(id);
@@ -348,6 +356,11 @@ export class TopologyRenderer {
   private readonly onPointerMove = (event: FederatedPointerEvent): void => {
     const drag = this.drag;
     if (drag === undefined || event.pointerId !== drag.pointerId) return;
+    // フォーカス喪失などで pointerup を受け取れなかったときは、ボタンが離れた時点でドラッグを終える
+    if (event.buttons === 0) {
+      this.endDrag();
+      return;
+    }
     const screen = { x: event.global.x, y: event.global.y };
     if (!drag.moved) {
       if (Math.hypot(screen.x - drag.start.x, screen.y - drag.start.y) < DRAG_THRESHOLD_PX) return;
@@ -373,8 +386,7 @@ export class TopologyRenderer {
   private readonly onPointerUp = (event: FederatedPointerEvent): void => {
     const drag = this.drag;
     if (drag === undefined || event.pointerId !== drag.pointerId) return;
-    this.drag = undefined;
-    this.app.stage.cursor = "grab";
+    this.endDrag();
     if (!drag.moved) this.options.onSelect(this.selectionAt(drag.start, drag.nodeId));
   };
 
@@ -383,6 +395,11 @@ export class TopologyRenderer {
     const target = event.target;
     if (!(target instanceof Container) || target.parent !== this.nodeLayer) return undefined;
     return this.nodeViews.has(target.label) ? target.label : undefined;
+  }
+
+  private endDrag(): void {
+    this.drag = undefined;
+    this.app.stage.cursor = "grab";
   }
 
   private selectionAt(screen: Point, nodeId: string | undefined): Selection | undefined {
