@@ -8,7 +8,8 @@ export type DemoRoute = {
   operations: readonly string[];
 };
 
-export const DEMO_ROUTES: readonly DemoRoute[] = [
+/** 起動時点で分かっているサービス間ルート。 */
+export const DEMO_INITIAL_ROUTES: readonly DemoRoute[] = [
   {
     source: "web",
     target: "api-gateway",
@@ -53,6 +54,27 @@ export const DEMO_ROUTES: readonly DemoRoute[] = [
   },
   { source: "user-service", target: "redis", protocol: "redis", operations: ["GET session"] },
   { source: "inventory-service", target: "redis", protocol: "redis", operations: ["DECR stock"] },
+];
+
+/** 起動後の通信で初めて見つかるサービス間ルート。ノードの動的追加を見せるために使う。 */
+export const DEMO_DISCOVERED_ROUTES: readonly DemoRoute[] = [
+  {
+    source: "order-service",
+    target: "notification-service",
+    protocol: "kafka",
+    operations: ["publish order.created"],
+  },
+  {
+    source: "notification-service",
+    target: "mail-provider",
+    protocol: "http",
+    operations: ["POST /v1/messages"],
+  },
+];
+
+export const DEMO_ROUTES: readonly DemoRoute[] = [
+  ...DEMO_INITIAL_ROUTES,
+  ...DEMO_DISCOVERED_ROUTES,
 ];
 
 export function topologyFromRoutes(routes: readonly DemoRoute[]): Topology {
