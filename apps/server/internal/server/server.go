@@ -1,0 +1,68 @@
+// Package server wires the event pipeline: normalize, update the topology,
+// and broadcast to browsers.
+package server
+
+import (
+	"log/slog"
+	"net/http"
+
+	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
+	"github.com/tkwsa/hotaru/apps/server/internal/topology"
+	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
+)
+
+// Options configures a Server.
+type Options struct {
+	// AllowedOrigins lists the cross-origin hosts browsers may connect from,
+	// such as "localhost:5173".
+	AllowedOrigins []string
+	Logger         *slog.Logger
+}
+
+// Server receives communication events from producers and streams them to
+// browsers.
+type Server struct {
+	topology *topology.Manager
+	hub      *websocket.Hub
+	handler  http.Handler
+}
+
+// New returns a Server with an empty topology.
+func New(opts Options) *Server {
+	logger := opts.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
+	s := &Server{topology: topology.NewManager(), hub: websocket.NewHub(websocket.DefaultBufferSize)}
+
+	mux := http.NewServeMux()
+	mux.Handle("GET /ws", websocket.Handler(s.hub, s.snapshot, opts.AllowedOrigins, logger))
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	s.handler = mux
+	return s
+}
+
+// Handler serves /ws and /healthz.
+func (s *Server) Handler() http.Handler { return s.handler }
+
+// Publish normalizes e, records its route and sends it to every browser.
+func (s *Server) Publish(e event.CommunicationEvent) error {
+	normalized, err := event.Normalize(e)
+	if err != nil {
+		return err
+	}
+	s.topology.Observe(normalized)
+	msg, err := protocol.EncodeEvent(normalized)
+	if err != nil {
+		return err
+	}
+	s.hub.Broadcast(msg)
+	return nil
+}
+
+func (s *Server) snapshot() ([]byte, error) {
+	return protocol.EncodeSnapshot(s.topology.Snapshot())
+}

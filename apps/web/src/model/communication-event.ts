@@ -21,4 +21,7 @@ export type CommunicationEvent = {
 export type CommunicationEventListener = (event: CommunicationEvent) => void;
 
 /** 通信イベントの購読。戻り値の関数で購読を解除する。ダミー・WebSocket など供給元を問わない契約。 */
-export type SubscribeCommunicationEvents = (listener: CommunicationEventListener) => () => void;
+export type SubscribeCommunicationEvents = (listener: CommunicationEventListener) => Unsubscribe;
+
+/** 購読を解除する。 */
+export type Unsubscribe = () => void;
