@@ -30,6 +30,9 @@ type pendingSpan struct {
 // the source and the callee's service is the target. It is safe for
 // concurrent use.
 //
+// Each caller pairs with one callee: when several consumers handle one
+// message (fan-out), only the first is drawn and the rest expire.
+//
 // A caller span whose callee does not report within the pair timeout is
 // still drawn if its attributes name the callee (Span.Peer). A callee span
 // whose caller never reports is dropped, since the source is unknown.
@@ -41,6 +44,8 @@ type Assembler struct {
 	// callers are keyed by their own span ID, callees by their parent's.
 	callers map[spanKey]pendingSpan
 	callees map[spanKey]pendingSpan
+	// overflow counts spans dropped because maxPending was reached.
+	overflow int
 }
 
 // NewAssembler returns an Assembler that waits up to pairTimeout for the
@@ -88,6 +93,7 @@ func (a *Assembler) Add(s Span, now time.Time) (event.CommunicationEvent, bool) 
 
 func (a *Assembler) hold(pending map[spanKey]pendingSpan, key spanKey, s Span, now time.Time) {
 	if a.pending() >= a.maxPending {
+		a.overflow++
 		return
 	}
 	pending[key] = pendingSpan{span: s, arrived: now}
@@ -123,6 +129,16 @@ func (a *Assembler) Pending() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.pending()
+}
+
+// TakeOverflow returns the number of spans dropped because too many were
+// pending, and resets it.
+func (a *Assembler) TakeOverflow() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	n := a.overflow
+	a.overflow = 0
+	return n
 }
 
 func (a *Assembler) pending() int { return len(a.callers) + len(a.callees) }

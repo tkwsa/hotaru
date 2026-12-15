@@ -134,20 +134,38 @@ func TestProtocolOf(t *testing.T) {
 	}
 }
 
-func TestPeerOfPrefersPeerService(t *testing.T) {
-	attrs := map[string]string{"server.address": "10.0.0.5", "peer.service": "payments", "db.system": "redis"}
-	if got := peerOf(attrs); got != "payments" {
-		t.Errorf("peerOf = %q, want payments", got)
+func TestPeerOf(t *testing.T) {
+	tests := []struct {
+		name     string
+		attrs    map[string]string
+		protocol string
+		terminal bool
+		want     string
+	}{
+		{"peer.service first", map[string]string{"server.address": "10.0.0.5", "peer.service": "payments"}, "http", false, "payments"},
+		{"address", map[string]string{"server.address": "api.example.com"}, "http", false, "api.example.com"},
+		{"database by system, not address", map[string]string{"server.address": "10.0.0.5"}, "postgresql", true, "postgresql"},
+		{"database with peer.service", map[string]string{"peer.service": "orders-db"}, "postgresql", true, "orders-db"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := peerOf(tt.attrs, tt.protocol, tt.terminal); got != tt.want {
+				t.Errorf("peerOf = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 
 func TestDatabaseCallerIsTerminal(t *testing.T) {
 	data := &tracepb.TracesData{ResourceSpans: []*tracepb.ResourceSpans{resourceSpans("orders",
 		&tracepb.Span{
-			TraceId:    traceID,
-			SpanId:     clientID,
-			Kind:       tracepb.Span_SPAN_KIND_CLIENT,
-			Attributes: []*commonpb.KeyValue{stringAttr("db.system.name", "postgresql")},
+			TraceId: traceID,
+			SpanId:  clientID,
+			Kind:    tracepb.Span_SPAN_KIND_CLIENT,
+			Attributes: []*commonpb.KeyValue{
+				stringAttr("db.system.name", "postgresql"),
+				stringAttr("server.address", "10.0.0.5"),
+			},
 		},
 	)}}
 	spans := SpansFromTraces(data)

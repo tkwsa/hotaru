@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
@@ -36,17 +37,24 @@ type Options struct {
 
 // Receiver serves the OTLP/HTTP traces endpoint. It accepts the binary
 // protobuf encoding, plain or gzip-compressed, which is what the
-// OpenTelemetry Collector's otlphttp exporter sends by default.
+// OpenTelemetry Collector's otlp_http exporter sends by default.
+//
+// Events beyond DefaultEventsPerSecond are dropped, so that a large batch
+// of spans does not overflow the browsers' buffers and disconnect them.
 type Receiver struct {
 	assembler *Assembler
+	limiter   *limiter
 	publish   func(event.CommunicationEvent) error
 	logger    *slog.Logger
+	// limited counts events dropped by the limiter since the last report.
+	limited atomic.Int64
 }
 
 // New returns a Receiver configured by opts.
 func New(opts Options) *Receiver {
 	r := &Receiver{
 		assembler: NewAssembler(DefaultPairTimeout, DefaultMaxPending),
+		limiter:   newLimiter(DefaultEventsPerSecond, DefaultEventBurst),
 		publish:   opts.Publish,
 		logger:    opts.Logger,
 	}
@@ -63,7 +71,8 @@ func (r *Receiver) Handler() http.Handler {
 	return mux
 }
 
-// Run releases spans whose other end did not arrive in time, until ctx ends.
+// Run releases spans whose other end did not arrive in time, and reports
+// what was dropped, once a second until ctx ends.
 func (r *Receiver) Run(ctx context.Context) {
 	ticker := time.NewTicker(expireEvery)
 	defer ticker.Stop()
@@ -72,9 +81,11 @@ func (r *Receiver) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			for _, e := range r.assembler.Expire(time.Now()) {
-				r.send(e)
+			now := time.Now()
+			for _, e := range r.assembler.Expire(now) {
+				r.send(e, now)
 			}
+			r.reportDrops()
 		}
 	}
 }
@@ -110,7 +121,7 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 	now := time.Now()
 	for _, span := range SpansFromTraces(&data) {
 		if e, ok := r.assembler.Add(span, now); ok {
-			r.send(e)
+			r.send(e, now)
 		}
 	}
 
@@ -119,9 +130,24 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (r *Receiver) send(e event.CommunicationEvent) {
+func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {
+	if !r.limiter.allow(now) {
+		r.limited.Add(1)
+		return
+	}
 	if err := r.publish(e); err != nil {
 		r.logger.Warn("drop communication event", "id", e.ID, "error", err)
+	}
+}
+
+func (r *Receiver) reportDrops() {
+	if n := r.limited.Swap(0); n > 0 {
+		r.logger.Warn("drop communication events over the rate limit",
+			"count", n, "eventsPerSecond", DefaultEventsPerSecond)
+	}
+	if n := r.assembler.TakeOverflow(); n > 0 {
+		r.logger.Warn("drop spans: too many waiting for the other end of their call",
+			"count", n, "maxPending", DefaultMaxPending)
 	}
 }
 

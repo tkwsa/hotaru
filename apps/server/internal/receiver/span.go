@@ -100,7 +100,7 @@ func convertSpan(span *tracepb.Span, service string) (Span, bool) {
 		Service:      service,
 		Protocol:     protocol,
 		Operation:    operationOf(span.GetName(), attrs),
-		Peer:         peerOf(attrs),
+		Peer:         peerOf(attrs, protocol, terminal),
 		Terminal:     terminal,
 		Start:        time.Unix(0, int64(start)), //nolint:gosec // Unix nanoseconds fit in int64 until 2262
 		Duration:     duration,
@@ -133,14 +133,18 @@ func operationOf(name string, attrs map[string]string) string {
 	return name
 }
 
-func peerOf(attrs map[string]string) string {
+// peerOf names the callee. A database is named after its system (the
+// protocol), not its address, so that one database reached by host name and
+// by IP stays one node.
+func peerOf(attrs map[string]string, protocol string, terminal bool) string {
+	if terminal {
+		return cmp.Or(attrs["peer.service"], protocol)
+	}
 	return cmp.Or(
 		attrs["peer.service"],
 		attrs["messaging.destination.name"],
 		attrs["server.address"],
 		attrs["net.peer.name"],
-		attrs["db.system.name"],
-		attrs["db.system"],
 	)
 }
 

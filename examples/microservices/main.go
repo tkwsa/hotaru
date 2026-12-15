@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -144,7 +145,11 @@ func parseRates(value string) (map[string]float64, error) {
 		if !ok || err != nil || rate < 0 || rate > 1 {
 			return nil, fmt.Errorf("error rate %q: want service=rate with rate from 0 to 1", pair)
 		}
-		rates[strings.TrimSpace(name)] = rate
+		name = strings.TrimSpace(name)
+		if !slices.Contains(allServices, name) {
+			return nil, fmt.Errorf("error rate %q: unknown service %q; want one of %v", pair, name, allServices)
+		}
+		rates[name] = rate
 	}
 	return rates, nil
 }

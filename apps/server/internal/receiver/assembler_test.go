@@ -156,4 +156,10 @@ func TestAssemblerHoldsAtMostMaxPending(t *testing.T) {
 	if a.Pending() != 2 {
 		t.Errorf("pending = %d, want the limit 2", a.Pending())
 	}
+	if n := a.TakeOverflow(); n != 1 {
+		t.Errorf("overflow = %d, want 1", n)
+	}
+	if n := a.TakeOverflow(); n != 0 {
+		t.Errorf("overflow after taking = %d, want 0", n)
+	}
 }

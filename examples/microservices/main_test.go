@@ -15,7 +15,7 @@ func TestParseRates(t *testing.T) {
 		t.Errorf("parseRates = %v, want %v", got, want)
 	}
 
-	for _, bad := range []string{"payments", "payments=x", "payments=1.5", "payments=-0.1"} {
+	for _, bad := range []string{"payments", "payments=x", "payments=1.5", "payments=-0.1", "payment=0.5", "=0.5"} {
 		if _, err := parseRates(bad); err == nil {
 			t.Errorf("parseRates(%q) succeeded", bad)
 		}
