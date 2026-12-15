@@ -101,13 +101,13 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 
 ### Server options
 
-| Flag               | Default          |                                                                             |
-| ------------------ | ---------------- | --------------------------------------------------------------------------- |
-| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                        |
-| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.     |
-| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`         |
-| `-allowed-origins` |                  | Extra origins allowed to open the WebSocket (same-origin is always allowed) |
-| `-demo`            | `false`          | Generate fake traffic                                                       |
+| Flag               | Default          |                                                                                                                                |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                           |
+| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.                                                        |
+| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                            |
+| `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to open the WebSocket, such as `localhost:5173` (same-origin is always allowed) |
+| `-demo`            | `false`          | Generate fake traffic                                                                                                          |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are dropped and counted in the server log.
@@ -184,4 +184,5 @@ Repository layout:
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Colors come from the Sumi theme of
+[wanoiro](https://wanoiro.tkwsa.dev), a palette of traditional Japanese colors.

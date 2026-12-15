@@ -1,13 +1,16 @@
+@import "wanoiro/css";
+
 :root {
-  color-scheme: dark;
-  --bg: #0b0d17;
-  --panel: #12152a;
-  --line: #2a3060;
-  --line-hover: #5b6bd8;
-  --text: #e6e8f5;
-  --muted: #9aa3d4;
-  --glow: #7dd3fc;
-  --error: #ff4d4d;
+  /* 色は wanoiro のテーマ Sumi（index.html の data-wanoiro-theme）。デモ（apps/web）と同じテーマ */
+  --bg: var(--wanoiro-background);
+  --panel: var(--wanoiro-surface);
+  --line: var(--wanoiro-border);
+  --line-hover: var(--wanoiro-secondary);
+  --text: var(--wanoiro-foreground);
+  --muted: var(--wanoiro-muted);
+  /* 光の玉（正常な通信）と同じ色 */
+  --glow: var(--wanoiro-success);
+  --accent: var(--wanoiro-accent);
   font-family: ui-sans-serif, system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -27,8 +30,16 @@ a {
   padding: 24px 24px 72px;
   overflow: hidden;
   background:
-    radial-gradient(40rem 24rem at 15% 10%, rgb(125 211 252 / 0.12), transparent 70%),
-    radial-gradient(30rem 20rem at 90% 30%, rgb(91 107 216 / 0.16), transparent 70%);
+    radial-gradient(
+      40rem 24rem at 15% 10%,
+      color-mix(in srgb, var(--glow) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 20rem at 90% 30%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 70%
+    );
 }
 
 .nav {
@@ -77,7 +88,7 @@ h1 {
   margin: 0 0 16px;
   font-size: clamp(36px, 6vw, 60px);
   line-height: 1.1;
-  text-shadow: 0 0 32px rgb(125 211 252 / 0.35);
+  text-shadow: 0 0 32px color-mix(in srgb, var(--glow) 35%, transparent);
 }
 
 .lead {
@@ -111,12 +122,12 @@ h1 {
   background: var(--glow);
   color: var(--bg);
   font-weight: 600;
-  box-shadow: 0 0 24px rgb(125 211 252 / 0.4);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--glow) 40%, transparent);
 }
 
 .button-primary:hover {
   border-color: transparent;
-  box-shadow: 0 0 32px rgb(125 211 252 / 0.6);
+  box-shadow: 0 0 32px color-mix(in srgb, var(--glow) 60%, transparent);
 }
 
 .preview {
@@ -218,7 +229,7 @@ h2 {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgb(125 211 252 / 0.15);
+  background: color-mix(in srgb, var(--glow) 15%, transparent);
   color: var(--glow);
   font-weight: 700;
   line-height: 26px;

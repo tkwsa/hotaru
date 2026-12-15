@@ -1,14 +1,15 @@
 import { Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { Point, TopologyNode } from "../model/topology.ts";
 import { SELECTION_COLOR } from "./status-colors.ts";
+import { themeColor } from "./theme.ts";
 
 const MIN_NODE_WIDTH = 140;
 const NODE_PADDING_X = 16;
 const NODE_HEIGHT = 44;
 const NODE_RADIUS = 10;
-const NODE_FILL = 0x161a33;
-const NODE_STROKE = 0x5b6bd8;
-const LABEL_COLOR = 0xe6e8f5;
+const NODE_FILL = themeColor("surface");
+const NODE_STROKE = themeColor("secondary");
+const LABEL_COLOR = themeColor("foreground");
 // ズームしてもラベルがぼやけないよう、画面解像度より高めに描いておく
 const LABEL_RESOLUTION_SCALE = 2;
 

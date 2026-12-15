@@ -190,6 +190,10 @@ importers:
         version: 2.6.10
 
   apps/site:
+    dependencies:
+      wanoiro:
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       vite:
         specifier: ^8.4.1
@@ -212,6 +216,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      wanoiro:
+        specifier: ^0.3.0
+        version: 0.3.0
       zustand:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
@@ -1514,6 +1521,10 @@ packages:
       jsdom:
         optional: true
 
+  wanoiro@0.3.0:
+    resolution: {integrity: sha512-+w4O3VVVeOKSm04bMhpV4+2TK2pmdAPmN+CdAjvrzOYEMyQx4Txoeomhu38Ru6sGkKjABQP+wHXsox495v1YYQ==}
+    engines: {node: '>=18'}
+
   web-streams-polyfill@4.0.0-beta.3:
     resolution: {integrity: sha512-QW95TCTaHmsYfHDybGMwO5IJIM93I/6vTRk+daHTWFPhwh+C8Cg7j7XyKrwrj8Ib6vYXe0ocYNrmzY4xAAN6ug==}
     engines: {node: '>= 14'}
@@ -2518,6 +2529,8 @@ snapshots:
       '@types/node': 26.6.12
     transitivePeerDependencies:
       - msw
+
+  wanoiro@0.3.0: {}
 
   web-streams-polyfill@4.0.0-beta.3: {}
 

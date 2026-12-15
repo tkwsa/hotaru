@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -54,6 +55,12 @@ type config struct {
 }
 
 func run(cfg config, logger *slog.Logger) error {
+	if cfg.webDir != "" {
+		// Fail at startup rather than serve 404s for a mistyped path.
+		if info, err := os.Stat(cfg.webDir); err != nil || !info.IsDir() {
+			return fmt.Errorf("-web-dir %q is not a directory", cfg.webDir)
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

@@ -20,9 +20,10 @@ import { NodeView } from "./node.ts";
 import { Particle } from "./particle.ts";
 import { ParticlePool } from "./particle-pool.ts";
 import { STATUS_COLORS } from "./status-colors.ts";
+import { themeColor } from "./theme.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 
-const BACKGROUND_COLOR = 0x0b0d17;
+const BACKGROUND_COLOR = themeColor("background");
 const MAX_ACTIVE_PARTICLES = 2000;
 const FIT_PADDING = 48;
 const FIT_MAX_SCALE = 1.25;

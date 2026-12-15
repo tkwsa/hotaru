@@ -7,7 +7,9 @@
 # Open http://localhost:8080 and send OTLP/HTTP traces to port 4319, or put
 # an OpenTelemetry Collector in front (see compose.yaml).
 
-FROM node:24-bookworm-slim AS web
+# The build stages run on the builder's platform and cross-compile, so a
+# multi-platform build needs no emulation.
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS web
 WORKDIR /src
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -18,12 +20,13 @@ COPY apps/web apps/web
 # --mode server: the UI connects to the server instead of running the demo
 RUN pnpm --filter @hotaru/web build --mode server
 
-FROM golang:1.27.5 AS server
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS server
+ARG TARGETOS TARGETARCH
 WORKDIR /src/apps/server
 COPY apps/server/go.mod apps/server/go.sum ./
 RUN go mod download
 COPY apps/server ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/hotaru-server ./cmd/hotaru-server
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/hotaru-server ./cmd/hotaru-server
 
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.source="https://github.com/tkwsa/hotaru" \
