@@ -195,6 +195,9 @@ importers:
         specifier: ^0.3.0
         version: 0.3.0
     devDependencies:
+      '@hotaru/web':
+        specifier: workspace:*
+        version: link:../web
       vite:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.12)(esbuild@0.28.2)
