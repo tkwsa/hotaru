@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/demo"
+	"github.com/tkwsa/hotaru/apps/server/internal/receiver"
 	"github.com/tkwsa/hotaru/apps/server/internal/server"
 )
 
@@ -22,37 +23,54 @@ const shutdownTimeout = 5 * time.Second
 func main() {
 	addr := flag.String("addr", "localhost:8080",
 		"address to listen on; use :8080 to accept connections from other hosts")
+	otlpAddr := flag.String("otlp-addr", "localhost:4319",
+		"address for the OTLP/HTTP traces receiver; empty disables it. 4319 leaves 4318 to an OpenTelemetry Collector")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := run(*addr, *demoMode, splitList(*origins), logger); err != nil {
+	if err := run(config{
+		addr:     *addr,
+		otlpAddr: *otlpAddr,
+		demo:     *demoMode,
+		origins:  splitList(*origins),
+	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(addr string, demoMode bool, origins []string, logger *slog.Logger) error {
+type config struct {
+	addr     string
+	otlpAddr string
+	demo     bool
+	origins  []string
+}
+
+func run(cfg config, logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := server.New(server.Options{AllowedOrigins: origins, Logger: logger})
-	httpServer := &http.Server{
-		Addr:              addr,
-		Handler:           srv.Handler(),
-		ReadHeaderTimeout: 5 * time.Second,
+	srv := server.New(server.Options{AllowedOrigins: cfg.origins, Logger: logger})
+	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
+	if cfg.otlpAddr != "" {
+		recv := receiver.New(receiver.Options{Publish: srv.Publish, Logger: logger})
+		httpServers = append(httpServers, newHTTPServer(cfg.otlpAddr, recv.Handler()))
+		go recv.Run(ctx)
 	}
 
-	errs := make(chan error, 2)
-	go func() {
-		logger.Info("listening", "addr", addr, "demo", demoMode)
-		if err := httpServer.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
-			errs <- err
-		}
-	}()
-	if demoMode {
+	errs := make(chan error, len(httpServers)+1)
+	for _, s := range httpServers {
+		go func() {
+			if err := s.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				errs <- err
+			}
+		}()
+	}
+	logger.Info("listening", "addr", cfg.addr, "otlpAddr", cfg.otlpAddr, "demo", cfg.demo)
+	if cfg.demo {
 		go func() {
 			generator := demo.NewGenerator(demo.GeneratorOptions{ErrorRate: demo.DefaultErrorRate})
 			errs <- demo.Run(ctx, generator, demo.DefaultInterval, srv.Publish)
@@ -71,7 +89,15 @@ func run(addr string, demoMode bool, origins []string, logger *slog.Logger) erro
 	defer cancel()
 	// Shutdown does not wait for hijacked WebSocket connections; they end
 	// when the process exits.
-	return httpServer.Shutdown(shutdownCtx)
+	var shutdownErrs []error
+	for _, s := range httpServers {
+		shutdownErrs = append(shutdownErrs, s.Shutdown(shutdownCtx))
+	}
+	return errors.Join(shutdownErrs...)
+}
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 }
 
 func splitList(value string) []string {
