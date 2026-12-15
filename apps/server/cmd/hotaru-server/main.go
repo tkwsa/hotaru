@@ -57,7 +57,11 @@ type config struct {
 func run(cfg config, logger *slog.Logger) error {
 	if cfg.webDir != "" {
 		// Fail at startup rather than serve 404s for a mistyped path.
-		if info, err := os.Stat(cfg.webDir); err != nil || !info.IsDir() {
+		info, err := os.Stat(cfg.webDir)
+		if err != nil {
+			return fmt.Errorf("-web-dir: %w", err)
+		}
+		if !info.IsDir() {
 			return fmt.Errorf("-web-dir %q is not a directory", cfg.webDir)
 		}
 	}

@@ -1,6 +1,8 @@
 :root {
   /* 色は wanoiro のテーマ（engine/theme.ts の THEME_ID を main.tsx が data-wanoiro-theme に設定する） */
   --panel-background: color-mix(in srgb, var(--wanoiro-background) 85%, transparent);
+  /* 紅は暗い背景の小さな文字には暗いので、文字に使うときだけ明るくする（光の玉はそのまま） */
+  --error-text: color-mix(in srgb, var(--wanoiro-error) 70%, var(--wanoiro-foreground));
   font-family: ui-sans-serif, system-ui, sans-serif;
   background: var(--wanoiro-background);
   color: var(--wanoiro-foreground);
@@ -66,7 +68,7 @@ body,
   display: grid;
   place-items: center;
   margin: 0;
-  color: var(--wanoiro-error);
+  color: var(--error-text);
 }
 
 .hud {
@@ -181,7 +183,7 @@ body,
 }
 
 .detail-error {
-  color: var(--wanoiro-error);
+  color: var(--error-text);
 }
 
 .detail-empty,
