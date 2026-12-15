@@ -26,13 +26,16 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [apps/server, examples/microservices]
     defaults:
       run:
-        working-directory: apps/server
+        working-directory: ${{ matrix.module }}
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - run: go vet ./...
-      # also checks formatting (gofmt, goimports in .golangci.yml)
+      # also checks formatting (gofmt, goimports in the root .golangci.yml)
       - run: golangci-lint run
       - run: go test -race ./...

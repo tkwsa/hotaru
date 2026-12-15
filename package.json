@@ -6,6 +6,8 @@
     "dev": "pnpm --filter @hotaru/web dev",
     "dev:server": "pnpm --filter @hotaru/web dev:server",
     "server": "cd apps/server && go run ./cmd/hotaru-server -demo",
+    "server:live": "cd apps/server && go run ./cmd/hotaru-server",
+    "example": "cd examples/microservices && go run .",
     "build": "pnpm -r --if-present build",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

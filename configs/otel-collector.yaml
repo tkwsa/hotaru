@@ -1,0 +1,47 @@
+# OpenTelemetry Collector pipeline that forwards traces to hotaru.
+#
+# Services export OTLP to the Collector (gRPC 4317, HTTP 4318); the Collector
+# batches the spans and sends them to the hotaru server's OTLP/HTTP receiver
+# (4319 by default). hotaru reads only traces, so metrics and logs are not
+# wired here.
+#
+# Environment variables:
+#   OTELCOL_HOST          interface to listen on (default localhost; 0.0.0.0 in containers)
+#   HOTARU_OTLP_ENDPOINT  hotaru's receiver (default http://localhost:4319)
+#
+# Written for Collector v0.167; run with the core distribution (otelcol) or
+# contrib (otelcol-contrib):
+#   otelcol --config configs/otel-collector.yaml
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: ${env:OTELCOL_HOST:-localhost}:4317
+      http:
+        endpoint: ${env:OTELCOL_HOST:-localhost}:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+
+exporters:
+  otlp_http/hotaru:
+    endpoint: ${env:HOTARU_OTLP_ENDPOINT:-http://localhost:4319}
+    # hotaru accepts binary protobuf, plain or gzip.
+    encoding: proto
+    compression: gzip
+    sending_queue:
+      # A short flush keeps the light particles close to real time; hotaru
+      # pairs the two ends of each call even if they arrive in separate batches.
+      batch:
+        flush_timeout: 200ms
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [otlp_http/hotaru]
