@@ -17,7 +17,10 @@ type Options struct {
 	// AllowedOrigins lists the cross-origin hosts browsers may connect from,
 	// such as "localhost:5173".
 	AllowedOrigins []string
-	Logger         *slog.Logger
+	// WebDir, if set, is a built web UI (apps/web/dist) served at /, so
+	// the browser reaches /ws on the same origin.
+	WebDir string
+	Logger *slog.Logger
 }
 
 // Server receives communication events from producers and streams them to
@@ -41,11 +44,14 @@ func New(opts Options) *Server {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
+	if opts.WebDir != "" {
+		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
+	}
 	s.handler = mux
 	return s
 }
 
-// Handler serves /ws and /healthz.
+// Handler serves /ws, /healthz and, with Options.WebDir, the web UI.
 func (s *Server) Handler() http.Handler { return s.handler }
 
 // Publish normalizes e, records its route and sends it to every browser.

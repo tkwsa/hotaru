@@ -1,0 +1,36 @@
+# The hotaru image: the Go server, which also serves the web UI, so the
+# browser reaches the WebSocket on the same origin.
+#
+#   docker build -t hotaru .
+#   docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
+#
+# Open http://localhost:8080 and send OTLP/HTTP traces to port 4319, or put
+# an OpenTelemetry Collector in front (see compose.yaml).
+
+FROM node:24-bookworm-slim AS web
+WORKDIR /src
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/
+RUN pnpm install --frozen-lockfile --filter @hotaru/web
+COPY schemas schemas
+COPY apps/web apps/web
+# --mode server: the UI connects to the server instead of running the demo
+RUN pnpm --filter @hotaru/web build --mode server
+
+FROM golang:1.27.5 AS server
+WORKDIR /src/apps/server
+COPY apps/server/go.mod apps/server/go.sum ./
+RUN go mod download
+COPY apps/server ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/hotaru-server ./cmd/hotaru-server
+
+FROM gcr.io/distroless/static-debian12:nonroot
+LABEL org.opencontainers.image.source="https://github.com/tkwsa/hotaru" \
+      org.opencontainers.image.licenses="MIT"
+COPY --from=server /out/hotaru-server /hotaru-server
+COPY --from=web /src/apps/web/dist /web
+EXPOSE 8080 4319
+# Listen on every interface: inside a container, localhost is unreachable
+# from outside. Publish the ports on 127.0.0.1 to keep them off the network.
+ENTRYPOINT ["/hotaru-server", "-addr", ":8080", "-otlp-addr", ":4319", "-web-dir", "/web"]

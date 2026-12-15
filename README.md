@@ -1,3 +1,187 @@
 # hotaru
 
-Visualize service-to-service communication as flowing particles of light
+Visualize service-to-service communication as flowing particles of light.
+
+hotaru (蛍, "firefly") reads OpenTelemetry traces and draws every call between
+your services as a particle of light. Busy routes shimmer, quiet ones go dark,
+and failed calls fly in red.
+
+**[Live demo](https://hotaru.tkwsa.dev/demo/)** · [Website](https://hotaru.tkwsa.dev)
+
+![Services connected by lines, with particles of light flowing along them; a few are red](docs/images/hotaru.png)
+
+## Features
+
+- **Real traffic, live**: calls appear within about a second of happening, streamed to the browser over WebSocket.
+- **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
+- **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
+- **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
+- **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
+- **One small binary**: a Go server that also serves the web UI.
+
+![The detail panel for the route api-gateway → order-service, showing call count, error rate and latency](docs/images/hotaru-detail.png)
+
+## Quick start
+
+You need Docker with Compose.
+
+```sh
+git clone https://github.com/tkwsa/hotaru
+cd hotaru
+docker compose up --build
+```
+
+Open http://localhost:8080. Compose starts three things:
+
+- hotaru
+- an OpenTelemetry Collector
+- an example shop whose `payments` service fails 20% of requests
+
+### Watch your own services
+
+Start hotaru and the Collector without the example shop:
+
+```sh
+docker compose up --build hotaru otel-collector
+```
+
+Then point your services' OTLP exporters at the Collector:
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318   # or :4317 for gRPC
+export OTEL_SERVICE_NAME=checkout                          # each service's name becomes a node
+```
+
+If you already run a Collector, add hotaru as an exporter instead. See
+[`configs/otel-collector.yaml`](configs/otel-collector.yaml):
+
+```yaml
+exporters:
+  otlp_http/hotaru:
+    endpoint: http://<hotaru-host>:4319
+    encoding: proto
+    compression: gzip
+```
+
+Without Compose, run the published image:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 ghcr.io/tkwsa/hotaru
+```
+
+## How it works
+
+```mermaid
+flowchart LR
+  services["Your services<br/>(OpenTelemetry SDK)"] -- OTLP --> collector["OpenTelemetry<br/>Collector"]
+  collector -- "OTLP/HTTP :4319" --> receiver
+  subgraph server["hotaru server (Go)"]
+    receiver["Receiver<br/>pairs spans into calls"] --> hub["Topology + WebSocket hub"]
+  end
+  hub -- "WebSocket /ws" --> browser["Browser<br/>React + PixiJS"]
+```
+
+An OpenTelemetry span describes one side of a call, so hotaru pairs each
+caller span with its callee span to get one call from a source service to a
+target service:
+
+| Span                                                                                                        | Becomes                                                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLIENT` / `PRODUCER` span in service A, and the `SERVER` / `CONSUMER` span in service B whose parent it is | one call A → B. Its timing comes from the caller's span, which includes the network, and it is an error if either span has an error status. |
+| Database client span (`db.system.name`)                                                                     | a call to a node named after the database system, drawn at once                                                                             |
+| Caller span whose callee never reports (for example, an external API)                                       | after 10 seconds, a call to `peer.service`, `server.address` or a similar attribute                                                         |
+| Callee span with no caller, root spans, internal spans                                                      | ignored                                                                                                                                     |
+
+The protocol label comes from `rpc.system`, `messaging.system`,
+`db.system.name` or the HTTP method attributes. The operation is
+`METHOD /route` when the span has `http.route`.
+
+Particles take longer for slower calls, on a log scale capped at 2.4
+seconds, so a 2 ms call and a 400 ms call both stay visible.
+
+### Server options
+
+| Flag               | Default          |                                                                             |
+| ------------------ | ---------------- | --------------------------------------------------------------------------- |
+| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                        |
+| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.     |
+| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`         |
+| `-allowed-origins` |                  | Extra origins allowed to open the WebSocket (same-origin is always allowed) |
+| `-demo`            | `false`          | Generate fake traffic                                                       |
+
+The receiver forwards at most 500 calls per second to browsers. Calls beyond
+that are dropped and counted in the server log.
+
+## Performance
+
+Open the demo with `?stats` to see the frame rate and particle count, and
+with `?rate=N` to generate a steady N calls per second. For example,
+[`/demo/?stats&rate=300`](https://hotaru.tkwsa.dev/demo/?stats&rate=300).
+
+Measured in headless Chromium with **software rendering (SwiftShader, no
+GPU)**, at 1280×800, on an Intel Core i3-10100F under WSL2. This is a worst
+case. A real GPU should do much better, and measurements from one are
+welcome.
+
+| Calls / s | Particles on screen | FPS (median) | Main-thread CPU |
+| --------: | ------------------: | -----------: | --------------: |
+|        10 |                  15 |           60 |              3% |
+|       100 |                 146 |           60 |              4% |
+|       300 |                 440 |           30 |              5% |
+|     1,000 |               1,700 |           15 |              7% |
+|     2,000 |   1,975 (cap 2,000) |           15 |              8% |
+
+The JavaScript side of each frame stays under 10% of the main thread. The
+frame rate is limited by rasterizing the glow sprites, which is the GPU's job
+on real hardware. At most 2,000 particles are in flight at once; calls beyond
+that are not drawn, though they are still counted in the details.
+
+## Development
+
+Requirements:
+
+- Node.js 24 and pnpm. Run `corepack enable` to get the pnpm version pinned in `package.json`.
+- Go and golangci-lint, at the versions in [`mise.toml`](mise.toml). `mise install` sets both up.
+
+```sh
+pnpm install
+pnpm dev            # web UI with in-browser demo traffic, http://localhost:5173
+```
+
+With the Go server:
+
+```sh
+pnpm server         # server with fake traffic (-demo)
+pnpm dev:server     # web UI connected to the server
+```
+
+With real traces, run each of these in its own terminal:
+
+```sh
+pnpm server:live                              # server without fake traffic
+otelcol --config configs/otel-collector.yaml  # OpenTelemetry Collector
+pnpm example                                  # the example shop
+pnpm dev:server
+```
+
+Checks, which CI also runs:
+
+```sh
+pnpm check && pnpm typecheck && pnpm test && pnpm build
+(cd apps/server && go vet ./... && golangci-lint run && go test -race ./...)
+```
+
+Repository layout:
+
+| Path                     |                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `apps/web`               | Web UI: React for the UI, PixiJS for drawing, ELK for layout, Zustand for statistics |
+| `apps/server`            | Go server: OTLP receiver, span pairing, topology, WebSocket hub                      |
+| `apps/site`              | The website, with the demo at `/demo/`                                               |
+| `schemas`                | WebSocket message schema and fixtures shared by the Go and TypeScript tests          |
+| `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
+| `configs`                | OpenTelemetry Collector configuration                                                |
+
+## License
+
+[MIT](LICENSE)

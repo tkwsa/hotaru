@@ -46,6 +46,19 @@ body,
   border-color: #5b6bd8;
 }
 
+.render-stats {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(11 13 23 / 0.8);
+  color: #9aa3d4;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+
 .topology-canvas-error {
   position: absolute;
   inset: 0;

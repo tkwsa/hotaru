@@ -1,0 +1,12 @@
+// https://hotaru.tkwsa.dev: the landing page at /, and the browser-only demo
+// (apps/web built with --base /demo/) at /demo/, served as static assets by
+// Cloudflare Workers. Deployed from CI by .github/workflows/deploy-site.yml.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hotaru-site",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist"
+  },
+  "routes": [{ "pattern": "hotaru.tkwsa.dev", "custom_domain": true }]
+}

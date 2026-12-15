@@ -8,12 +8,16 @@ export type DummyEventSourceOptions = {
   routes: readonly DemoRoute[];
   intervalMs?: number;
   maxBurst?: number;
+  /** 指定すると、ランダムな間隔ではなくこの件数/秒で一定に流す（性能計測用） */
+  eventsPerSecond?: number;
   errorRate?: number;
   random?: () => number;
   now?: () => number;
 };
 
 const DEFAULT_INTERVAL_MS = 200;
+/** 一定流量のときの既定の発生間隔 */
+const STEADY_INTERVAL_MS = 50;
 const DEFAULT_MAX_BURST = 3;
 const DEFAULT_ERROR_RATE = 0.05;
 const MIN_COMMUNICATION_MS = 2;
@@ -62,16 +66,29 @@ export function startDummyEventSource(
     random: options.random ?? Math.random,
     now: options.now ?? Date.now,
   };
+  const { eventsPerSecond } = options;
+  const steady = eventsPerSecond !== undefined;
+  const intervalMs = options.intervalMs ?? (steady ? STEADY_INTERVAL_MS : DEFAULT_INTERVAL_MS);
   const maxBurst = options.maxBurst ?? DEFAULT_MAX_BURST;
+  // 一定流量のときは、1 回あたりの件数の端数を次に繰り越す
+  let carry = 0;
+  const nextBurst = steady
+    ? () => {
+        carry += (eventsPerSecond * intervalMs) / 1000;
+        const burst = Math.floor(carry);
+        carry -= burst;
+        return burst;
+      }
+    : () => 1 + Math.floor(config.random() * maxBurst);
   let sequence = 0;
 
   const timer = setInterval(() => {
-    const burst = 1 + Math.floor(config.random() * maxBurst);
+    const burst = nextBurst();
     for (let i = 0; i < burst; i++) {
       sequence += 1;
       listener(createDummyEvent(sequence, config));
     }
-  }, options.intervalMs ?? DEFAULT_INTERVAL_MS);
+  }, intervalMs);
 
   return () => clearInterval(timer);
 }

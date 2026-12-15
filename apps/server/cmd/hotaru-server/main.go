@@ -25,6 +25,8 @@ func main() {
 		"address to listen on; use :8080 to accept connections from other hosts")
 	otlpAddr := flag.String("otlp-addr", "localhost:4319",
 		"address for the OTLP/HTTP traces receiver; empty disables it. 4319 leaves 4318 to an OpenTelemetry Collector")
+	webDir := flag.String("web-dir", "",
+		"directory of the built web UI (apps/web/dist, built with --mode server) to serve at /")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
@@ -34,6 +36,7 @@ func main() {
 	if err := run(config{
 		addr:     *addr,
 		otlpAddr: *otlpAddr,
+		webDir:   *webDir,
 		demo:     *demoMode,
 		origins:  splitList(*origins),
 	}, logger); err != nil {
@@ -45,6 +48,7 @@ func main() {
 type config struct {
 	addr     string
 	otlpAddr string
+	webDir   string
 	demo     bool
 	origins  []string
 }
@@ -53,7 +57,7 @@ func run(cfg config, logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := server.New(server.Options{AllowedOrigins: cfg.origins, Logger: logger})
+	srv := server.New(server.Options{AllowedOrigins: cfg.origins, WebDir: cfg.webDir, Logger: logger})
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
 		recv := receiver.New(receiver.Options{Publish: srv.Publish, Logger: logger})

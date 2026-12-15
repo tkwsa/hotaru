@@ -13,11 +13,15 @@ export function defaultServerUrl(location: Pick<Location, "protocol" | "host">):
   return `${scheme}://${location.host}/ws`;
 }
 
-/** `vite --mode server` で起動したときはサーバーに、それ以外はブラウザ内のダミーにつなぐ。 */
+/**
+ * `vite --mode server` で起動したときはサーバーに、それ以外はブラウザ内のダミーにつなぐ。
+ * demoEventsPerSecond を渡すと、ダミーを一定流量で流す。
+ */
 export function createCommunicationSource(
   env: SourceEnv,
   location: Pick<Location, "protocol" | "host">,
+  demoEventsPerSecond?: number,
 ): CommunicationSource {
-  if (env.MODE !== "server") return createDemoSource();
+  if (env.MODE !== "server") return createDemoSource({ eventsPerSecond: demoEventsPerSecond });
   return createWebSocketSource({ url: env.VITE_SERVER_URL || defaultServerUrl(location) });
 }

@@ -39,3 +39,9 @@ jobs:
       # also checks formatting (gofmt, goimports in the root .golangci.yml)
       - run: golangci-lint run
       - run: go test -race ./...
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build

@@ -46,6 +46,11 @@ type PointerDrag = {
   grabOffset: Point;
 };
 
+export type RenderStats = {
+  fps: number;
+  particles: number;
+};
+
 /**
  * PixiJS で通信トポロジーを描画する。
  * ノード・接続線・光の玉はワールド座標で配置し、ズーム・パンは Camera を world コンテナに反映して表現する。
@@ -187,6 +192,11 @@ export class TopologyRenderer {
     const particle = this.pool.acquire();
     particle.launch(from, to, animationDurationMs(event.durationMs), STATUS_COLORS[event.status]);
     this.activeParticles.add(particle);
+  }
+
+  /** 計測用。直近のフレームレートと、飛行中の光の玉の数 */
+  stats(): RenderStats {
+    return { fps: this.app.ticker.FPS, particles: this.activeParticles.size };
   }
 
   destroy(): void {
