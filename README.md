@@ -1,5 +1,10 @@
 # hotaru
 
+[![CI](https://github.com/tkwsa/hotaru/actions/workflows/ci.yml/badge.svg)](https://github.com/tkwsa/hotaru/actions/workflows/ci.yml)
+[![Deploy site](https://github.com/tkwsa/hotaru/actions/workflows/deploy-site.yml/badge.svg)](https://github.com/tkwsa/hotaru/actions/workflows/deploy-site.yml)
+[![Release](https://img.shields.io/github/v/release/tkwsa/hotaru)](https://github.com/tkwsa/hotaru/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Visualize service-to-service communication as flowing particles of light.
 
 hotaru (蛍, "firefly") reads OpenTelemetry traces and draws every call between
