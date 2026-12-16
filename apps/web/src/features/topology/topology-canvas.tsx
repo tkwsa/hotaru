@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type RenderStats, TopologyRenderer } from "../../engine/renderer.ts";
+import { T } from "../../i18n/current.ts";
 import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { Selection } from "../../model/selection.ts";
 
@@ -84,16 +85,16 @@ export function TopologyCanvas({
     <div className="topology-canvas">
       <div ref={hostRef} className="topology-canvas-host" />
       {initError !== undefined && (
-        <p className="topology-canvas-error">描画を初期化できなかった: {initError}</p>
+        <p className="topology-canvas-error">{T.canvas.initError(initError)}</p>
       )}
       {stats !== undefined && (
         <output className="render-stats">
-          {Math.round(stats.fps)} fps / 光の玉 {stats.particles}
+          {T.canvas.renderStats(Math.round(stats.fps), stats.particles)}
         </output>
       )}
       {renderer !== undefined && (
         <button type="button" className="fit-button" onClick={() => renderer.fitToView()}>
-          全体を表示
+          {T.canvas.fitToView}
         </button>
       )}
     </div>
