@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { STATUS_COLORS } from "./engine/status-colors.ts";
 import { CommunicationDetail } from "./features/inspector/communication-detail.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
+import { T } from "./i18n/current.ts";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import type { Selection } from "./model/selection.ts";
@@ -15,13 +16,6 @@ const SOURCE = createCommunicationSource(
   window.location,
   VIEW_OPTIONS.demoEventsPerSecond,
 );
-
-const STATUS_TEXT: Record<SourceStatus, string> = {
-  demo: "ダミーの通信イベントを表示中",
-  connecting: "サーバーに接続中…",
-  open: "サーバーから受信中",
-  reconnecting: "サーバーとの接続が切れた。再接続中…",
-};
 
 const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
@@ -44,7 +38,7 @@ export function App() {
       <header className="hud">
         <h1>hotaru</h1>
         <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
-          {status === undefined ? "" : STATUS_TEXT[status]}
+          {status === undefined ? "" : T.sourceStatus[status]}
         </p>
         <ul className="legend">
           {LEGEND.map(([status, color]) => (
@@ -54,7 +48,7 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="hint">ホイールでズーム / ドラッグで移動 / クリックで詳細</p>
+        <p className="hint">{T.hint}</p>
       </header>
       {selection !== undefined && (
         <CommunicationDetail selection={selection} onClose={() => setSelection(undefined)} />
