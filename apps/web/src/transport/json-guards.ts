@@ -1,0 +1,46 @@
+import type { CommunicationEvent } from "../model/communication-event.ts";
+
+/** サーバーからのメッセージが形式に合わないときに投げる */
+export class ServerMessageError extends Error {
+  override name = "ServerMessageError";
+}
+
+export type JsonObject = Record<string, unknown>;
+
+export function isObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** object[key] を guard で確かめて返す。合わなければ ServerMessageError */
+export function field<T>(
+  object: JsonObject,
+  key: string,
+  guard: (value: unknown) => value is T,
+  expected: string,
+): T {
+  const value = object[key];
+  if (!guard(value)) {
+    throw new ServerMessageError(`"${key}" must be ${expected}`);
+  }
+  return value;
+}
+
+export function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
+export function isNonEmptyString(value: unknown): value is string {
+  return isString(value) && value !== "";
+}
+
+export function isInteger(value: unknown): value is number {
+  return Number.isInteger(value);
+}
+
+export function isNonNegativeNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+export function isStatus(value: unknown): value is CommunicationEvent["status"] {
+  return value === "ok" || value === "error";
+}

@@ -1,145 +1,102 @@
-import type { CommunicationEventListener } from "../model/communication-event.ts";
-import type { CommunicationSource, SourceStatus } from "../model/communication-source.ts";
-import type { Topology } from "../model/topology.ts";
-import { parseServerMessage } from "./server-message.ts";
-
-export type SocketHandlers = {
-  onOpen: () => void;
-  onMessage: (data: unknown) => void;
-  onClose: () => void;
-};
-
-export type SocketLike = { close: () => void };
+import type { CommunicationSource } from "../model/communication-source.ts";
+import { type OpenSocket, openBrowserSocket, reconnectDelayMs } from "./browser-socket.ts";
+import { readServerMessage } from "./server-message.ts";
+import { SourceHub } from "./source-hub.ts";
 
 export type WebSocketSourceOptions = {
   url: string;
   minReconnectDelayMs?: number;
   maxReconnectDelayMs?: number;
   /** テストで差し替える。既定はブラウザの WebSocket。 */
-  openSocket?: (url: string, handlers: SocketHandlers) => SocketLike;
+  openSocket?: OpenSocket;
 };
 
-const DEFAULT_MIN_RECONNECT_DELAY_MS = 500;
-const DEFAULT_MAX_RECONNECT_DELAY_MS = 10_000;
-
-function openBrowserSocket(url: string, handlers: SocketHandlers): SocketLike {
-  const socket = new WebSocket(url);
-  socket.addEventListener("open", handlers.onOpen);
-  socket.addEventListener("message", (event) => handlers.onMessage(event.data));
-  // error の後には必ず close が来るので、再接続は close だけで扱う
-  socket.addEventListener("close", handlers.onClose);
-  return socket;
-}
-
-/** 再接続の待ち時間。失敗が続くほど倍にして上限で止める。 */
-export function reconnectDelayMs(attempt: number, minMs: number, maxMs: number): number {
-  return Math.min(maxMs, minMs * 2 ** attempt);
-}
+/** 1 回の接続。古い接続から遅れて届いた通知を見分けるのに、オブジェクトの同一性を使う */
+type Connection = { close: () => void };
 
 /**
  * サーバーの /ws に接続し、スナップショットと通信イベントを配る。
  * 最初の購読で接続し、最後の購読が解除されたら切断する。切れたら間隔を伸ばしながら再接続する。
  */
 export function createWebSocketSource(options: WebSocketSourceOptions): CommunicationSource {
-  const minDelay = options.minReconnectDelayMs ?? DEFAULT_MIN_RECONNECT_DELAY_MS;
-  const maxDelay = options.maxReconnectDelayMs ?? DEFAULT_MAX_RECONNECT_DELAY_MS;
-  const openSocket = options.openSocket ?? openBrowserSocket;
-
-  const eventListeners = new Set<CommunicationEventListener>();
-  const topologyListeners = new Set<(topology: Topology) => void>();
-  const statusListeners = new Set<(status: SourceStatus) => void>();
-
-  let socket: SocketLike | undefined;
-  let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
-  let failedAttempts = 0;
-  let status: SourceStatus = "connecting";
-  let topology: Topology | undefined;
-
-  const subscriberCount = () => eventListeners.size + topologyListeners.size + statusListeners.size;
-
-  function setStatus(next: SourceStatus): void {
-    if (status === next) return;
-    status = next;
-    for (const listener of statusListeners) listener(next);
-  }
-
-  function handleMessage(data: unknown): void {
-    if (typeof data !== "string") {
-      console.warn("Ignored a non-text WebSocket message");
-      return;
-    }
-    let message: ReturnType<typeof parseServerMessage>;
-    try {
-      message = parseServerMessage(data);
-    } catch (error) {
-      console.warn("Ignored an invalid server message", error);
-      return;
-    }
-    if (message.type === "snapshot") {
-      topology = message.topology;
-      for (const listener of topologyListeners) listener(message.topology);
-    } else {
-      for (const listener of eventListeners) listener(message.event);
-    }
-  }
-
-  function connect(): void {
-    const current = openSocket(options.url, {
-      onOpen: () => {
-        if (socket !== current) return;
-        failedAttempts = 0;
-        setStatus("open");
-      },
-      onMessage: (data) => {
-        if (socket === current) handleMessage(data);
-      },
-      onClose: () => {
-        if (socket !== current) return;
-        socket = undefined;
-        setStatus("reconnecting");
-        const delay = reconnectDelayMs(failedAttempts, minDelay, maxDelay);
-        failedAttempts += 1;
-        reconnectTimer = setTimeout(() => {
-          reconnectTimer = undefined;
-          connect();
-        }, delay);
-      },
-    });
-    socket = current;
-  }
-
-  function retain(): void {
-    if (socket !== undefined || reconnectTimer !== undefined) return;
-    setStatus("connecting");
-    connect();
-  }
-
-  function release(): void {
-    if (subscriberCount() > 0) return;
-    clearTimeout(reconnectTimer);
-    reconnectTimer = undefined;
-    const closing = socket;
-    socket = undefined;
-    closing?.close();
-    failedAttempts = 0;
-  }
-
-  function subscribe<T>(listeners: Set<T>, listener: T, replay: () => void): () => void {
-    listeners.add(listener);
-    retain();
-    replay();
-    return () => {
-      listeners.delete(listener);
-      release();
-    };
-  }
-
-  return {
-    subscribeEvents: (listener) => subscribe(eventListeners, listener, () => {}),
-    subscribeTopology: (listener) =>
-      subscribe(topologyListeners, listener, () => {
-        if (topology !== undefined) listener(topology);
-      }),
-    subscribeStatus: (listener) => subscribe(statusListeners, listener, () => listener(status)),
-  };
+  return new WebSocketConnector(options).hub;
 }
+
+class WebSocketConnector {
+  readonly hub: SourceHub;
+  private readonly options: WebSocketSourceOptions;
+  private connection: Connection | undefined;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private failedAttempts = 0;
+
+  constructor(options: WebSocketSourceOptions) {
+    this.options = options;
+    this.hub = new SourceHub("connecting", {
+      retain: this.connectIfIdle.bind(this),
+      release: this.closeIfUnused.bind(this),
+    });
+  }
+
+  private connectIfIdle(): void {
+    if (this.connection === undefined && this.reconnectTimer === undefined) {
+      this.hub.setStatus("connecting");
+      this.connect();
+    }
+  }
+
+  private closeIfUnused(): void {
+    if (this.hub.subscriberCount > 0) {
+      return;
+    }
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
+    const closing = this.connection;
+    this.connection = undefined;
+    closing?.close();
+    this.failedAttempts = 0;
+  }
+
+  private connect(): void {
+    this.reconnectTimer = undefined;
+    const openSocket = this.options.openSocket ?? openBrowserSocket;
+    const connection: Connection = { close: noop };
+    this.connection = connection;
+    const socket = openSocket(this.options.url, {
+      onOpen: this.handleOpen.bind(this, connection),
+      onMessage: this.handleMessage.bind(this, connection),
+      onClose: this.handleClose.bind(this, connection),
+    });
+    connection.close = socket.close.bind(socket);
+  }
+
+  private handleOpen(connection: Connection): void {
+    if (connection === this.connection) {
+      this.failedAttempts = 0;
+      this.hub.setStatus("open");
+    }
+  }
+
+  private handleMessage(connection: Connection, data: unknown): void {
+    const message = connection === this.connection ? readServerMessage(data) : undefined;
+    if (message?.type === "snapshot") {
+      this.hub.publishTopology(message.topology);
+    } else if (message?.type === "event") {
+      this.hub.publishEvent(message.event);
+    }
+  }
+
+  private handleClose(connection: Connection): void {
+    if (connection !== this.connection) {
+      return;
+    }
+    this.connection = undefined;
+    this.hub.setStatus("reconnecting");
+    const minMs = this.options.minReconnectDelayMs ?? 500;
+    const maxMs = this.options.maxReconnectDelayMs ?? 10_000;
+    const delay = reconnectDelayMs(this.failedAttempts, minMs, maxMs);
+    this.failedAttempts += 1;
+    this.reconnectTimer = setTimeout(this.connect.bind(this), delay);
+  }
+}
+
+function noop(): void {}

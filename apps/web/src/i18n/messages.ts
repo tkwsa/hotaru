@@ -1,4 +1,6 @@
 import type { SourceStatus } from "../model/communication-source.ts";
+import { EN_MESSAGES } from "./messages-en.ts";
+import { JA_MESSAGES } from "./messages-ja.ts";
 
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
@@ -44,69 +46,4 @@ export type Messages = {
   };
 };
 
-const EN: Messages = {
-  sourceStatus: {
-    demo: "Showing simulated traffic",
-    connecting: "Connecting to the server…",
-    open: "Receiving from the server",
-    reconnecting: "Lost the connection to the server. Reconnecting…",
-  },
-  hint: "Scroll to zoom / drag to move / click for details",
-  languageSwitch: "Language",
-  canvas: {
-    initError: (message) => `Could not initialize the renderer: ${message}`,
-    renderStats: (fps, particles) =>
-      `${fps} fps / ${particles.toLocaleString("en")} ${particles === 1 ? "particle" : "particles"}`,
-    fitToView: "Fit to view",
-  },
-  detail: {
-    label: "Communication details",
-    close: "Close",
-    incoming: "Incoming",
-    outgoing: "Outgoing",
-    callers: "Callers",
-    callees: "Callees",
-    noTraffic: "No traffic yet",
-    protocol: "Protocol",
-    lastOperation: "Last operation",
-    count: "Calls",
-    errorRate: "Error rate",
-    errorCount: (count) => `${count.toLocaleString("en")} ${count === 1 ? "error" : "errors"}`,
-    averageLatency: "Average latency",
-    maxLatency: "Max latency",
-  },
-};
-
-const JA: Messages = {
-  sourceStatus: {
-    demo: "ダミーの通信イベントを表示中",
-    connecting: "サーバーに接続中…",
-    open: "サーバーから受信中",
-    reconnecting: "サーバーとの接続が切れた。再接続中…",
-  },
-  hint: "ホイールでズーム / ドラッグで移動 / クリックで詳細",
-  languageSwitch: "言語",
-  canvas: {
-    initError: (message) => `描画を初期化できなかった: ${message}`,
-    renderStats: (fps, particles) => `${fps} fps / 光の玉 ${particles.toLocaleString("ja")}`,
-    fitToView: "全体を表示",
-  },
-  detail: {
-    label: "通信の詳細",
-    close: "閉じる",
-    incoming: "受信",
-    outgoing: "送信",
-    callers: "呼び出し元",
-    callees: "呼び出し先",
-    noTraffic: "まだ通信がない",
-    protocol: "プロトコル",
-    lastOperation: "直近の操作",
-    count: "件数",
-    errorRate: "エラー率",
-    errorCount: (count) => `${count.toLocaleString("ja")} 件`,
-    averageLatency: "平均レイテンシ",
-    maxLatency: "最大レイテンシ",
-  },
-};
-
-export const MESSAGES: Record<Locale, Messages> = { en: EN, ja: JA };
+export const MESSAGES: Record<Locale, Messages> = { en: EN_MESSAGES, ja: JA_MESSAGES };

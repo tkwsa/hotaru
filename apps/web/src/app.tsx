@@ -6,7 +6,7 @@ import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import type { Selection } from "./model/selection.ts";
-import { useCommunicationStats } from "./stores/communication-stats.ts";
+import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
 import { useMessages } from "./stores/locale.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { parseViewOptions } from "./view-options.ts";
@@ -23,11 +23,18 @@ const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 export function App() {
   const [selection, setSelection] = useState<Selection>();
   const [status, setStatus] = useState<SourceStatus>();
-  const recordEvent = useCommunicationStats((state) => state.record);
+  const recordEvent = useCommunicationStats(selectRecord);
   const t = useMessages();
 
-  useEffect(() => SOURCE.subscribeStatus(setStatus), []);
-  useEffect(() => SOURCE.subscribeEvents(recordEvent), [recordEvent]);
+  useEffect(function followStatus() {
+    return SOURCE.subscribeStatus(setStatus);
+  }, []);
+  useEffect(
+    function recordStats() {
+      return SOURCE.subscribeEvents(recordEvent);
+    },
+    [recordEvent],
+  );
 
   return (
     <main className="app">
@@ -46,17 +53,27 @@ export function App() {
           {status === undefined ? "" : t.sourceStatus[status]}
         </p>
         <ul className="legend">
-          {LEGEND.map(([status, color]) => (
-            <li key={status}>
-              <span className="dot" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />
-              {status}
-            </li>
-          ))}
+          {LEGEND.map(function renderLegendItem([status, color]) {
+            return (
+              <li key={status}>
+                <span
+                  className="dot"
+                  style={{ background: color, boxShadow: `0 0 8px ${color}` }}
+                />
+                {status}
+              </li>
+            );
+          })}
         </ul>
         <p className="hint">{t.hint}</p>
       </header>
       {selection !== undefined && (
-        <CommunicationDetail selection={selection} onClose={() => setSelection(undefined)} />
+        <CommunicationDetail
+          selection={selection}
+          onClose={function clearSelection() {
+            setSelection(undefined);
+          }}
+        />
       )}
     </main>
   );

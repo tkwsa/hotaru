@@ -1,3 +1,4 @@
+import type { Selection } from "../model/selection.ts";
 import type { Point, TopologyEdge } from "../model/topology.ts";
 
 export function distanceToSegment(point: Point, from: Point, to: Point): number {
@@ -26,7 +27,9 @@ export function findEdgeAt(
   for (const edge of edges) {
     const from = positions.get(edge.source);
     const to = positions.get(edge.target);
-    if (from === undefined || to === undefined) continue;
+    if (from === undefined || to === undefined) {
+      continue;
+    }
     const distance = distanceToSegment(point, from, to);
     if (distance <= nearestDistance) {
       nearest = edge;
@@ -34,4 +37,21 @@ export function findEdgeAt(
     }
   }
   return nearest;
+}
+
+/** クリックで選ぶもの。ノードの上ならそのノード、そうでなければ近くの接続線、どちらも無ければ undefined */
+export function selectionAt(
+  point: Point,
+  nodeId: string | undefined,
+  edges: Iterable<TopologyEdge>,
+  positions: ReadonlyMap<string, Point>,
+  tolerance: number,
+): Selection | undefined {
+  if (nodeId !== undefined) {
+    return { kind: "node", id: nodeId };
+  }
+  const edge = findEdgeAt(point, edges, positions, tolerance);
+  return edge === undefined
+    ? undefined
+    : { kind: "edge", source: edge.source, target: edge.target };
 }

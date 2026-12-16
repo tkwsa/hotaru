@@ -23,18 +23,34 @@ export class LayoutTransition {
   }
 
   start(targets: Iterable<{ point: Point; to: Point }>): void {
-    this.motions = [...targets].map(({ point, to }) => ({ point, from: { ...point }, to }));
+    this.motions = [];
+    for (const { point, to } of targets) {
+      this.motions.push({ point, from: { ...point }, to });
+    }
     this.elapsedMs = 0;
+  }
+
+  /** アニメーションせずに、その場で移動先へ動かす（最初の配置など） */
+  jump(targets: Iterable<{ point: Point; to: Point }>): void {
+    this.motions = [];
+    for (const { point, to } of targets) {
+      point.x = to.x;
+      point.y = to.y;
+    }
   }
 
   /** ドラッグ中のノードなど、アニメーションの対象から外したい点を除く。 */
   cancel(point: Point): void {
-    this.motions = this.motions.filter((motion) => motion.point !== point);
+    this.motions = this.motions.filter(function isOther(motion) {
+      return motion.point !== point;
+    });
   }
 
   /** @returns まだ動いている点があれば true */
   step(deltaMs: number): boolean {
-    if (this.motions.length === 0) return false;
+    if (this.motions.length === 0) {
+      return false;
+    }
     this.elapsedMs += deltaMs;
     const progress = Math.min(1, this.elapsedMs / this.durationMs);
     const eased = easeInOutCubic(progress);
@@ -42,7 +58,9 @@ export class LayoutTransition {
       point.x = from.x + (to.x - from.x) * eased;
       point.y = from.y + (to.y - from.y) * eased;
     }
-    if (progress >= 1) this.motions = [];
+    if (progress >= 1) {
+      this.motions = [];
+    }
     return true;
   }
 }

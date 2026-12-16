@@ -1,0 +1,79 @@
+.hero {
+  position: relative;
+  padding: 24px 24px 72px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      40rem 24rem at 15% 10%,
+      color-mix(in srgb, var(--glow) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      30rem 20rem at 90% 30%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 70%
+    );
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.brand {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow:
+    0 0 12px var(--glow),
+    0 0 24px var(--glow);
+}
+
+.nav-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  color: var(--text);
+}
+
+.hero-copy {
+  max-width: 720px;
+  margin: 72px auto 40px;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: clamp(36px, 6vw, 60px);
+  line-height: 1.1;
+  text-shadow: 0 0 32px color-mix(in srgb, var(--glow) 35%, transparent);
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 32px;
+}

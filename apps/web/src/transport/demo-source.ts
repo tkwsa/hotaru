@@ -15,16 +15,18 @@ export type DemoSourceOptions = {
 export function createDemoSource({ eventsPerSecond }: DemoSourceOptions = {}): CommunicationSource {
   const topology = topologyFromRoutes(DEMO_INITIAL_ROUTES);
   return {
-    subscribeEvents: shareSubscription((listener) =>
-      startDummyEventSource({ routes: DEMO_ROUTES, eventsPerSecond }, listener),
-    ),
-    subscribeTopology: (listener) => {
+    subscribeEvents: shareSubscription(function startDemo(listener) {
+      return startDummyEventSource({ routes: DEMO_ROUTES, eventsPerSecond }, listener);
+    }),
+    subscribeTopology(listener) {
       listener(topology);
-      return () => {};
+      return noop;
     },
-    subscribeStatus: (listener) => {
+    subscribeStatus(listener) {
       listener("demo");
-      return () => {};
+      return noop;
     },
   };
 }
+
+function noop(): void {}
