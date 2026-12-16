@@ -61,16 +61,13 @@ export class LayoutScheduler {
     }
   }
 
-  /** 計算中のレイアウトの結果も捨て、以後の再レイアウトもしない */
+  /** 計算中や、このあと計算したレイアウトの結果は適用しない */
   dispose(): void {
     this.disposed = true;
     clearTimeout(this.timer);
   }
 
   private relayout(): void {
-    if (this.disposed) {
-      return;
-    }
     const generation = ++this.generation;
     layeredLayout(layoutNodesOf(this.scene.nodeViews), [...this.scene.graph.edges]).then(
       this.applyIfCurrent.bind(this, generation),
@@ -82,8 +79,10 @@ export class LayoutScheduler {
     if (this.disposed || generation !== this.generation) {
       return;
     }
-    const positions = this.scene.positions;
-    const plan = planLayout(layout, positions, this.unplacedNodes, this.hasLaidOut, this.heldId);
+    // 初回は一気に置くので、ドラッグ中のノードも含める（除くとトポロジー差し替え直後に原点に残る）
+    const held = this.hasLaidOut ? this.heldId : undefined;
+    const { positions } = this.scene;
+    const plan = planLayout(layout, positions, this.unplacedNodes, this.hasLaidOut, held);
     // レイアウトの計算中に見つかったノードは、まだ仮置きのまま（次の再レイアウトで決まる）
     for (const id of layout.keys()) {
       this.unplacedNodes.delete(id);

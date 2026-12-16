@@ -56,7 +56,7 @@ class WebSocketConnector {
       onClose: this.handleClose.bind(this, connection),
     });
     if (socket === undefined) {
-      this.connection = undefined; // 開けなかったときは未接続に戻し、次の購読でまた試す
+      this.handleClose(connection); // 開けなかったときも、切れたときと同じく間隔を伸ばして再試行する
       return;
     }
     connection.socket = socket;

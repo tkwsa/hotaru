@@ -121,6 +121,31 @@ describe("createWebSocketSource", () => {
     expect(statuses).toEqual(["connecting", "reconnecting", "open", "reconnecting"]);
   });
 
+  it("retries with growing delays when the socket cannot be opened", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let attempts = 0;
+    const source = createWebSocketSource({
+      url: "ws://test/ws",
+      openSocket: () => {
+        attempts += 1;
+        throw new SyntaxError("invalid URL");
+      },
+      minReconnectDelayMs: 100,
+      maxReconnectDelayMs: 1000,
+    });
+    const statuses: SourceStatus[] = [];
+    source.subscribeStatus((status) => statuses.push(status));
+
+    expect(attempts).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(attempts).toBe(2);
+    vi.advanceTimersByTime(199);
+    expect(attempts).toBe(2);
+    vi.advanceTimersByTime(1);
+    expect(attempts).toBe(3);
+    expect(statuses.at(-1)).toBe("reconnecting");
+  });
+
   it("disconnects after the last subscriber leaves and stops reconnecting", () => {
     const server = fakeServer();
     const source = createWebSocketSource({ url: "ws://test/ws", openSocket: server.openSocket });
