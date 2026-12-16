@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGES, resolveLocale } from "./messages.ts";
+import { isLocale, MESSAGES } from "./messages.ts";
 
-describe("resolveLocale", () => {
-  it("uses the first supported language in the browser's order", () => {
-    expect(resolveLocale(["ja-JP", "en-US"])).toBe("ja");
-    expect(resolveLocale(["ja"])).toBe("ja");
-    expect(resolveLocale(["en-GB", "ja"])).toBe("en");
-    expect(resolveLocale(["fr-FR", "JA-jp"])).toBe("ja");
-  });
-
-  it("falls back to English", () => {
-    expect(resolveLocale(["fr-FR", "de"])).toBe("en");
-    expect(resolveLocale([])).toBe("en");
+describe("isLocale", () => {
+  it("accepts only the supported languages", () => {
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("ja")).toBe(true);
+    for (const value of ["fr", "EN", "ja-JP", "", null]) expect(isLocale(value)).toBe(false);
   });
 });
 
