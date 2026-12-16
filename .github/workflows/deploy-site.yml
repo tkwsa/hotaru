@@ -2,9 +2,11 @@ name: Deploy site
 
 # Publishes https://hotaru.tkwsa.dev: the landing page (apps/site) with the
 # browser-only demo at /demo/, as Cloudflare Workers static assets
-# (apps/site/wrangler.jsonc). Needs the repository secrets
-# CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, plus Workers Routes and DNS
-# edit on the tkwsa.dev zone for the custom domain) and CLOUDFLARE_ACCOUNT_ID.
+# (apps/site/wrangler.jsonc). Needs the secrets CLOUDFLARE_API_TOKEN
+# (Workers Scripts: Edit, plus Workers Routes and DNS edit on the tkwsa.dev
+# zone for the custom domain) and CLOUDFLARE_ACCOUNT_ID in the `production`
+# environment, whose deployment branches are limited to main so that no other
+# branch can read the token.
 
 on:
   push:
@@ -30,6 +32,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://hotaru.tkwsa.dev
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
