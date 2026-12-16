@@ -173,8 +173,17 @@ Checks, which CI also runs:
 
 ```sh
 pnpm check && pnpm typecheck && pnpm test && pnpm build
+pnpm lint:go-funclit
 (cd apps/server && go vet ./... && golangci-lint run && go test -race ./...)
 ```
+
+Code rules, kept by Biome (`biome.json`) and golangci-lint (`.golangci.yml`):
+
+- Functions have names: no arrow functions in TypeScript, no anonymous functions in Go.
+- Files stay within 100 lines.
+- `if` bodies always have braces.
+
+Tests are exempt: TypeScript tests live in `apps/web/tests/`, Go tests in `_test.go` files.
 
 Repository layout:
 
@@ -186,6 +195,7 @@ Repository layout:
 | `schemas`                | WebSocket message schema and fixtures shared by the Go and TypeScript tests          |
 | `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
 | `configs`                | OpenTelemetry Collector configuration                                                |
+| `tools/nofunclit`        | Check that reports anonymous functions in Go (`pnpm lint:go-funclit`)               |
 
 ## License
 

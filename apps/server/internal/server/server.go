@@ -41,14 +41,16 @@ func New(opts Options) *Server {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /ws", websocket.Handler(s.hub, s.snapshot, opts.AllowedOrigins, logger))
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
+	mux.HandleFunc("GET /healthz", healthz)
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
 	}
 	s.handler = mux
 	return s
+}
+
+func healthz(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Handler serves /ws, /healthz and, with Options.WebDir, the web UI.

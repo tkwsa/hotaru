@@ -9,12 +9,25 @@ linters:
     - noctx
     - revive
     - unconvert
+  settings:
+    revive:
+      enable-default-rules: true
+      rules:
+        # Same limit as Biome's noExcessiveLinesPerFile for the web code.
+        - name: file-length-limit
+          arguments:
+            - max: 100
   exclusions:
     rules:
       # Tests read fixed fixture paths and use seeded math/rand on purpose.
       - path: _test\.go
         linters:
           - gosec
+      # Tests are exempt from the file length limit, like tests/ is for Biome.
+      - path: _test\.go
+        text: file-length-limit
+        linters:
+          - revive
 
 formatters:
   enable:

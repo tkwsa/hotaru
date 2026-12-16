@@ -1,7 +1,6 @@
 package receiver
 
 import (
-	"cmp"
 	"sync"
 	"time"
 
@@ -14,16 +13,6 @@ const (
 	DefaultPairTimeout = 10 * time.Second
 	DefaultMaxPending  = 100_000
 )
-
-type spanKey struct {
-	traceID string
-	spanID  string
-}
-
-type pendingSpan struct {
-	span    Span
-	arrived time.Time
-}
 
 // Assembler pairs each caller span with the callee span whose parent it is,
 // and turns the pair into one communication event: the caller's service is
@@ -97,84 +86,4 @@ func (a *Assembler) hold(pending map[spanKey]pendingSpan, key spanKey, s Span, n
 		return
 	}
 	pending[key] = pendingSpan{span: s, arrived: now}
-}
-
-// Expire drops spans that have waited longer than the pair timeout at now,
-// and returns events for the dropped caller spans that name their callee.
-func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-
-	deadline := now.Add(-a.pairTimeout)
-	var events []event.CommunicationEvent
-	for key, p := range a.callers {
-		if p.arrived.After(deadline) {
-			continue
-		}
-		delete(a.callers, key)
-		if e, ok := peerEvent(p.span); ok {
-			events = append(events, e)
-		}
-	}
-	for key, p := range a.callees {
-		if !p.arrived.After(deadline) {
-			delete(a.callees, key)
-		}
-	}
-	return events
-}
-
-// Pending returns the number of unpaired spans.
-func (a *Assembler) Pending() int {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.pending()
-}
-
-// TakeOverflow returns the number of spans dropped because too many were
-// pending, and resets it.
-func (a *Assembler) TakeOverflow() int {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	n := a.overflow
-	a.overflow = 0
-	return n
-}
-
-func (a *Assembler) pending() int { return len(a.callers) + len(a.callees) }
-
-func pairEvent(caller, callee Span) (event.CommunicationEvent, bool) {
-	return newEvent(caller, callee.Service,
-		cmp.Or(callee.Protocol, caller.Protocol),
-		cmp.Or(callee.Operation, caller.Operation),
-		caller.Error || callee.Error)
-}
-
-func peerEvent(caller Span) (event.CommunicationEvent, bool) {
-	return newEvent(caller, caller.Peer, caller.Protocol, caller.Operation, caller.Error)
-}
-
-// newEvent times the call by the caller's span, which includes the network.
-// Calls within one service are skipped: they do not cross a boundary and
-// cannot be drawn as an edge.
-func newEvent(caller Span, target, protocol, operation string, failed bool) (event.CommunicationEvent, bool) {
-	if target == "" || target == caller.Service {
-		return event.CommunicationEvent{}, false
-	}
-	status := event.StatusOK
-	if failed {
-		status = event.StatusError
-	}
-	return event.CommunicationEvent{
-		ID:         caller.TraceID + "-" + caller.SpanID,
-		TraceID:    caller.TraceID,
-		SpanID:     caller.SpanID,
-		Source:     caller.Service,
-		Target:     target,
-		Protocol:   protocol,
-		Operation:  operation,
-		StartedAt:  caller.Start.UnixMilli(),
-		DurationMs: float64(caller.Duration) / float64(time.Millisecond),
-		Status:     status,
-	}, true
 }

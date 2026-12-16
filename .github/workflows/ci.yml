@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        module: [apps/server, examples/microservices]
+        module: [apps/server, examples/microservices, tools/nofunclit]
     defaults:
       run:
         working-directory: ${{ matrix.module }}
@@ -39,6 +39,8 @@ jobs:
       - run: go vet ./...
       # also checks formatting (gofmt, goimports in the root .golangci.yml)
       - run: golangci-lint run
+      # Go counterpart of the Biome no-arrow-function plugin: no anonymous functions
+      - run: go -C ../../tools/nofunclit run . "$PWD"
       - run: go test -race ./...
 
   docker:

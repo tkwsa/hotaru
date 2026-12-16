@@ -35,6 +35,8 @@ func (s *Subscription) Messages() <-chan []byte { return s.messages }
 // Dropped is closed when the hub gives up on a subscriber that fell behind.
 func (s *Subscription) Dropped() <-chan struct{} { return s.dropped }
 
+func (s *Subscription) markDropped() { close(s.dropped) }
+
 // Close unsubscribes. It is safe to call more than once and after a drop.
 func (s *Subscription) Close() {
 	s.hub.mu.Lock()
@@ -65,7 +67,7 @@ func (h *Hub) Broadcast(msg []byte) {
 		case s.messages <- msg:
 		default:
 			delete(h.subscribers, s)
-			s.once.Do(func() { close(s.dropped) })
+			s.once.Do(s.markDropped)
 		}
 	}
 }

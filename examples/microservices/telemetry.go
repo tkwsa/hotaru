@@ -22,10 +22,16 @@ const exportInterval = 500 * time.Millisecond
 // telemetry is one service's tracing. Each service gets its own provider so
 // that several can share a process and still report their own service.name.
 type telemetry struct {
-	tracer     trace.Tracer
-	client     *http.Client
-	middleware func(http.Handler) http.Handler
-	shutdown   func(context.Context) error
+	service  string
+	tracer   trace.Tracer
+	client   *http.Client
+	options  []otelhttp.Option
+	shutdown func(context.Context) error
+}
+
+// middleware traces the requests h serves as spans of this service.
+func (t *telemetry) middleware(h http.Handler) http.Handler {
+	return otelhttp.NewHandler(h, t.service, t.options...)
 }
 
 func newTelemetry(ctx context.Context, service, endpoint string) (*telemetry, error) {
@@ -40,12 +46,13 @@ func newTelemetry(ctx context.Context, service, endpoint string) (*telemetry, er
 	propagator := propagation.TraceContext{}
 	options := []otelhttp.Option{otelhttp.WithTracerProvider(provider), otelhttp.WithPropagators(propagator)}
 	return &telemetry{
-		tracer: provider.Tracer("github.com/tkwsa/hotaru/examples/microservices"),
+		service: service,
+		tracer:  provider.Tracer("github.com/tkwsa/hotaru/examples/microservices"),
 		client: &http.Client{
 			Transport: otelhttp.NewTransport(http.DefaultTransport, options...),
 			Timeout:   5 * time.Second,
 		},
-		middleware: func(h http.Handler) http.Handler { return otelhttp.NewHandler(h, service, options...) },
-		shutdown:   provider.Shutdown,
+		options:  options,
+		shutdown: provider.Shutdown,
 	}, nil
 }

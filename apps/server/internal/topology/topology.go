@@ -59,11 +59,15 @@ func (m *Manager) Snapshot() Topology {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return Topology{
-		Nodes: sortedOrEmpty(maps.Values(m.nodes), func(a, b Node) int { return cmp.Compare(a.ID, b.ID) }),
-		Edges: sortedOrEmpty(maps.Keys(m.edges), func(a, b Edge) int {
-			return cmp.Or(cmp.Compare(a.Source, b.Source), cmp.Compare(a.Target, b.Target))
-		}),
+		Nodes: sortedOrEmpty(maps.Values(m.nodes), compareNodes),
+		Edges: sortedOrEmpty(maps.Keys(m.edges), compareEdges),
 	}
+}
+
+func compareNodes(a, b Node) int { return cmp.Compare(a.ID, b.ID) }
+
+func compareEdges(a, b Edge) int {
+	return cmp.Or(cmp.Compare(a.Source, b.Source), cmp.Compare(a.Target, b.Target))
 }
 
 // sortedOrEmpty never returns nil, so an empty topology encodes as [] rather
