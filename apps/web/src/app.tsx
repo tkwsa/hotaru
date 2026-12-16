@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { STATUS_COLORS } from "./engine/status-colors.ts";
 import { CommunicationDetail } from "./features/inspector/communication-detail.tsx";
+import { LanguageSwitch } from "./features/locale/language-switch.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
-import { T } from "./i18n/current.ts";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import type { Selection } from "./model/selection.ts";
 import { useCommunicationStats } from "./stores/communication-stats.ts";
+import { useMessages } from "./stores/locale.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { parseViewOptions } from "./view-options.ts";
 
@@ -23,6 +24,7 @@ export function App() {
   const [selection, setSelection] = useState<Selection>();
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats((state) => state.record);
+  const t = useMessages();
 
   useEffect(() => SOURCE.subscribeStatus(setStatus), []);
   useEffect(() => SOURCE.subscribeEvents(recordEvent), [recordEvent]);
@@ -36,9 +38,12 @@ export function App() {
         showStats={VIEW_OPTIONS.showStats}
       />
       <header className="hud">
-        <h1>hotaru</h1>
+        <div className="hud-title">
+          <h1>hotaru</h1>
+          <LanguageSwitch />
+        </div>
         <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
-          {status === undefined ? "" : T.sourceStatus[status]}
+          {status === undefined ? "" : t.sourceStatus[status]}
         </p>
         <ul className="legend">
           {LEGEND.map(([status, color]) => (
@@ -48,7 +53,7 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="hint">{T.hint}</p>
+        <p className="hint">{t.hint}</p>
       </header>
       {selection !== undefined && (
         <CommunicationDetail selection={selection} onClose={() => setSelection(undefined)} />

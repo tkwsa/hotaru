@@ -3,6 +3,16 @@ import type { SourceStatus } from "../model/communication-source.ts";
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
 
+export const DEFAULT_LOCALE: Locale = "en";
+
+/** 切り替えに出す言語名。どの言語で表示中でも、その言語自身の名前で出す */
+export const LOCALE_NAMES: Record<Locale, string> = { en: "English", ja: "日本語" };
+
+export function isLocale(value: string | null): value is Locale {
+  // 対応言語は LOCALE_NAMES のキーだけで決める。言語を足すときに書き換える場所を増やさない
+  return value !== null && Object.hasOwn(LOCALE_NAMES, value);
+}
+
 /**
  * 画面に出る文言。言語ごとに 1 つずつ持ち、型で同じ形を強制するので、片方だけに文言を足すと typecheck で落ちる。
  * 件数を含む文言は数値で受け取り、その言語の書式と単数・複数で組み立てる。
@@ -10,6 +20,7 @@ export type Locale = "en" | "ja";
 export type Messages = {
   sourceStatus: Record<SourceStatus, string>;
   hint: string;
+  languageSwitch: string;
   canvas: {
     initError: (message: string) => string;
     renderStats: (fps: number, particles: number) => string;
@@ -41,6 +52,7 @@ const EN: Messages = {
     reconnecting: "Lost the connection to the server. Reconnecting…",
   },
   hint: "Scroll to zoom / drag to move / click for details",
+  languageSwitch: "Language",
   canvas: {
     initError: (message) => `Could not initialize the renderer: ${message}`,
     renderStats: (fps, particles) =>
@@ -73,6 +85,7 @@ const JA: Messages = {
     reconnecting: "サーバーとの接続が切れた。再接続中…",
   },
   hint: "ホイールでズーム / ドラッグで移動 / クリックで詳細",
+  languageSwitch: "言語",
   canvas: {
     initError: (message) => `描画を初期化できなかった: ${message}`,
     renderStats: (fps, particles) => `${fps} fps / 光の玉 ${particles.toLocaleString("ja")}`,
@@ -97,15 +110,3 @@ const JA: Messages = {
 };
 
 export const MESSAGES: Record<Locale, Messages> = { en: EN, ja: JA };
-
-/**
- * ブラウザの優先言語（`navigator.languages` の順）から表示言語を決める。
- * 最初に対応言語に当たったものを使い、どれにも当たらなければ英語。
- */
-export function resolveLocale(languages: readonly string[]): Locale {
-  for (const language of languages) {
-    const primary = language.toLowerCase().split("-")[0];
-    if (primary === "ja" || primary === "en") return primary;
-  }
-  return "en";
-}

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { type RenderStats, TopologyRenderer } from "../../engine/renderer.ts";
-import { T } from "../../i18n/current.ts";
 import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { Selection } from "../../model/selection.ts";
+import { useMessages } from "../../stores/locale.ts";
 
 type TopologyCanvasProps = {
   source: CommunicationSource;
@@ -29,6 +29,7 @@ export function TopologyCanvas({
   const [renderer, setRenderer] = useState<TopologyRenderer>();
   const [initError, setInitError] = useState<string>();
   const [stats, setStats] = useState<RenderStats>();
+  const t = useMessages();
 
   useEffect(() => {
     const host = hostRef.current;
@@ -85,16 +86,16 @@ export function TopologyCanvas({
     <div className="topology-canvas">
       <div ref={hostRef} className="topology-canvas-host" />
       {initError !== undefined && (
-        <p className="topology-canvas-error">{T.canvas.initError(initError)}</p>
+        <p className="topology-canvas-error">{t.canvas.initError(initError)}</p>
       )}
       {stats !== undefined && (
         <output className="render-stats">
-          {T.canvas.renderStats(Math.round(stats.fps), stats.particles)}
+          {t.canvas.renderStats(Math.round(stats.fps), stats.particles)}
         </output>
       )}
       {renderer !== undefined && (
         <button type="button" className="fit-button" onClick={() => renderer.fitToView()}>
-          {T.canvas.fitToView}
+          {t.canvas.fitToView}
         </button>
       )}
     </div>
