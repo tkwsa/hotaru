@@ -1,0 +1,20 @@
+{
+  "name": "@hotaru/site",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && pnpm --filter @hotaru/web build --base /demo/ --outDir ../site/dist/demo --emptyOutDir",
+    "preview": "vite preview",
+    "deploy": "pnpm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@hotaru/web": "workspace:*",
+    "vite": "^8.4.1",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "wanoiro": "^0.3.0"
+  }
+}

@@ -20,9 +20,10 @@ import { NodeView } from "./node.ts";
 import { Particle } from "./particle.ts";
 import { ParticlePool } from "./particle-pool.ts";
 import { STATUS_COLORS } from "./status-colors.ts";
+import { themeColor } from "./theme.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 
-const BACKGROUND_COLOR = 0x0b0d17;
+const BACKGROUND_COLOR = themeColor("background");
 const MAX_ACTIVE_PARTICLES = 2000;
 const FIT_PADDING = 48;
 const FIT_MAX_SCALE = 1.25;
@@ -44,6 +45,11 @@ type PointerDrag = {
   moved: boolean;
   nodeId?: string;
   grabOffset: Point;
+};
+
+export type RenderStats = {
+  fps: number;
+  particles: number;
 };
 
 /**
@@ -187,6 +193,11 @@ export class TopologyRenderer {
     const particle = this.pool.acquire();
     particle.launch(from, to, animationDurationMs(event.durationMs), STATUS_COLORS[event.status]);
     this.activeParticles.add(particle);
+  }
+
+  /** 計測用。直近のフレームレートと、飛行中の光の玉の数 */
+  stats(): RenderStats {
+    return { fps: this.app.ticker.FPS, particles: this.activeParticles.size };
   }
 
   destroy(): void {

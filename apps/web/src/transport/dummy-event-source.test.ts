@@ -72,3 +72,24 @@ describe("startDummyEventSource", () => {
     expect(events).toHaveLength(3);
   });
 });
+
+describe("startDummyEventSource with a steady rate", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("emits the requested number of events per second, carrying fractions over", () => {
+    const events: CommunicationEvent[] = [];
+    const stop = startDummyEventSource({ routes: ROUTES, eventsPerSecond: 30 }, (event) =>
+      events.push(event),
+    );
+    vi.advanceTimersByTime(1000);
+    expect(events).toHaveLength(30);
+    vi.advanceTimersByTime(1000);
+    expect(events).toHaveLength(60);
+    stop();
+  });
+});

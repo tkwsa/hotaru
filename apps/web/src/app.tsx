@@ -7,8 +7,14 @@ import type { SourceStatus } from "./model/communication-source.ts";
 import type { Selection } from "./model/selection.ts";
 import { useCommunicationStats } from "./stores/communication-stats.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
+import { parseViewOptions } from "./view-options.ts";
 
-const SOURCE = createCommunicationSource(import.meta.env, window.location);
+const VIEW_OPTIONS = parseViewOptions(window.location.search);
+const SOURCE = createCommunicationSource(
+  import.meta.env,
+  window.location,
+  VIEW_OPTIONS.demoEventsPerSecond,
+);
 
 const STATUS_TEXT: Record<SourceStatus, string> = {
   demo: "ダミーの通信イベントを表示中",
@@ -29,7 +35,12 @@ export function App() {
 
   return (
     <main className="app">
-      <TopologyCanvas source={SOURCE} selection={selection} onSelectionChange={setSelection} />
+      <TopologyCanvas
+        source={SOURCE}
+        selection={selection}
+        onSelectionChange={setSelection}
+        showStats={VIEW_OPTIONS.showStats}
+      />
       <header className="hud">
         <h1>hotaru</h1>
         <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>

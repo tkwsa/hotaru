@@ -1,8 +1,11 @@
 :root {
-  color-scheme: dark;
+  /* 色は wanoiro のテーマ（engine/theme.ts の THEME_ID を main.tsx が data-wanoiro-theme に設定する） */
+  --panel-background: color-mix(in srgb, var(--wanoiro-background) 85%, transparent);
+  /* 紅は暗い背景の小さな文字には暗いので、文字に使うときだけ明るくする（光の玉はそのまま） */
+  --error-text: color-mix(in srgb, var(--wanoiro-error) 70%, var(--wanoiro-foreground));
   font-family: ui-sans-serif, system-ui, sans-serif;
-  background: #0b0d17;
-  color: #e6e8f5;
+  background: var(--wanoiro-background);
+  color: var(--wanoiro-foreground);
 }
 
 html,
@@ -34,16 +37,29 @@ body,
   right: 16px;
   bottom: 16px;
   padding: 6px 12px;
-  border: 1px solid #2a3060;
+  border: 1px solid var(--wanoiro-border);
   border-radius: 6px;
-  background: rgb(11 13 23 / 0.8);
-  color: #e6e8f5;
+  background: var(--panel-background);
+  color: var(--wanoiro-foreground);
   font-size: 12px;
   cursor: pointer;
 }
 
 .fit-button:hover {
-  border-color: #5b6bd8;
+  border-color: var(--wanoiro-secondary);
+}
+
+.render-stats {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--panel-background);
+  color: var(--wanoiro-muted);
+  font:
+    12px ui-monospace,
+    monospace;
 }
 
 .topology-canvas-error {
@@ -52,7 +68,7 @@ body,
   display: grid;
   place-items: center;
   margin: 0;
-  color: #ff4d4d;
+  color: var(--error-text);
 }
 
 .hud {
@@ -60,9 +76,9 @@ body,
   top: 16px;
   left: 16px;
   padding: 12px 16px;
-  border: 1px solid #2a3060;
+  border: 1px solid var(--wanoiro-border);
   border-radius: 8px;
-  background: rgb(11 13 23 / 0.8);
+  background: var(--panel-background);
   pointer-events: none;
 }
 
@@ -74,7 +90,7 @@ body,
 .hud p {
   margin: 4px 0 8px;
   font-size: 12px;
-  color: #9aa0c3;
+  color: var(--wanoiro-muted);
 }
 
 .legend {
@@ -93,7 +109,7 @@ body,
 }
 
 .hud .hud-warning {
-  color: #ffb347;
+  color: var(--wanoiro-warning);
 }
 
 .hud .hint {
@@ -114,9 +130,9 @@ body,
   max-height: calc(100% - 80px);
   overflow-y: auto;
   padding: 12px 16px;
-  border: 1px solid #2a3060;
+  border: 1px solid var(--wanoiro-border);
   border-radius: 8px;
-  background: rgb(11 13 23 / 0.9);
+  background: var(--panel-background);
   font-size: 12px;
 }
 
@@ -137,13 +153,13 @@ body,
 .detail h3 {
   margin: 12px 0 4px;
   font-size: 12px;
-  color: #9aa0c3;
+  color: var(--wanoiro-muted);
 }
 
 .detail-close {
   border: none;
   background: none;
-  color: #9aa0c3;
+  color: var(--wanoiro-muted);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
@@ -157,7 +173,7 @@ body,
 }
 
 .detail-list dt {
-  color: #9aa0c3;
+  color: var(--wanoiro-muted);
 }
 
 .detail-list dd {
@@ -167,11 +183,11 @@ body,
 }
 
 .detail-error {
-  color: #ff4d4d;
+  color: var(--error-text);
 }
 
 .detail-empty,
 .detail-peers {
   margin: 8px 0 0;
-  color: #9aa0c3;
+  color: var(--wanoiro-muted);
 }

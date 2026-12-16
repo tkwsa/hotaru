@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-wanoiro-theme="sumi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hotaru — see your services talk</title>
+    <meta
+      name="description"
+      content="hotaru draws service-to-service traffic from OpenTelemetry traces as particles of light. Errors glow red."
+    />
+    <meta property="og:title" content="hotaru — see your services talk" />
+    <meta
+      property="og:description"
+      content="Service-to-service traffic from OpenTelemetry traces, drawn as particles of light."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://hotaru.tkwsa.dev/" />
+    <meta property="og:image" content="https://hotaru.tkwsa.dev/screenshot.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <nav class="nav">
+        <span class="brand"><span class="brand-dot"></span>hotaru</span>
+        <a class="nav-link" href="https://github.com/tkwsa/hotaru">GitHub</a>
+      </nav>
+
+      <div class="hero-copy">
+        <h1>See your services talk.</h1>
+        <p class="lead">
+          hotaru turns OpenTelemetry traces into particles of light flowing between your services.
+          Every call is a firefly. Every failure glows red.
+        </p>
+        <div class="actions">
+          <a class="button button-primary" href="/demo/">Open the live demo</a>
+          <a class="button" href="https://github.com/tkwsa/hotaru#quick-start">Run it locally</a>
+        </div>
+      </div>
+
+      <figure class="preview">
+        <div class="preview-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+        <iframe src="/demo/" title="hotaru live demo" loading="lazy"></iframe>
+        <figcaption>This is the demo running in your browser: drag, zoom, click a service.</figcaption>
+      </figure>
+    </header>
+
+    <main>
+      <section class="section">
+        <h2>Why light?</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Traffic you can feel</h3>
+            <p>
+              More calls mean more particles. A busy route shimmers; a quiet one goes dark. You read
+              the shape of your system at a glance.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Errors stand out</h3>
+            <p>
+              A failed call flies in red, and the failure follows the call chain back to where it
+              started.
+            </p>
+          </article>
+          <article class="card">
+            <h3>No new agents</h3>
+            <p>
+              hotaru reads standard OpenTelemetry traces. Any language with an OpenTelemetry SDK
+              already speaks its protocol.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Discovers the map</h3>
+            <p>
+              Services appear as they first talk, and the graph lays itself out. Drag nodes, zoom,
+              and click a route for its latency and error counts.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>How it works</h2>
+        <ol class="flow">
+          <li>
+            <strong>Your services</strong>
+            <span>export traces with any OpenTelemetry SDK</span>
+          </li>
+          <li>
+            <strong>OpenTelemetry Collector</strong>
+            <span>batches and forwards them over OTLP/HTTP</span>
+          </li>
+          <li>
+            <strong>hotaru server</strong>
+            <span>pairs each caller span with its callee span into one call</span>
+          </li>
+          <li>
+            <strong>Your browser</strong>
+            <span>draws each call as light with PixiJS, live over WebSocket</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="section">
+        <h2>Try it in one command</h2>
+        <p>
+          The repository ships a Compose file with hotaru, a Collector and a small example shop
+          whose payment service fails now and then.
+        </p>
+        <pre class="code"><code>git clone https://github.com/tkwsa/hotaru
+cd hotaru
+docker compose up --build
+# open http://localhost:8080</code></pre>
+        <p>
+          To watch your own services, point their OTLP exporters at the Collector on
+          <code>localhost:4318</code>.
+        </p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>hotaru is open source under the MIT License.</span>
+      <a href="https://github.com/tkwsa/hotaru">github.com/tkwsa/hotaru</a>
+    </footer>
+  </body>
+</html>
