@@ -195,7 +195,7 @@ Repository layout:
 | `schemas`                | WebSocket message schema and fixtures shared by the Go and TypeScript tests          |
 | `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
 | `configs`                | OpenTelemetry Collector configuration                                                |
-| `tools/nofunclit`        | Check that reports anonymous functions in Go (`pnpm lint:go-funclit`)               |
+| `tools/nofunclit`        | Check that reports anonymous functions in Go (`pnpm lint:go-funclit`)                |
 
 ## License
 

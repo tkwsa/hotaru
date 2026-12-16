@@ -41,19 +41,26 @@ func main() {
 // checker walks a tree and reports every func literal it finds.
 type checker struct {
 	fset  *token.FileSet
+	root  string
 	found int
 }
 
 // checkTree reports every func literal under root and returns how many it found.
 func checkTree(root string) (int, error) {
-	c := &checker{fset: token.NewFileSet()}
+	c := &checker{fset: token.NewFileSet(), root: root}
 	err := filepath.WalkDir(root, c.visitFile) //nolint:gosec // walks the directories named on the command line
 	return c.found, err
 }
 
 func (c *checker) visitFile(path string, entry fs.DirEntry, err error) error {
-	if err != nil || entry.IsDir() || !isTarget(path) {
+	if err != nil {
 		return err
+	}
+	if entry.IsDir() {
+		return c.skipIgnoredDir(path, entry.Name())
+	}
+	if !isTarget(path) {
+		return nil
 	}
 	file, err := parser.ParseFile(c.fset, path, nil, parser.SkipObjectResolution)
 	if err != nil {
@@ -69,6 +76,18 @@ func (c *checker) visitNode(node ast.Node) bool {
 		c.found++
 	}
 	return true
+}
+
+// skipIgnoredDir skips what the go tool ignores too: testdata, vendor and
+// directories starting with "." or "_". The root itself is always walked.
+func (c *checker) skipIgnoredDir(path, name string) error {
+	if path == c.root {
+		return nil
+	}
+	if name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+		return filepath.SkipDir
+	}
+	return nil
 }
 
 func isTarget(path string) bool {

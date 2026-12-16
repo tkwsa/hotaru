@@ -44,7 +44,7 @@ export class PointerInput {
     const screen = { x: event.global.x, y: event.global.y };
     this.gesture = new DragGesture(event.pointerId, screen);
     this.grab = grabNodeAt(this.parts.scene, this.parts.camera.screenToWorld(screen), event.target);
-    this.parts.layout.hold(this.grab?.point);
+    this.parts.layout.hold(this.grab?.nodeId);
   }
 
   private onMove(event: FederatedPointerEvent): void {
@@ -66,9 +66,13 @@ export class PointerInput {
       this.parts.camera.panBy(delta.x, delta.y);
       return;
     }
+    const point = this.parts.scene.positions.get(this.grab.nodeId);
+    if (point === undefined) {
+      return;
+    }
     const world = this.parts.camera.screenToWorld(screen);
-    this.grab.point.x = world.x - this.grab.offset.x;
-    this.grab.point.y = world.y - this.grab.offset.y;
+    point.x = world.x - this.grab.offset.x;
+    point.y = world.y - this.grab.offset.y;
     this.parts.scene.syncNodes();
   }
 

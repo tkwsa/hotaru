@@ -1,24 +1,23 @@
 import type { Point, TopologyEdge } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
 import { layeredLayout, layoutNodesOf } from "./layout.ts";
-import { planLayout, startNextTo } from "./layout-plan.ts";
+import { planLayout, reportLayoutError, startNextTo } from "./layout-plan.ts";
 import { LayoutTransition } from "./layout-transition.ts";
 import { nodeBounds } from "./node-bounds.ts";
 import type { Scene } from "./scene.ts";
 
 const RELAYOUT_DELAY_MS = 250;
 
-/**
- * ELK でノードを配置する。通信から初めて見えたノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
- * 2 回目以降の配置は確定済みノードの重心に揃え、アニメーションで動かす。
- */
+/** ELK でノードを配置する。新しいノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
+ * 2 回目以降の配置は確定済みノードの重心に揃え、アニメーションで動かす。 */
 export class LayoutScheduler {
   private readonly scene: Scene;
   private readonly onLaidOut: (bounds: Bounds | undefined) => void;
   private readonly transition = new LayoutTransition();
   /** 通信から見つかり、まだレイアウトで位置が決まっていない（仮置きの）ノード */
   private readonly unplacedNodes = new Set<string>();
-  private held: Point | undefined;
+  private heldId: string | undefined;
+  private disposed = false;
   private hasLaidOut = false;
   private generation = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -50,25 +49,28 @@ export class LayoutScheduler {
     this.timer = setTimeout(this.relayout.bind(this), RELAYOUT_DELAY_MS);
   }
 
-  step(deltaMs: number): boolean {
-    return this.transition.step(deltaMs);
-  }
+  /** アニメーションを 1 フレーム進める。ノードが動いたら true */
+  readonly step = this.transition.step.bind(this.transition);
 
   /** ドラッグ中のノードは、動いている途中でもアニメーションから外し、再レイアウトでも動かさない */
-  hold(point: Point | undefined): void {
-    this.held = point;
+  hold(nodeId: string | undefined): void {
+    this.heldId = nodeId;
+    const point = nodeId === undefined ? undefined : this.scene.positions.get(nodeId);
     if (point !== undefined) {
       this.transition.cancel(point);
     }
   }
 
-  /** 計算中のレイアウトの結果も捨てる */
+  /** 計算中のレイアウトの結果も捨て、以後の再レイアウトもしない */
   dispose(): void {
-    this.generation += 1;
+    this.disposed = true;
     clearTimeout(this.timer);
   }
 
   private relayout(): void {
+    if (this.disposed) {
+      return;
+    }
     const generation = ++this.generation;
     layeredLayout(layoutNodesOf(this.scene.nodeViews), [...this.scene.graph.edges]).then(
       this.applyIfCurrent.bind(this, generation),
@@ -77,11 +79,11 @@ export class LayoutScheduler {
   }
 
   private applyIfCurrent(generation: number, layout: ReadonlyMap<string, Point>): void {
-    if (generation !== this.generation) {
+    if (this.disposed || generation !== this.generation) {
       return;
     }
     const positions = this.scene.positions;
-    const plan = planLayout(layout, positions, this.unplacedNodes, this.hasLaidOut, this.held);
+    const plan = planLayout(layout, positions, this.unplacedNodes, this.hasLaidOut, this.heldId);
     // レイアウトの計算中に見つかったノードは、まだ仮置きのまま（次の再レイアウトで決まる）
     for (const id of layout.keys()) {
       this.unplacedNodes.delete(id);
@@ -96,8 +98,4 @@ export class LayoutScheduler {
     this.scene.syncNodes();
     this.onLaidOut(nodeBounds(plan.targets, this.scene.nodeViews));
   }
-}
-
-function reportLayoutError(error: Error): void {
-  console.error("Failed to lay out the topology", error);
 }

@@ -30,8 +30,11 @@ export class DragGesture {
   }
 }
 
-/** ドラッグで掴んだノード。offset は掴んだ位置とノード中心の差（ワールド座標） */
-export type NodeGrab = { nodeId: string; point: Point; offset: Point };
+/**
+ * ドラッグで掴んだノード。offset は掴んだ位置とノード中心の差（ワールド座標）。
+ * 座標は ID で毎回引き直す。ドラッグ中にトポロジーが差し替わると、位置のオブジェクトも作り直されるため
+ */
+export type NodeGrab = { nodeId: string; offset: Point };
 
 /** world の位置で押されたのがノードなら、そのノードを掴む */
 export function grabNodeAt(scene: Scene, world: Point, target: unknown): NodeGrab | undefined {
@@ -40,5 +43,5 @@ export function grabNodeAt(scene: Scene, world: Point, target: unknown): NodeGra
   if (nodeId === undefined || point === undefined) {
     return undefined;
   }
-  return { nodeId, point, offset: { x: world.x - point.x, y: world.y - point.y } };
+  return { nodeId, offset: { x: world.x - point.x, y: world.y - point.y } };
 }

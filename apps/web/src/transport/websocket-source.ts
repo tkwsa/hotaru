@@ -1,18 +1,8 @@
 import type { CommunicationSource } from "../model/communication-source.ts";
-import { type OpenSocket, openBrowserSocket, reconnectDelayMs } from "./browser-socket.ts";
+import type { Connection, WebSocketSourceOptions } from "./browser-socket.ts";
+import { reconnectDelayMs, tryOpenSocket } from "./browser-socket.ts";
 import { readServerMessage } from "./server-message.ts";
 import { SourceHub } from "./source-hub.ts";
-
-export type WebSocketSourceOptions = {
-  url: string;
-  minReconnectDelayMs?: number;
-  maxReconnectDelayMs?: number;
-  /** テストで差し替える。既定はブラウザの WebSocket。 */
-  openSocket?: OpenSocket;
-};
-
-/** 1 回の接続。古い接続から遅れて届いた通知を見分けるのに、オブジェクトの同一性を使う */
-type Connection = { close: () => void };
 
 /**
  * サーバーの /ws に接続し、スナップショットと通信イベントを配る。
@@ -52,21 +42,24 @@ class WebSocketConnector {
     this.reconnectTimer = undefined;
     const closing = this.connection;
     this.connection = undefined;
-    closing?.close();
+    closing?.socket?.close();
     this.failedAttempts = 0;
   }
 
   private connect(): void {
     this.reconnectTimer = undefined;
-    const openSocket = this.options.openSocket ?? openBrowserSocket;
-    const connection: Connection = { close: noop };
+    const connection: Connection = {};
     this.connection = connection;
-    const socket = openSocket(this.options.url, {
+    const socket = tryOpenSocket(this.options.openSocket, this.options.url, {
       onOpen: this.handleOpen.bind(this, connection),
       onMessage: this.handleMessage.bind(this, connection),
       onClose: this.handleClose.bind(this, connection),
     });
-    connection.close = socket.close.bind(socket);
+    if (socket === undefined) {
+      this.connection = undefined; // 開けなかったときは未接続に戻し、次の購読でまた試す
+      return;
+    }
+    connection.socket = socket;
   }
 
   private handleOpen(connection: Connection): void {
@@ -91,12 +84,9 @@ class WebSocketConnector {
     }
     this.connection = undefined;
     this.hub.setStatus("reconnecting");
-    const minMs = this.options.minReconnectDelayMs ?? 500;
-    const maxMs = this.options.maxReconnectDelayMs ?? 10_000;
-    const delay = reconnectDelayMs(this.failedAttempts, minMs, maxMs);
+    const { minReconnectDelayMs, maxReconnectDelayMs } = this.options;
+    const delay = reconnectDelayMs(this.failedAttempts, minReconnectDelayMs, maxReconnectDelayMs);
     this.failedAttempts += 1;
     this.reconnectTimer = setTimeout(this.connect.bind(this), delay);
   }
 }
-
-function noop(): void {}

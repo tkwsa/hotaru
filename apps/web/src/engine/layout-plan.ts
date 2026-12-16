@@ -22,7 +22,7 @@ export function planLayout(
   positions: ReadonlyMap<string, Point>,
   unplaced: ReadonlySet<string>,
   align: boolean,
-  held: Point | undefined,
+  heldId: string | undefined,
 ): LayoutPlan {
   const placed = new Map(positions);
   for (const id of unplaced) {
@@ -32,7 +32,7 @@ export function planLayout(
   const moves: LayoutMove[] = [];
   for (const [id, to] of targets) {
     const point = positions.get(id);
-    if (point !== undefined && point !== held) {
+    if (point !== undefined && id !== heldId) {
       moves.push({ point, to });
     }
   }
@@ -51,4 +51,8 @@ export function startNextTo(
     return { x: 0, y: 0 };
   }
   return { x: neighbor.x + (isSource ? -NEW_NODE_OFFSET : NEW_NODE_OFFSET), y: neighbor.y };
+}
+
+export function reportLayoutError(error: Error): void {
+  console.error("Failed to lay out the topology", error);
 }

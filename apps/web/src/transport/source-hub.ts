@@ -19,6 +19,11 @@ export class SourceHub implements CommunicationSource {
   private readonly topologies = new ListenerSet<Topology>();
   private readonly statuses = new ListenerSet<SourceStatus>();
   private readonly hooks: SourceHubHooks;
+  // 購読の関数は this を束縛して公開する。CommunicationSource はプロパティの型なので、
+  // `const { subscribeStatus } = source` のように取り出して呼ばれても動くようにする
+  readonly subscribeEvents = this.addEventListener.bind(this);
+  readonly subscribeTopology = this.addTopologyListener.bind(this);
+  readonly subscribeStatus = this.addStatusListener.bind(this);
   private status: SourceStatus;
   private topology: Topology | undefined;
 
@@ -31,13 +36,13 @@ export class SourceHub implements CommunicationSource {
     return this.events.size + this.topologies.size + this.statuses.size;
   }
 
-  subscribeEvents(listener: (event: CommunicationEvent) => void): () => void {
+  private addEventListener(listener: (event: CommunicationEvent) => void): () => void {
     const unsubscribe = this.events.add(listener, this.hooks.release);
     this.hooks.retain();
     return unsubscribe;
   }
 
-  subscribeTopology(listener: (topology: Topology) => void): () => void {
+  private addTopologyListener(listener: (topology: Topology) => void): () => void {
     const unsubscribe = this.topologies.add(listener, this.hooks.release);
     this.hooks.retain();
     if (this.topology !== undefined) {
@@ -46,7 +51,7 @@ export class SourceHub implements CommunicationSource {
     return unsubscribe;
   }
 
-  subscribeStatus(listener: (status: SourceStatus) => void): () => void {
+  private addStatusListener(listener: (status: SourceStatus) => void): () => void {
     const unsubscribe = this.statuses.add(listener, this.hooks.release);
     this.hooks.retain();
     listener(this.status);
