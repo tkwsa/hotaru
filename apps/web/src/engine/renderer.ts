@@ -4,6 +4,7 @@ import type { Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
 import { animationDurationMs } from "./animation.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
+import { routeOf } from "./edge-path.ts";
 import { LayoutScheduler } from "./layout-scheduler.ts";
 import { nodeBounds } from "./node-bounds.ts";
 import { ParticleSystem } from "./particle-system.ts";
@@ -77,7 +78,8 @@ export class TopologyRenderer {
       return;
     }
     const durationMs = animationDurationMs(event.durationMs);
-    this.particles.launch(from, to, durationMs, STATUS_COLORS[event.status]);
+    const route = routeOf(this.scene.routes, event.source, event.target);
+    this.particles.launch(from, to, route, durationMs, STATUS_COLORS[event.status]);
   }
 
   stats(): RenderStats {

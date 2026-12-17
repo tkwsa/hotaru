@@ -1,5 +1,7 @@
 import type { ELK } from "elkjs/lib/elk.bundled.js";
 import type { Point, TopologyEdge } from "../model/topology.ts";
+import type { EdgeRoute } from "./edge-path.ts";
+import { routesOf } from "./elk-routes.ts";
 
 export type LayoutNode = { id: string; width: number; height: number };
 
@@ -22,14 +24,20 @@ const LAYOUT_OPTIONS = {
   "elk.spacing.componentComponent": "80",
 };
 
+/** ノード中心のワールド座標と、接続線の折れ点（キーは edgeKey） */
+export type LayoutResult = {
+  positions: ReadonlyMap<string, Point>;
+  routes: ReadonlyMap<string, EdgeRoute>;
+};
+
 /**
  * ELK の layered アルゴリズムで、呼び出し元（左）から呼び出し先（右）へ流れる向きに配置する。
- * 戻り値はノード中心のワールド座標。
+ * 列をまたぐ線は、途中のノードを避ける折れ点も受け取る。
  */
 export async function layeredLayout(
   nodes: readonly LayoutNode[],
   edges: readonly TopologyEdge[],
-): Promise<Map<string, Point>> {
+): Promise<LayoutResult> {
   // ELK は渡したノードに座標を書き込むので、呼び出し元のオブジェクトは渡さない
   const children: LayoutNode[] = [];
   const nodeIds = new Set<string>();
@@ -57,39 +65,7 @@ export async function layeredLayout(
     const height = child.height ?? 0;
     positions.set(child.id, { x: (child.x ?? 0) + width / 2, y: (child.y ?? 0) + height / 2 });
   }
-  return positions;
-}
-
-/**
- * 新しいレイアウトを平行移動して、前のレイアウトから残っているノード群の中心に揃える。
- * ELK は毎回左上原点で座標を返すため、そのままだとノード追加のたびに図全体がずれて見える。
- */
-export function alignToPrevious(
-  next: ReadonlyMap<string, Point>,
-  previous: ReadonlyMap<string, Point>,
-): Map<string, Point> {
-  let count = 0;
-  let dx = 0;
-  let dy = 0;
-  for (const [id, point] of next) {
-    const before = previous.get(id);
-    if (before === undefined) {
-      continue;
-    }
-    dx += before.x - point.x;
-    dy += before.y - point.y;
-    count += 1;
-  }
-  if (count === 0) {
-    return new Map(next);
-  }
-  const offsetX = dx / count;
-  const offsetY = dy / count;
-  const aligned = new Map<string, Point>();
-  for (const [id, point] of next) {
-    aligned.set(id, { x: point.x + offsetX, y: point.y + offsetY });
-  }
-  return aligned;
+  return { positions, routes: routesOf(result.edges ?? [], positions, children) };
 }
 
 /** ELK に渡すノード（ID と描画上の大きさ） */

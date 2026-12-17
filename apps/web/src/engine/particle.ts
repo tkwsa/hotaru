@@ -1,15 +1,18 @@
 import { Sprite, type Texture } from "pixi.js";
 import type { Point } from "../model/topology.ts";
 import { easeInOutCubic } from "./animation.ts";
+import { type EdgeRoute, pointAlong, STRAIGHT } from "./edge-path.ts";
 
 const FADE_OUT_START = 0.85;
 const PARTICLE_SCALE = 0.45;
 
-/** 通信 1 件を表す光の玉。source から target へ移動し、到着直前にフェードアウトする。 */
+/** 通信 1 件を表す光の玉。source から target へ接続線に沿って移動し、到着直前にフェードアウトする。 */
 export class Particle {
   readonly sprite: Sprite;
   private from: Point = { x: 0, y: 0 };
   private to: Point = { x: 0, y: 0 };
+  private route: EdgeRoute = STRAIGHT;
+  private readonly position: Point = { x: 0, y: 0 };
   private elapsedMs = 0;
   private durationMs = 1;
 
@@ -21,9 +24,10 @@ export class Particle {
     this.sprite.visible = false;
   }
 
-  launch(from: Point, to: Point, durationMs: number, color: string): void {
+  launch(from: Point, to: Point, route: EdgeRoute, durationMs: number, color: string): void {
     this.from = from;
     this.to = to;
+    this.route = route;
     this.elapsedMs = 0;
     this.durationMs = Math.max(1, durationMs);
     this.sprite.tint = color;
@@ -37,11 +41,9 @@ export class Particle {
     this.elapsedMs += deltaMs;
     const progress = Math.min(1, this.elapsedMs / this.durationMs);
     const eased = easeInOutCubic(progress);
-    // 毎フレーム全粒子で呼ばれるため、座標オブジェクトを作らずに直接書き込む
-    this.sprite.position.set(
-      this.from.x + (this.to.x - this.from.x) * eased,
-      this.from.y + (this.to.y - this.from.y) * eased,
-    );
+    // 毎フレーム全粒子で呼ばれるため、座標オブジェクトを作らずに使い回す
+    pointAlong(this.from, this.to, this.route, eased, this.position);
+    this.sprite.position.set(this.position.x, this.position.y);
     this.sprite.alpha = progress < FADE_OUT_START ? 1 : (1 - progress) / (1 - FADE_OUT_START);
     return progress < 1;
   }

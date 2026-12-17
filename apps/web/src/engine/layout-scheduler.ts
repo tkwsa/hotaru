@@ -1,6 +1,6 @@
-import type { Point, TopologyEdge } from "../model/topology.ts";
+import type { TopologyEdge } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
-import { layeredLayout, layoutNodesOf } from "./layout.ts";
+import { type LayoutResult, layeredLayout, layoutNodesOf } from "./layout.ts";
 import { planLayout, reportLayoutError, startNextTo } from "./layout-plan.ts";
 import { LayoutTransition } from "./layout-transition.ts";
 import { nodeBounds } from "./node-bounds.ts";
@@ -75,16 +75,16 @@ export class LayoutScheduler {
     );
   }
 
-  private applyIfCurrent(generation: number, layout: ReadonlyMap<string, Point>): void {
+  private applyIfCurrent(generation: number, layout: LayoutResult): void {
     if (this.disposed || generation !== this.generation) {
       return;
     }
     // 初回は一気に置くので、ドラッグ中のノードも含める（除くとトポロジー差し替え直後に原点に残る）
     const held = this.hasLaidOut ? this.heldId : undefined;
     const { positions } = this.scene;
-    const plan = planLayout(layout, positions, this.unplacedNodes, this.hasLaidOut, held);
+    const plan = planLayout(layout.positions, positions, this.unplacedNodes, this.hasLaidOut, held);
     // レイアウトの計算中に見つかったノードは、まだ仮置きのまま（次の再レイアウトで決まる）
-    for (const id of layout.keys()) {
+    for (const id of layout.positions.keys()) {
       this.unplacedNodes.delete(id);
     }
     if (this.hasLaidOut) {
@@ -94,6 +94,7 @@ export class LayoutScheduler {
       this.scene.world.visible = true;
       this.hasLaidOut = true;
     }
+    this.scene.setRoutes(layout.routes);
     this.scene.syncNodes();
     this.onLaidOut(nodeBounds(plan.targets, this.scene.nodeViews));
   }

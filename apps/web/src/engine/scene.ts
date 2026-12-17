@@ -2,6 +2,7 @@ import { Container, Graphics } from "pixi.js";
 import { isNodeSelected, type Selection } from "../model/selection.ts";
 import type { Point, Topology } from "../model/topology.ts";
 import { drawEdges } from "./edge.ts";
+import type { EdgeRoute } from "./edge-path.ts";
 import { NodeView } from "./node.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 
@@ -14,6 +15,8 @@ export class Scene {
   readonly particleLayer = new Container();
   readonly graph = new TopologyGraph();
   readonly positions = new Map<string, Point>();
+  /** 接続線の折れ点（キーは edgeKey）。無い線は直線で描く */
+  routes: ReadonlyMap<string, EdgeRoute> = new Map();
   readonly nodeViews = new Map<string, NodeView>();
   private readonly nodeLayer = new Container();
   private readonly edgeLayer = new Graphics();
@@ -30,6 +33,7 @@ export class Scene {
   reset(topology: Topology): void {
     this.graph.reset(topology);
     this.positions.clear();
+    this.routes = new Map();
     for (const view of this.nodeViews.values()) {
       view.destroy();
     }
@@ -69,6 +73,12 @@ export class Scene {
     this.edgesDirty = true;
   }
 
+  /** レイアウトで決まった折れ点に置き換える */
+  setRoutes(routes: ReadonlyMap<string, EdgeRoute>): void {
+    this.routes = routes;
+    this.edgesDirty = true;
+  }
+
   markEdgesDirty(): void {
     this.edgesDirty = true;
   }
@@ -79,13 +89,7 @@ export class Scene {
       return;
     }
     this.edgesDirty = false;
-    drawEdges(
-      this.edgeLayer,
-      this.highlightLayer,
-      this.graph.edges,
-      this.positions,
-      this.selection,
-    );
+    drawEdges(this.edgeLayer, this.highlightLayer, this, this.selection);
   }
 
   /** ノードの container は label にノード ID を持つ（NodeView 参照）。 */

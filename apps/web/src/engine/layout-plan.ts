@@ -1,5 +1,4 @@
 import type { Point, TopologyEdge } from "../model/topology.ts";
-import { alignToPrevious } from "./layout.ts";
 
 const NEW_NODE_OFFSET = 200;
 
@@ -55,4 +54,36 @@ export function startNextTo(
 
 export function reportLayoutError(error: Error): void {
   console.error("Failed to lay out the topology", error);
+}
+
+/**
+ * 新しいレイアウトを平行移動して、前のレイアウトから残っているノード群の中心に揃える。
+ * ELK は毎回左上原点で座標を返すため、そのままだとノード追加のたびに図全体がずれて見える。
+ */
+export function alignToPrevious(
+  next: ReadonlyMap<string, Point>,
+  previous: ReadonlyMap<string, Point>,
+): Map<string, Point> {
+  let count = 0;
+  let dx = 0;
+  let dy = 0;
+  for (const [id, point] of next) {
+    const before = previous.get(id);
+    if (before === undefined) {
+      continue;
+    }
+    dx += before.x - point.x;
+    dy += before.y - point.y;
+    count += 1;
+  }
+  if (count === 0) {
+    return new Map(next);
+  }
+  const offsetX = dx / count;
+  const offsetY = dy / count;
+  const aligned = new Map<string, Point>();
+  for (const [id, point] of next) {
+    aligned.set(id, { x: point.x + offsetX, y: point.y + offsetY });
+  }
+  return aligned;
 }

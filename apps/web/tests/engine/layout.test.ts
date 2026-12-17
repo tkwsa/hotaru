@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { alignToPrevious, layeredLayout } from "../../src/engine/layout.ts";
+import { routeOf } from "../../src/engine/edge-path.ts";
+import { distanceToPath } from "../../src/engine/hit-test.ts";
+import { layeredLayout } from "../../src/engine/layout.ts";
+import { alignToPrevious } from "../../src/engine/layout-plan.ts";
 
 const size = { width: 140, height: 44 };
 
 describe("layeredLayout", () => {
   it("places callers to the left of callees", async () => {
-    const positions = await layeredLayout(
+    const { positions } = await layeredLayout(
       [
         { id: "web", ...size },
         { id: "api", ...size },
@@ -27,7 +30,7 @@ describe("layeredLayout", () => {
   });
 
   it("does not overlap nodes in the same layer", async () => {
-    const positions = await layeredLayout(
+    const { positions } = await layeredLayout(
       [
         { id: "api", ...size },
         { id: "users", ...size },
@@ -44,8 +47,36 @@ describe("layeredLayout", () => {
     expect(Math.abs(users.y - orders.y)).toBeGreaterThanOrEqual(size.height);
   });
 
+  it("routes an edge that skips a layer around the node in between", async () => {
+    const { positions, routes } = await layeredLayout(
+      [
+        { id: "users", ...size },
+        { id: "postgres", ...size },
+        { id: "redis", ...size },
+      ],
+      [
+        { source: "users", target: "postgres" },
+        { source: "postgres", target: "redis" },
+        { source: "users", target: "redis" },
+      ],
+    );
+    const users = positions.get("users");
+    const postgres = positions.get("postgres");
+    const redis = positions.get("redis");
+    if (users === undefined || postgres === undefined || redis === undefined) {
+      throw new Error("missing position");
+    }
+    const route = routeOf(routes, "users", "redis");
+    expect(route.length).toBeGreaterThan(0);
+    // the drawn path must stay clear of the postgres box
+    expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.height / 2);
+  });
+
   it("ignores edges to unknown nodes", async () => {
-    const positions = await layeredLayout([{ id: "a", ...size }], [{ source: "a", target: "x" }]);
+    const { positions } = await layeredLayout(
+      [{ id: "a", ...size }],
+      [{ source: "a", target: "x" }],
+    );
     expect([...positions.keys()]).toEqual(["a"]);
   });
 });

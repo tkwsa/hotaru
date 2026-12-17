@@ -1,5 +1,6 @@
 import type { Container } from "pixi.js";
 import type { Point } from "../model/topology.ts";
+import type { EdgeRoute } from "./edge-path.ts";
 import { createGlowTexture } from "./glow-texture.ts";
 import { Particle } from "./particle.ts";
 import { ParticlePool } from "./particle-pool.ts";
@@ -31,12 +32,12 @@ export class ParticleSystem {
   }
 
   /** 上限に達しているときは出さない */
-  launch(from: Point, to: Point, durationMs: number, color: string): void {
+  launch(from: Point, to: Point, route: EdgeRoute, durationMs: number, color: string): void {
     if (this.active.size >= MAX_ACTIVE_PARTICLES) {
       return;
     }
     const particle = this.pool.acquire();
-    particle.launch(from, to, durationMs, color);
+    particle.launch(from, to, route, durationMs, color);
     this.active.add(particle);
   }
 
