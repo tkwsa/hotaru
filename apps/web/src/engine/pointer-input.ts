@@ -87,9 +87,7 @@ export class PointerInput {
       const { scene, camera } = this.parts;
       const world = camera.screenToWorld(gesture.start);
       const tolerance = EDGE_HIT_TOLERANCE_PX / camera.scale;
-      this.parts.onSelect(
-        selectionAt(world, nodeId, scene.graph.edges, scene.positions, tolerance),
-      );
+      this.parts.onSelect(selectionAt(world, nodeId, scene, tolerance));
     }
   }
 
