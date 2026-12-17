@@ -68,10 +68,11 @@ exporters:
     compression: gzip
 ```
 
-Without Compose, run the published image:
+Without Compose, build and run the image yourself:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 ghcr.io/tkwsa/hotaru
+docker build -t hotaru .
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
 ```
 
 ## How it works
