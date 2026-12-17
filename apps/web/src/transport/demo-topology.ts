@@ -1,6 +1,6 @@
 // ルートはサーバーの -demo モードと共有する（apps/server/internal/demo がテストで突き合わせる）
 import demoRoutes from "../../../../schemas/demo-routes.json";
-import type { Topology } from "../model/topology.ts";
+import type { Topology, TopologyEdge, TopologyNode } from "../model/topology.ts";
 
 /** ダミー通信イベントを流すためのサービス間ルート。 */
 export type DemoRoute = {
@@ -22,9 +22,16 @@ export const DEMO_ROUTES: readonly DemoRoute[] = [
 ];
 
 export function topologyFromRoutes(routes: readonly DemoRoute[]): Topology {
-  const nodeIds = [...new Set(routes.flatMap((route) => [route.source, route.target]))];
-  return {
-    nodes: nodeIds.map((id) => ({ id, label: id })),
-    edges: routes.map(({ source, target }) => ({ source, target })),
-  };
+  const nodeIds = new Set<string>();
+  const edges: TopologyEdge[] = [];
+  for (const { source, target } of routes) {
+    nodeIds.add(source);
+    nodeIds.add(target);
+    edges.push({ source, target });
+  }
+  const nodes: TopologyNode[] = [];
+  for (const id of nodeIds) {
+    nodes.push({ id, label: id });
+  }
+  return { nodes, edges };
 }

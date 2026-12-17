@@ -6,8 +6,12 @@ import { WANOIRO_HEX, WANOIRO_THEMES, type WanoiroThemeToken } from "wanoiro";
  */
 export const THEME_ID = "sumi";
 
-const theme = WANOIRO_THEMES.find((candidate) => candidate.id === THEME_ID);
-if (theme === undefined) throw new Error(`wanoiro theme ${THEME_ID} is missing`);
+const theme = WANOIRO_THEMES.find(function isSelected(candidate) {
+  return candidate.id === THEME_ID;
+});
+if (theme === undefined) {
+  throw new Error(`wanoiro theme ${THEME_ID} is missing`);
+}
 const colors: Readonly<Record<WanoiroThemeToken, keyof typeof WANOIRO_HEX>> = theme.colors;
 
 /** テーマのトークンの色（`#rrggbb`） */

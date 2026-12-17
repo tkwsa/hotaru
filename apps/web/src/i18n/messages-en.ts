@@ -1,0 +1,42 @@
+import type { Messages } from "./messages.ts";
+
+/** 英語（既定） */
+export const EN_MESSAGES: Messages = {
+  sourceStatus: {
+    demo: "Showing simulated traffic",
+    connecting: "Connecting to the server…",
+    open: "Receiving from the server",
+    reconnecting: "Lost the connection to the server. Reconnecting…",
+  },
+  hint: "Scroll to zoom / drag to move / click for details",
+  languageSwitch: "Language",
+  canvas: {
+    initError(message) {
+      return `Could not initialize the renderer: ${message}`;
+    },
+    renderStats(fps, particles) {
+      const unit = particles === 1 ? "particle" : "particles";
+      return `${fps} fps / ${particles.toLocaleString("en")} ${unit}`;
+    },
+    fitToView: "Fit to view",
+  },
+  detail: {
+    label: "Communication details",
+    close: "Close",
+    incoming: "Incoming",
+    outgoing: "Outgoing",
+    callers: "Callers",
+    callees: "Callees",
+    noTraffic: "No traffic yet",
+    protocol: "Protocol",
+    lastOperation: "Last operation",
+    count: "Calls",
+    errorRate: "Error rate",
+    errorCount(count) {
+      const unit = count === 1 ? "error" : "errors";
+      return `${count.toLocaleString("en")} ${unit}`;
+    },
+    averageLatency: "Average latency",
+    maxLatency: "Max latency",
+  },
+};

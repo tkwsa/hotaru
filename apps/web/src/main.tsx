@@ -11,12 +11,14 @@ import "./styles.css";
 document.documentElement.dataset.wanoiroTheme = THEME_ID;
 // 読み上げや翻訳が正しく働くよう、文書の言語を表示言語に合わせる（index.html の既定は en）
 document.documentElement.lang = useLocale.getState().locale;
-useLocale.subscribe(({ locale }) => {
+useLocale.subscribe(function followLocale({ locale }) {
   document.documentElement.lang = locale;
 });
 
 const root = document.getElementById("root");
-if (root === null) throw new Error("#root element is missing");
+if (root === null) {
+  throw new Error("#root element is missing");
+}
 
 createRoot(root).render(
   <StrictMode>

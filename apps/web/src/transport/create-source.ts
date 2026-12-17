@@ -22,6 +22,8 @@ export function createCommunicationSource(
   location: Pick<Location, "protocol" | "host">,
   demoEventsPerSecond?: number,
 ): CommunicationSource {
-  if (env.MODE !== "server") return createDemoSource({ eventsPerSecond: demoEventsPerSecond });
+  if (env.MODE !== "server") {
+    return createDemoSource({ eventsPerSecond: demoEventsPerSecond });
+  }
   return createWebSocketSource({ url: env.VITE_SERVER_URL || defaultServerUrl(location) });
 }

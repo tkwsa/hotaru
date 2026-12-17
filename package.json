@@ -15,7 +15,8 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "check": "biome check .",
-    "check:fix": "biome check --write ."
+    "check:fix": "biome check --write .",
+    "lint:go-funclit": "go -C tools/nofunclit run . ../../apps/server ../../examples/microservices ."
   },
   "engines": {
     "node": ">=24"

@@ -7,7 +7,9 @@ let elkInstance: Promise<ELK> | undefined;
 
 /** ELK は 1 MB を超えるため、最初のレイアウト時に読み込んで初期表示のバンドルから外す。 */
 function loadElk(): Promise<ELK> {
-  elkInstance ??= import("elkjs/lib/elk.bundled.js").then(({ default: Elk }) => new Elk());
+  elkInstance ??= import("elkjs/lib/elk.bundled.js").then(function createElk({ default: Elk }) {
+    return new Elk();
+  });
   return elkInstance;
 }
 
@@ -28,15 +30,25 @@ export async function layeredLayout(
   nodes: readonly LayoutNode[],
   edges: readonly TopologyEdge[],
 ): Promise<Map<string, Point>> {
-  const nodeIds = new Set(nodes.map((node) => node.id));
+  // ELK は渡したノードに座標を書き込むので、呼び出し元のオブジェクトは渡さない
+  const children: LayoutNode[] = [];
+  const nodeIds = new Set<string>();
+  for (const { id, width, height } of nodes) {
+    children.push({ id, width, height });
+    nodeIds.add(id);
+  }
+  const elkEdges = [];
+  for (const edge of edges) {
+    if (nodeIds.has(edge.source) && nodeIds.has(edge.target)) {
+      elkEdges.push({ id: `e${elkEdges.length}`, sources: [edge.source], targets: [edge.target] });
+    }
+  }
   const elk = await loadElk();
   const result = await elk.layout({
     id: "root",
     layoutOptions: LAYOUT_OPTIONS,
-    children: nodes.map(({ id, width, height }) => ({ id, width, height })),
-    edges: edges
-      .filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target))
-      .map((edge, index) => ({ id: `e${index}`, sources: [edge.source], targets: [edge.target] })),
+    children,
+    edges: elkEdges,
   });
 
   const positions = new Map<string, Point>();
@@ -61,15 +73,30 @@ export function alignToPrevious(
   let dy = 0;
   for (const [id, point] of next) {
     const before = previous.get(id);
-    if (before === undefined) continue;
+    if (before === undefined) {
+      continue;
+    }
     dx += before.x - point.x;
     dy += before.y - point.y;
     count += 1;
   }
-  if (count === 0) return new Map(next);
+  if (count === 0) {
+    return new Map(next);
+  }
   const offsetX = dx / count;
   const offsetY = dy / count;
-  return new Map(
-    [...next].map(([id, point]) => [id, { x: point.x + offsetX, y: point.y + offsetY }]),
-  );
+  const aligned = new Map<string, Point>();
+  for (const [id, point] of next) {
+    aligned.set(id, { x: point.x + offsetX, y: point.y + offsetY });
+  }
+  return aligned;
+}
+
+/** ELK に渡すノード（ID と描画上の大きさ） */
+export function layoutNodesOf(views: ReadonlyMap<string, { width: number; height: number }>) {
+  const nodes: LayoutNode[] = [];
+  for (const [id, view] of views) {
+    nodes.push({ id, width: view.width, height: view.height });
+  }
+  return nodes;
 }

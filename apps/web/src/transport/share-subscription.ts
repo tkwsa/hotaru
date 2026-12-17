@@ -1,4 +1,5 @@
 import type {
+  CommunicationEvent,
   CommunicationEventListener,
   SubscribeCommunicationEvents,
 } from "../model/communication-event.ts";
@@ -13,14 +14,20 @@ export function shareSubscription(
   const listeners = new Set<CommunicationEventListener>();
   let disconnect: (() => void) | undefined;
 
-  return (listener) => {
+  function broadcast(event: CommunicationEvent): void {
+    for (const current of listeners) {
+      current(event);
+    }
+  }
+
+  return function subscribeShared(listener) {
     listeners.add(listener);
-    disconnect ??= subscribe((event) => {
-      for (const current of listeners) current(event);
-    });
-    return () => {
+    disconnect ??= subscribe(broadcast);
+    return function unsubscribe() {
       listeners.delete(listener);
-      if (listeners.size > 0) return;
+      if (listeners.size > 0) {
+        return;
+      }
       disconnect?.();
       disconnect = undefined;
     };

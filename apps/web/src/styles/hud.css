@@ -1,0 +1,88 @@
+.hud {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 8px;
+  background: var(--panel-background);
+  pointer-events: none;
+}
+
+.hud h1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.hud-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* HUD は下の描画への操作を通すので、切り替えだけ押せるようにする */
+.language-switch {
+  display: flex;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.language-switch button {
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--wanoiro-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* 枠の overflow: hidden で外側のフォーカスリングが切れるので、内側に描く */
+.language-switch button:focus-visible {
+  outline-offset: -2px;
+}
+
+.language-switch button[aria-pressed="true"] {
+  background: var(--wanoiro-surface);
+  color: var(--wanoiro-foreground);
+}
+
+.hud p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--wanoiro-muted);
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud .hud-warning {
+  color: var(--wanoiro-warning);
+}
+
+.hud .hint {
+  margin: 8px 0 0;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}

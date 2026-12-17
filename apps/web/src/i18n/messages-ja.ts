@@ -1,0 +1,40 @@
+import type { Messages } from "./messages.ts";
+
+/** 日本語 */
+export const JA_MESSAGES: Messages = {
+  sourceStatus: {
+    demo: "ダミーの通信イベントを表示中",
+    connecting: "サーバーに接続中…",
+    open: "サーバーから受信中",
+    reconnecting: "サーバーとの接続が切れた。再接続中…",
+  },
+  hint: "ホイールでズーム / ドラッグで移動 / クリックで詳細",
+  languageSwitch: "言語",
+  canvas: {
+    initError(message) {
+      return `描画を初期化できなかった: ${message}`;
+    },
+    renderStats(fps, particles) {
+      return `${fps} fps / 光の玉 ${particles.toLocaleString("ja")}`;
+    },
+    fitToView: "全体を表示",
+  },
+  detail: {
+    label: "通信の詳細",
+    close: "閉じる",
+    incoming: "受信",
+    outgoing: "送信",
+    callers: "呼び出し元",
+    callees: "呼び出し先",
+    noTraffic: "まだ通信がない",
+    protocol: "プロトコル",
+    lastOperation: "直近の操作",
+    count: "件数",
+    errorRate: "エラー率",
+    errorCount(count) {
+      return `${count.toLocaleString("ja")} 件`;
+    },
+    averageLatency: "平均レイテンシ",
+    maxLatency: "最大レイテンシ",
+  },
+};

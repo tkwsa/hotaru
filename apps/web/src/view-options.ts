@@ -15,8 +15,12 @@ export function parseViewOptions(search: string): ViewOptions {
 }
 
 function parseRate(value: string | null): number | undefined {
-  if (value === null) return undefined;
+  if (value === null) {
+    return undefined;
+  }
   const rate = Number(value);
-  if (!Number.isFinite(rate) || rate <= 0) return undefined;
+  if (!Number.isFinite(rate) || rate <= 0) {
+    return undefined;
+  }
   return Math.min(rate, MAX_DEMO_EVENTS_PER_SECOND);
 }

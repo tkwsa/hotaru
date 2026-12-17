@@ -1,0 +1,24 @@
+:root {
+  /* 色は wanoiro のテーマ Sumi（index.html の data-wanoiro-theme）。デモ（apps/web）と同じテーマ */
+  --bg: var(--wanoiro-background);
+  --panel: var(--wanoiro-surface);
+  --line: var(--wanoiro-border);
+  --line-hover: var(--wanoiro-secondary);
+  --text: var(--wanoiro-foreground);
+  --muted: var(--wanoiro-muted);
+  /* 光の玉（正常な通信）と同じ色 */
+  --glow: var(--wanoiro-success);
+  --accent: var(--wanoiro-accent);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--glow);
+}

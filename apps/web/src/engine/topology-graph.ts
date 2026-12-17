@@ -21,7 +21,9 @@ export class TopologyGraph {
   reset(topology: Topology): void {
     this.nodeMap.clear();
     this.edgeMap.clear();
-    for (const node of topology.nodes) this.nodeMap.set(node.id, node);
+    for (const node of topology.nodes) {
+      this.nodeMap.set(node.id, node);
+    }
     for (const edge of topology.edges) {
       if (this.nodeMap.has(edge.source) && this.nodeMap.has(edge.target)) {
         this.edgeMap.set(edgeKey(edge.source, edge.target), edge);
@@ -33,13 +35,17 @@ export class TopologyGraph {
   include(edge: TopologyEdge): GraphChange {
     const addedNodes: string[] = [];
     for (const id of [edge.source, edge.target]) {
-      if (this.nodeMap.has(id)) continue;
+      if (this.nodeMap.has(id)) {
+        continue;
+      }
       this.nodeMap.set(id, { id, label: id });
       addedNodes.push(id);
     }
     const key = edgeKey(edge.source, edge.target);
     const addedEdge = !this.edgeMap.has(key);
-    if (addedEdge) this.edgeMap.set(key, { source: edge.source, target: edge.target });
+    if (addedEdge) {
+      this.edgeMap.set(key, { source: edge.source, target: edge.target });
+    }
     return { addedNodes, addedEdge };
   }
 }

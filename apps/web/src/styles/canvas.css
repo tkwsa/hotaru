@@ -1,0 +1,38 @@
+.fit-button {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 6px;
+  background: var(--panel-background);
+  color: var(--wanoiro-foreground);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fit-button:hover {
+  border-color: var(--wanoiro-secondary);
+}
+
+.render-stats {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--panel-background);
+  color: var(--wanoiro-muted);
+  font:
+    12px ui-monospace,
+    monospace;
+}
+
+.topology-canvas-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--error-text);
+}

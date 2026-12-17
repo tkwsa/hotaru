@@ -32,7 +32,9 @@ type DummyEventConfig = {
 
 function pick<T>(items: readonly T[], random: () => number): T {
   const item = items[Math.floor(random() * items.length)];
-  if (item === undefined) throw new Error("Cannot pick from an empty list");
+  if (item === undefined) {
+    throw new Error("Cannot pick from an empty list");
+  }
   return item;
 }
 
@@ -72,17 +74,18 @@ export function startDummyEventSource(
   const maxBurst = options.maxBurst ?? DEFAULT_MAX_BURST;
   // 一定流量のときは、1 回あたりの件数の端数を次に繰り越す
   let carry = 0;
-  const nextBurst = steady
-    ? () => {
-        carry += (eventsPerSecond * intervalMs) / 1000;
-        const burst = Math.floor(carry);
-        carry -= burst;
-        return burst;
-      }
-    : () => 1 + Math.floor(config.random() * maxBurst);
+  function nextBurst(): number {
+    if (eventsPerSecond === undefined) {
+      return 1 + Math.floor(config.random() * maxBurst);
+    }
+    carry += (eventsPerSecond * intervalMs) / 1000;
+    const burst = Math.floor(carry);
+    carry -= burst;
+    return burst;
+  }
   let sequence = 0;
 
-  const timer = setInterval(() => {
+  const timer = setInterval(function emitBurst() {
     const burst = nextBurst();
     for (let i = 0; i < burst; i++) {
       sequence += 1;
@@ -90,5 +93,7 @@ export function startDummyEventSource(
     }
   }, intervalMs);
 
-  return () => clearInterval(timer);
+  return function stop() {
+    clearInterval(timer);
+  };
 }
