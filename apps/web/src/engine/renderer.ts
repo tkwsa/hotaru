@@ -4,7 +4,7 @@ import type { Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
 import { animationDurationMs } from "./animation.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
-import { routeOf } from "./edge-path.ts";
+import { routeOf } from "./edge.ts";
 import { LayoutScheduler } from "./layout-scheduler.ts";
 import { nodeBounds } from "./node-bounds.ts";
 import { ParticleSystem } from "./particle-system.ts";

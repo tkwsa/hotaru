@@ -1,4 +1,4 @@
-import { edgeKey, type Point } from "../model/topology.ts";
+import type { Point } from "../model/topology.ts";
 
 /**
  * 接続線の折れ点 1 つ。両端のノードに対する相対位置で持つ。
@@ -11,15 +11,6 @@ export type Bend = { t: number; n: number };
 export type EdgeRoute = readonly Bend[];
 
 export const STRAIGHT: EdgeRoute = [];
-
-/** source → target の線の経路。折れ点が無ければ直線 */
-export function routeOf(
-  routes: ReadonlyMap<string, EdgeRoute>,
-  source: string,
-  target: string,
-): EdgeRoute {
-  return routes.get(edgeKey(source, target)) ?? STRAIGHT;
-}
 
 /** ELK が返した折れ点（ワールド座標）を、両端のノード中心に対する相対位置にする */
 export function bendsBetween(from: Point, to: Point, points: readonly Point[]): Bend[] {
@@ -85,6 +76,11 @@ export function pointAlong(
   fraction: number,
   out: Point,
 ): void {
+  if (route.length === 0) {
+    out.x = from.x + (to.x - from.x) * fraction;
+    out.y = from.y + (to.y - from.y) * fraction;
+    return;
+  }
   let remaining = pathLength(from, to, route) * fraction;
   vertexAt(from, to, route, 0, start);
   for (let i = 1; i <= route.length + 1; i++) {

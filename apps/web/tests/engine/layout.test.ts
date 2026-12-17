@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { routeOf } from "../../src/engine/edge-path.ts";
+import { routeOf } from "../../src/engine/edge.ts";
 import { distanceToPath } from "../../src/engine/hit-test.ts";
 import { layeredLayout } from "../../src/engine/layout.ts";
 import { alignToPrevious } from "../../src/engine/layout-plan.ts";
@@ -70,6 +70,21 @@ describe("layeredLayout", () => {
     expect(route.length).toBeGreaterThan(0);
     // the drawn path must stay clear of the postgres box
     expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.height / 2);
+  });
+
+  it("draws edges between neighbouring layers straight, even next to a wider node", async () => {
+    const { routes } = await layeredLayout(
+      [
+        { id: "api", ...size },
+        { id: "db", width: 60, height: 44 },
+        { id: "notification-service-with-a-long-name", width: 320, height: 44 },
+      ],
+      [
+        { source: "api", target: "db" },
+        { source: "api", target: "notification-service-with-a-long-name" },
+      ],
+    );
+    expect(routes.size).toBe(0);
   });
 
   it("ignores edges to unknown nodes", async () => {

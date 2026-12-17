@@ -3,12 +3,13 @@ import { edgeKey, type Point } from "../model/topology.ts";
 import { bendsBetween, type EdgeRoute } from "./edge-path.ts";
 
 /**
- * 端のノードからこれより近い折れ点は使わない。ELK は線をノードの縁の取り付け位置から出すので、
- * 縁のすぐ外に折れ点が入る。中心から描く線では、そこが小さなかぎ状の折れに見えてしまう
+ * 端のノードの中心から「最大のノード幅の半分 + これ」より近い折れ点は使わない。ELK は線をノードの縁
+ * （列の境界付近）から出すので、そこに折れ点が入る。中心から描く線では、小さなかぎ状の折れに見えてしまう。
+ * 列の境界はその列でいちばん広いノードで決まるので、ノードごとではなく最大の幅で判定する
  */
 const END_MARGIN = 40;
 
-type Sized = { id: string; width: number };
+type Sized = { width: number };
 
 /**
  * ELK の線の折れ点を、両端のノード中心に対する相対位置にする（キーは edgeKey）。
@@ -19,10 +20,11 @@ export function routesOf(
   positions: ReadonlyMap<string, Point>,
   nodes: readonly Sized[],
 ): Map<string, EdgeRoute> {
-  const halfWidths = new Map<string, number>();
+  let maxHalfWidth = 0;
   for (const node of nodes) {
-    halfWidths.set(node.id, node.width / 2);
+    maxHalfWidth = Math.max(maxHalfWidth, node.width / 2);
   }
+  const reach = maxHalfWidth + END_MARGIN;
   const routes = new Map<string, EdgeRoute>();
   for (const edge of edges) {
     const source = edge.sources[0];
@@ -32,12 +34,10 @@ export function routesOf(
     if (source === undefined || target === undefined || from === undefined || to === undefined) {
       continue;
     }
-    const sourceReach = (halfWidths.get(source) ?? 0) + END_MARGIN;
-    const targetReach = (halfWidths.get(target) ?? 0) + END_MARGIN;
     const points: Point[] = [];
     for (const section of edge.sections ?? []) {
       for (const point of section.bendPoints ?? []) {
-        if (Math.abs(point.x - from.x) > sourceReach && Math.abs(point.x - to.x) > targetReach) {
+        if (Math.abs(point.x - from.x) > reach && Math.abs(point.x - to.x) > reach) {
           points.push(point);
         }
       }

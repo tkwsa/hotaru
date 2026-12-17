@@ -1,7 +1,7 @@
 import type { Graphics, StrokeStyle } from "pixi.js";
 import { isEdgeHighlighted, type Selection } from "../model/selection.ts";
-import type { Point, TopologyEdge } from "../model/topology.ts";
-import { type EdgeRoute, routeOf, vertexAt } from "./edge-path.ts";
+import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
+import { type EdgeRoute, STRAIGHT, vertexAt } from "./edge-path.ts";
 import { SELECTION_COLOR } from "./status-colors.ts";
 import { themeColor } from "./theme.ts";
 
@@ -16,6 +16,15 @@ export type EdgeSource = {
 };
 
 const vertex: Point = { x: 0, y: 0 };
+
+/** source → target の線の経路。折れ点が無ければ直線 */
+export function routeOf(
+  routes: ReadonlyMap<string, EdgeRoute>,
+  source: string,
+  target: string,
+): EdgeRoute {
+  return routes.get(edgeKey(source, target)) ?? STRAIGHT;
+}
 
 /** サービス間の接続線を、折れ点を通る折れ線で描く。複数の線を 1 つの Graphics にまとめて描画コストを抑える */
 export function drawEdge(

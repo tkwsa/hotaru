@@ -1,7 +1,7 @@
 import type { Selection } from "../model/selection.ts";
 import type { Point, TopologyEdge } from "../model/topology.ts";
-import type { EdgeSource } from "./edge.ts";
-import { type EdgeRoute, routeOf, vertexAt } from "./edge-path.ts";
+import { type EdgeSource, routeOf } from "./edge.ts";
+import { type EdgeRoute, vertexAt } from "./edge-path.ts";
 
 export function distanceToSegment(point: Point, from: Point, to: Point): number {
   const dx = to.x - from.x;
