@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "vite build && pnpm --filter @hotaru/web build --base /demo/ --outDir ../site/dist/demo --emptyOutDir",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
     "deploy": "pnpm run build && wrangler deploy"
   },
   "devDependencies": {
     "@hotaru/web": "workspace:*",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "wrangler": "^4.173.1"
   },
