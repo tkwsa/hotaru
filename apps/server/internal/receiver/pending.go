@@ -30,7 +30,8 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 		}
 	}
 	for key, waiting := range a.callees {
-		// Spans wait in arrival order, so the expired ones come first.
+		// Spans wait roughly in arrival order. One that is out of order
+		// expires on a later call.
 		expired := 0
 		for expired < len(waiting) && !waiting[expired].arrived.After(deadline) {
 			expired++

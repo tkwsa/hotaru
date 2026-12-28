@@ -33,6 +33,10 @@ func (c *pendingCaller) pair(callee Span) []event.CommunicationEvent {
 
 func (a *Assembler) addCaller(s Span, now time.Time) []event.CommunicationEvent {
 	key := spanKey{s.TraceID, s.SpanID}
+	if _, held := a.callers[key]; held {
+		// An exporter retry: keep the span that knows its consumers.
+		return nil
+	}
 	waiting := a.callees[key]
 	delete(a.callees, key)
 	a.calleeCount -= len(waiting)

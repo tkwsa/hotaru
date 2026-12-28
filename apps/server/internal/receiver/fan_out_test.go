@@ -78,6 +78,25 @@ func TestAssemblerDrawsAConsumingServiceOnce(t *testing.T) {
 	}
 }
 
+func TestAssemblerIgnoresAResentProducer(t *testing.T) {
+	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
+	producer, email := producerSpan(), consumerSpan("email", "s1")
+	if got := addAll(a, producer, email, producer, email); len(got) != 1 {
+		t.Errorf("events = %+v, want one", got)
+	}
+	if got := a.Expire(arrival.Add(DefaultPairTimeout)); len(got) != 0 {
+		t.Errorf("expired events = %+v, want none", got)
+	}
+}
+
+func TestAssemblerHoldsAProducerInItsConsumersRoom(t *testing.T) {
+	a := NewAssembler(DefaultPairTimeout, 2)
+	got := addAll(a, consumerSpan("email", "s1"), consumerSpan("stock", "s2"), producerSpan(), consumerSpan("audit", "s3"))
+	if want := []string{"audit", "email", "stock"}; !slices.Equal(targets(got), want) {
+		t.Errorf("targets = %v, want %v", targets(got), want)
+	}
+}
+
 func TestAssemblerExpiresProducerWithoutConsumers(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
 	a.Add(producerSpan(), arrival)
