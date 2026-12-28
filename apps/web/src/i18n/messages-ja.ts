@@ -37,4 +37,17 @@ export const JA_MESSAGES: Messages = {
     averageLatency: "平均レイテンシ",
     maxLatency: "最大レイテンシ",
   },
+  traces: {
+    label: "トレース",
+    recent: "最近のトレース",
+    errorsOnly: "エラーのみ",
+    empty: "該当するトレースがない",
+    back: "← 戻る",
+    callCount(count) {
+      return `通信 ${count.toLocaleString("ja")} 件`;
+    },
+    omitted(count) {
+      return `ほか ${count.toLocaleString("ja")} 件は省略`;
+    },
+  },
 };

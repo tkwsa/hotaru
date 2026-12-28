@@ -44,6 +44,15 @@ export type Messages = {
     averageLatency: string;
     maxLatency: string;
   };
+  traces: {
+    label: string;
+    recent: string;
+    errorsOnly: string;
+    empty: string;
+    back: string;
+    callCount: (count: number) => string;
+    omitted: (count: number) => string;
+  };
 };
 
 export const MESSAGES: Record<Locale, Messages> = { en: EN_MESSAGES, ja: JA_MESSAGES };

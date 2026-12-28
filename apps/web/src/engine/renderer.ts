@@ -1,6 +1,6 @@
 import type { Application, Ticker } from "pixi.js";
 import type { CommunicationEvent } from "../model/communication-event.ts";
-import type { Selection } from "../model/selection.ts";
+import type { Highlight, Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
 import { animationDurationMs } from "./animation.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
@@ -59,7 +59,7 @@ export class TopologyRenderer {
     this.layout.restart();
   }
 
-  setSelection(selection: Selection | undefined): void {
+  setSelection(selection: Highlight | undefined): void {
     this.scene.setSelection(selection);
   }
 

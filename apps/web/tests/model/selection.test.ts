@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isEdgeHighlighted, isNodeSelected } from "../../src/model/selection.ts";
+import { edgeKey } from "../../src/model/topology.ts";
 
 const EDGE = { source: "a", target: "b" };
 
@@ -22,6 +23,13 @@ describe("isEdgeHighlighted", () => {
     expect(isEdgeHighlighted({ kind: "node", id: "a" }, EDGE)).toBe(true);
     expect(isEdgeHighlighted({ kind: "node", id: "b" }, EDGE)).toBe(true);
     expect(isEdgeHighlighted({ kind: "node", id: "c" }, EDGE)).toBe(false);
+  });
+
+  it("highlights the routes a trace went through", () => {
+    const edges = new Set([edgeKey("a", "b")]);
+    expect(isEdgeHighlighted({ kind: "trace", edges }, EDGE)).toBe(true);
+    expect(isEdgeHighlighted({ kind: "trace", edges }, { source: "b", target: "a" })).toBe(false);
+    expect(isNodeSelected({ kind: "trace", edges }, "a")).toBe(false);
   });
 
   it("highlights nothing without a selection", () => {

@@ -3,6 +3,7 @@ import type {
   CommunicationEventListener,
 } from "../model/communication-event.ts";
 import type { DemoRoute } from "./demo-topology.ts";
+import { createDummyTrace, type DummyTraceConfig } from "./dummy-trace.ts";
 
 export type DummyEventSourceOptions = {
   routes: readonly DemoRoute[];
@@ -19,50 +20,14 @@ const DEFAULT_INTERVAL_MS = 200;
 /** 一定流量のときの既定の発生間隔 */
 const STEADY_INTERVAL_MS = 50;
 const DEFAULT_MAX_BURST = 3;
-const DEFAULT_ERROR_RATE = 0.05;
-const MIN_COMMUNICATION_MS = 2;
-const MAX_COMMUNICATION_MS = 400;
-
-type DummyEventConfig = {
-  routes: readonly DemoRoute[];
-  errorRate: number;
-  random: () => number;
-  now: () => number;
-};
-
-function pick<T>(items: readonly T[], random: () => number): T {
-  const item = items[Math.floor(random() * items.length)];
-  if (item === undefined) {
-    throw new Error("Cannot pick from an empty list");
-  }
-  return item;
-}
-
-export function createDummyEvent(sequence: number, config: DummyEventConfig): CommunicationEvent {
-  const { routes, errorRate, random, now } = config;
-  const route = pick(routes, random);
-  return {
-    id: `event-${sequence}`,
-    traceId: `trace-${sequence}`,
-    spanId: `span-${sequence}`,
-    source: route.source,
-    target: route.target,
-    protocol: route.protocol,
-    operation: pick(route.operations, random),
-    startedAt: now(),
-    durationMs: Math.round(
-      MIN_COMMUNICATION_MS + random() * (MAX_COMMUNICATION_MS - MIN_COMMUNICATION_MS),
-    ),
-    status: random() < errorRate ? "error" : "ok",
-  };
-}
+const DEFAULT_ERROR_RATE = 0.02;
 
 /** 一定間隔でダミーの通信イベントを発生させる。戻り値の関数で停止する。 */
 export function startDummyEventSource(
   options: DummyEventSourceOptions,
   listener: CommunicationEventListener,
 ): () => void {
-  const config: DummyEventConfig = {
+  const config: DummyTraceConfig = {
     routes: options.routes,
     errorRate: options.errorRate ?? DEFAULT_ERROR_RATE,
     random: options.random ?? Math.random,
@@ -84,12 +49,23 @@ export function startDummyEventSource(
     return burst;
   }
   let sequence = 0;
+  // 1 リクエスト分ずつ作り、開始順に少しずつ流す
+  let pending: Iterator<CommunicationEvent> = [].values();
+  function nextEvent(): CommunicationEvent {
+    for (;;) {
+      const { value, done } = pending.next();
+      if (done !== true) {
+        return value;
+      }
+      sequence += 1;
+      pending = createDummyTrace(sequence, config).values();
+    }
+  }
 
   const timer = setInterval(function emitBurst() {
     const burst = nextBurst();
     for (let i = 0; i < burst; i++) {
-      sequence += 1;
-      listener(createDummyEvent(sequence, config));
+      listener(nextEvent());
     }
   }, intervalMs);
 

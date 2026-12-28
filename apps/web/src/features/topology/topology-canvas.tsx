@@ -1,13 +1,13 @@
 import { useRef } from "react";
 import type { CommunicationSource } from "../../model/communication-source.ts";
-import type { Selection } from "../../model/selection.ts";
+import type { Highlight, Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { useRenderStats } from "./use-render-stats.ts";
 import { useTopologyRenderer } from "./use-topology-renderer.ts";
 
 type TopologyCanvasProps = {
   source: CommunicationSource;
-  selection: Selection | undefined;
+  selection: Highlight | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
   /** フレームレートと光の玉の数を表示する（`?stats`） */
   showStats?: boolean;

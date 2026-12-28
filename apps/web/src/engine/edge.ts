@@ -1,5 +1,5 @@
 import type { Graphics, StrokeStyle } from "pixi.js";
-import { isEdgeHighlighted, type Selection } from "../model/selection.ts";
+import { type Highlight, isEdgeHighlighted } from "../model/selection.ts";
 import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
 import { type EdgeRoute, STRAIGHT, vertexAt } from "./edge-path.ts";
 import { SELECTION_COLOR } from "./status-colors.ts";
@@ -47,7 +47,7 @@ export function drawEdges(
   edgeLayer: Graphics,
   highlightLayer: Graphics,
   { graph, positions, routes }: EdgeSource,
-  selection: Selection | undefined,
+  selection: Highlight | undefined,
 ): void {
   edgeLayer.clear();
   highlightLayer.clear();

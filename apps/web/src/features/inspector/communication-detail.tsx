@@ -6,37 +6,12 @@ import { selectEdges, useCommunicationStats } from "../../stores/communication-s
 import { useMessages } from "../../stores/locale.ts";
 import { PeerList, TrafficTable } from "./traffic-table.tsx";
 
-type CommunicationDetailProps = {
-  selection: Selection;
-  onClose: () => void;
-};
-
 /** 選択したサービスまたは通信経路の、これまでの通信の集計を表示する。 */
-export function CommunicationDetail({ selection, onClose }: CommunicationDetailProps) {
-  const t = useMessages();
-  const title =
-    selection.kind === "node" ? selection.id : `${selection.source} → ${selection.target}`;
-
-  return (
-    <aside className="detail" aria-label={t.detail.label}>
-      <header className="detail-header">
-        <h2>{title}</h2>
-        <button
-          type="button"
-          className="detail-close"
-          onClick={onClose}
-          aria-label={t.detail.close}
-        >
-          ×
-        </button>
-      </header>
-      {selection.kind === "node" ? (
-        <NodeDetail nodeId={selection.id} />
-      ) : (
-        <EdgeDetail source={selection.source} target={selection.target} />
-      )}
-    </aside>
-  );
+export function CommunicationDetail({ selection }: { selection: Selection }) {
+  if (selection.kind === "node") {
+    return <NodeDetail nodeId={selection.id} />;
+  }
+  return <EdgeDetail source={selection.source} target={selection.target} />;
 }
 
 function NodeDetail({ nodeId }: { nodeId: string }) {

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { CommunicationSource } from "../../model/communication-source.ts";
-import type { Selection } from "../../model/selection.ts";
+import type { Highlight, Selection } from "../../model/selection.ts";
 
 type RendererState = { renderer: TopologyRenderer | undefined; initError: string | undefined };
 
@@ -12,7 +12,7 @@ type RendererState = { renderer: TopologyRenderer | undefined; initError: string
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: CommunicationSource,
-  selection: Selection | undefined,
+  selection: Highlight | undefined,
   onSelectionChange: (selection: Selection | undefined) => void,
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);
