@@ -13,7 +13,7 @@ and failed calls fly in red.
 
 **[Live demo](https://hotaru.tkwsa.dev/demo/)** · [Website](https://hotaru.tkwsa.dev)
 
-![Services connected by lines, with particles of light flowing along them; a few are red](docs/images/hotaru.png)
+![Services connected by lines, with particles of light flowing along them; some are red](docs/images/hotaru.png)
 
 ## Features
 
@@ -25,7 +25,9 @@ and failed calls fly in red.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
-![The detail panel for the route api-gateway → order-service, showing call count, error rate and latency](docs/images/hotaru-detail.png)
+![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
+
+![A trace opened from the panel: ten calls on a timeline, three of them failed, with the route they took highlighted in the graph](docs/images/hotaru-trace.png)
 
 ## Quick start
 
