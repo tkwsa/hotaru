@@ -13,6 +13,7 @@ export type Trace = {
 
 /** ある時点のトレースを、表示用に開始順へ並べたもの */
 export type TraceTimeline = {
+  id: string;
   /** 開始順。同時に始まったものは、呼び出し元が先に来るよう長い順 */
   events: readonly CommunicationEvent[];
   startedAt: number;
@@ -55,6 +56,7 @@ export function buildTimeline(trace: Trace): TraceTimeline {
     endedAt = Math.max(endedAt, event.startedAt + event.durationMs);
   }
   return {
+    id: trace.id,
     events,
     startedAt,
     durationMs: endedAt - startedAt,

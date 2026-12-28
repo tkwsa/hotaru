@@ -21,13 +21,13 @@ and failed calls fly in red.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
-- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces.
+- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particle for that call moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particles of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 

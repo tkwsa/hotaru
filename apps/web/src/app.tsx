@@ -4,6 +4,7 @@ import { InspectorPanel } from "./features/inspector/inspector-panel.tsx";
 import { useInspector } from "./features/inspector/use-inspector.ts";
 import { LanguageSwitch } from "./features/locale/language-switch.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
+import { TraceSearch } from "./features/traces/trace-search.tsx";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
@@ -71,6 +72,7 @@ export function App() {
           })}
         </ul>
         <p className="hint">{t.hint}</p>
+        <TraceSearch onOpen={inspector.openTrace} />
       </header>
       <InspectorPanel inspector={inspector} />
     </main>

@@ -12,7 +12,8 @@ type TraceDetailProps = {
   replayControl: ReplayControl;
   focused: CommunicationEvent | undefined;
   onFocus: (event: CommunicationEvent | undefined) => void;
-  onBack: () => void;
+  /** 戻る先の一覧が無いとき（ID で探して開いたとき）は undefined */
+  onBack: (() => void) | undefined;
 };
 
 /** 1 つのトレースの通信を、開始順の横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
@@ -22,13 +23,17 @@ export function TraceDetail(props: TraceDetailProps) {
   const isReplaying = replay !== undefined;
   const t = useMessages();
   const backRef = useFocusOnMount<HTMLButtonElement>();
-  const { events, durationMs, callCount, errorCount, omittedCount } = timeline;
+  // 「戻る」が無いときは、検索欄に残ったフォーカスをこちらで受け取る
+  const summaryRef = useFocusOnMount<HTMLParagraphElement>(onBack === undefined);
+  const { id, events, durationMs, callCount, errorCount, omittedCount } = timeline;
   return (
     <>
       <div className="trace-actions">
-        <button ref={backRef} type="button" className="trace-back" onClick={onBack}>
-          {t.traces.back}
-        </button>
+        {onBack !== undefined && (
+          <button ref={backRef} type="button" className="trace-back" onClick={onBack}>
+            {t.traces.back}
+          </button>
+        )}
         <button
           type="button"
           className="trace-replay"
@@ -37,7 +42,7 @@ export function TraceDetail(props: TraceDetailProps) {
           {isReplaying ? t.traces.stopReplay : t.traces.replay}
         </button>
       </div>
-      <p className="trace-summary">
+      <p ref={summaryRef} tabIndex={-1} className="trace-summary">
         {formatDuration(durationMs)} / {t.traces.callCount(callCount)}
         {errorCount > 0 && (
           <>
@@ -46,6 +51,7 @@ export function TraceDetail(props: TraceDetailProps) {
           </>
         )}
       </p>
+      <p className="trace-id">{id}</p>
       <div className="trace-chart">
         <ol className="trace-timeline">
           {events.map(function renderCall(event) {

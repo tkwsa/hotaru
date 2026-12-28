@@ -70,6 +70,10 @@
   margin: 4px 0 8px;
 }
 
+.trace-summary:focus {
+  outline: none;
+}
+
 .trace-call-operation,
 .trace-track {
   grid-column: 1 / -1;

@@ -46,6 +46,10 @@ export const JA_MESSAGES: Messages = {
     failed: "失敗",
     replay: "再生",
     stopReplay: "止める",
+    searchById: "トレース ID で探す",
+    notFound(limit) {
+      return `直近 ${limit.toLocaleString("ja")} 件のトレースにない`;
+    },
     callCount(count) {
       return `通信 ${count.toLocaleString("ja")} 件`;
     },

@@ -5,6 +5,7 @@
 }
 
 .trace-replay {
+  margin-left: auto;
   padding: 2px 8px;
   background: var(--wanoiro-surface);
 }

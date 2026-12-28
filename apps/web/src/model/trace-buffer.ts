@@ -53,6 +53,11 @@ export class TraceBuffer {
     this.evict();
   }
 
+  /** 貼り付けた ID で探す。ID は小文字の 16 進数で届くので、大文字と前後の空白を許す */
+  findById(id: string): Trace | undefined {
+    return this.traces.get(id.trim().toLowerCase());
+  }
+
   /** 選択したサービスか経路を通ったトレースを、新しい順に返す */
   find({ selection, errorsOnly, limit }: TraceQuery): Trace[] {
     function matches(event: CommunicationEvent): boolean {
