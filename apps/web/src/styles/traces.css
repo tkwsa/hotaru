@@ -24,7 +24,8 @@
 
 .trace-row,
 .trace-call,
-.trace-back {
+.trace-back,
+.trace-replay {
   border: 0;
   border-radius: 4px;
   background: none;
@@ -62,7 +63,6 @@
 }
 
 .trace-back {
-  margin-top: 4px;
   padding: 2px 0;
 }
 

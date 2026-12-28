@@ -5,10 +5,12 @@ import { edgeKey } from "../../model/topology.ts";
 import { buildTimeline, type Trace, type TraceTimeline } from "../../model/trace.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { usePolled } from "../traces/use-polled.ts";
+import { type ReplayControl, useReplay } from "../traces/use-replay.ts";
 
 export type Inspector = {
   selection: Selection | undefined;
   timeline: TraceTimeline | undefined;
+  replayControl: ReplayControl;
   /** 開いているトレースの中で選んだ通信 */
   focusedCall: CommunicationEvent | undefined;
   /** 開いていたトレースから一覧に戻ったところ */
@@ -25,6 +27,8 @@ export function useInspector(): Inspector {
   const [trace, setTrace] = useState<Trace>();
   const [hasReturned, setHasReturned] = useState(false);
   const [focusedCall, focusCall] = useState<CommunicationEvent>();
+  const replayControl = useReplay();
+  const { replay, stop } = replayControl;
   // 開いた後に届いた通信も出す
   const readTimeline = useCallback(
     function readTimeline() {
@@ -34,7 +38,8 @@ export function useInspector(): Inspector {
   );
   const polled = usePolled(readTimeline);
   // 値は描画のあとに読み直すので、閉じた直後に前のトレースを出さないようにする
-  const timeline = trace === undefined ? undefined : polled;
+  // 再生中は横棒の縮尺が変わらないよう、再生を始めたときのものを出し続ける
+  const timeline = trace === undefined ? undefined : (replay?.timeline ?? polled);
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
       if (focusedCall !== undefined) {
@@ -47,6 +52,7 @@ export function useInspector(): Inspector {
 
   function openTrace(next: Trace | undefined): void {
     TRACES.pin(next);
+    stop();
     setHasReturned(next === undefined);
     setTrace(next);
     focusCall(undefined);
@@ -57,7 +63,17 @@ export function useInspector(): Inspector {
     setHasReturned(false);
   }
 
-  return { selection, timeline, focusedCall, hasReturned, highlight, select, openTrace, focusCall };
+  return {
+    selection,
+    timeline,
+    replayControl,
+    focusedCall,
+    hasReturned,
+    highlight,
+    select,
+    openTrace,
+    focusCall,
+  };
 }
 
 function edgesOf(timeline: TraceTimeline): ReadonlySet<string> {
