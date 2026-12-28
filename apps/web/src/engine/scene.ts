@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import { isNodeSelected, type Selection } from "../model/selection.ts";
+import { type Highlight, isNodeSelected } from "../model/selection.ts";
 import type { Point, Topology } from "../model/topology.ts";
 import { drawEdges } from "./edge.ts";
 import type { EdgeRoute } from "./edge-path.ts";
@@ -21,7 +21,7 @@ export class Scene {
   private readonly nodeLayer = new Container();
   private readonly edgeLayer = new Graphics();
   private readonly highlightLayer = new Graphics();
-  private selection: Selection | undefined;
+  private selection: Highlight | undefined;
   private edgesDirty = false;
 
   constructor() {
@@ -54,7 +54,7 @@ export class Scene {
     this.nodeLayer.addChild(view.container);
   }
 
-  setSelection(selection: Selection | undefined): void {
+  setSelection(selection: Highlight | undefined): void {
     this.selection = selection;
     for (const [id, view] of this.nodeViews) {
       view.setSelected(isNodeSelected(selection, id));

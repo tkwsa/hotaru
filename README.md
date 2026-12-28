@@ -21,6 +21,7 @@ and failed calls fly in red.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
+- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph. The browser keeps the latest 200 traces.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 

@@ -1,0 +1,95 @@
+.trace-list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.trace-list-header label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wanoiro-muted);
+}
+
+.trace-list-header h3:focus {
+  outline: none;
+}
+
+.trace-list,
+.trace-timeline {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.trace-row,
+.trace-call,
+.trace-back {
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trace-row,
+.trace-call {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 4px 8px;
+}
+
+.trace-row:hover,
+.trace-call:hover,
+.trace-call[aria-pressed="true"] {
+  background: var(--wanoiro-surface);
+}
+
+.trace-row-title,
+.trace-call-route {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.trace-row-note,
+.trace-call-operation,
+.trace-back {
+  color: var(--wanoiro-muted);
+}
+
+.trace-back {
+  margin-top: 4px;
+  padding: 2px 0;
+}
+
+.trace-summary {
+  margin: 4px 0 8px;
+}
+
+.trace-call-operation,
+.trace-track {
+  grid-column: 1 / -1;
+}
+
+.trace-track {
+  position: relative;
+  height: 6px;
+}
+
+.trace-bar {
+  position: absolute;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.trace-bar-ok {
+  background: var(--wanoiro-success);
+}
+
+.trace-bar-error {
+  background: var(--wanoiro-error);
+}

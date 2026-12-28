@@ -39,4 +39,19 @@ export const EN_MESSAGES: Messages = {
     averageLatency: "Average latency",
     maxLatency: "Max latency",
   },
+  traces: {
+    label: "Trace",
+    recent: "Recent traces",
+    errorsOnly: "Errors only",
+    empty: "No matching traces",
+    back: "← Back",
+    failed: "Failed",
+    callCount(count) {
+      const unit = count === 1 ? "call" : "calls";
+      return `${count.toLocaleString("en")} ${unit}`;
+    },
+    omitted(count) {
+      return `${count.toLocaleString("en")} more not shown`;
+    },
+  },
 };
