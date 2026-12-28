@@ -1,9 +1,11 @@
 import type { Container } from "pixi.js";
-import type { Point } from "../model/topology.ts";
-import type { EdgeRoute } from "./edge-path.ts";
+import type { CommunicationEvent } from "../model/communication-event.ts";
+import { routeOf } from "./edge.ts";
 import { createGlowTexture } from "./glow-texture.ts";
 import { Particle } from "./particle.ts";
 import { ParticlePool } from "./particle-pool.ts";
+import type { Scene } from "./scene.ts";
+import { STATUS_COLORS } from "./status-colors.ts";
 
 const MAX_ACTIVE_PARTICLES = 2000;
 
@@ -31,13 +33,17 @@ export class ParticleSystem {
     return this.active.size;
   }
 
-  /** 上限に達しているときは出さない */
-  launch(from: Point, to: Point, route: EdgeRoute, durationMs: number, color: string): void {
-    if (this.active.size >= MAX_ACTIVE_PARTICLES) {
+  /** 通信 1 件を流す。両端のノードがまだ無いときと、上限に達しているときは出さない */
+  launchCall(scene: Scene, event: CommunicationEvent, durationMs: number, elapsedMs = 0): void {
+    const from = scene.positions.get(event.source);
+    const to = scene.positions.get(event.target);
+    if (from === undefined || to === undefined || this.active.size >= MAX_ACTIVE_PARTICLES) {
       return;
     }
     const particle = this.pool.acquire();
-    particle.launch(from, to, route, durationMs, color);
+    const route = routeOf(scene.routes, event.source, event.target);
+    particle.launch(from, to, route, durationMs, STATUS_COLORS[event.status]);
+    particle.update(elapsedMs);
     this.active.add(particle);
   }
 

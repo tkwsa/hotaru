@@ -45,6 +45,7 @@ export function App() {
       <TopologyCanvas
         source={SOURCE}
         selection={inspector.highlight}
+        replay={inspector.replayControl.replay}
         onSelectionChange={inspector.select}
         showStats={VIEW_OPTIONS.showStats}
       />

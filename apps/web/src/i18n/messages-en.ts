@@ -46,6 +46,8 @@ export const EN_MESSAGES: Messages = {
     empty: "No matching traces",
     back: "← Back",
     failed: "Failed",
+    replay: "Replay",
+    stopReplay: "Stop",
     callCount(count) {
       const unit = count === 1 ? "call" : "calls";
       return `${count.toLocaleString("en")} ${unit}`;

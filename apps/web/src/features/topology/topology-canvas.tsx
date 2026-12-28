@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { CommunicationSource } from "../../model/communication-source.ts";
+import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { useRenderStats } from "./use-render-stats.ts";
@@ -8,6 +9,7 @@ import { useTopologyRenderer } from "./use-topology-renderer.ts";
 type TopologyCanvasProps = {
   source: CommunicationSource;
   selection: Highlight | undefined;
+  replay: Replay | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
   /** フレームレートと光の玉の数を表示する（`?stats`） */
   showStats?: boolean;
@@ -17,16 +19,16 @@ type TopologyCanvasProps = {
 export function TopologyCanvas({
   source,
   selection,
+  replay,
   onSelectionChange,
   showStats = false,
 }: TopologyCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const { renderer, initError } = useTopologyRenderer(
-    hostRef,
-    source,
+  const { renderer, initError } = useTopologyRenderer(hostRef, source, {
     selection,
+    replay,
     onSelectionChange,
-  );
+  });
   const stats = useRenderStats(renderer, showStats);
   const t = useMessages();
 

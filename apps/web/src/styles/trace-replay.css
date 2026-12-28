@@ -1,0 +1,30 @@
+.trace-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.trace-replay {
+  padding: 2px 8px;
+  background: var(--wanoiro-surface);
+}
+
+.trace-chart {
+  position: relative;
+}
+
+/* 横棒と同じ縮尺で左端から右端へ動く、再生中の位置 */
+.trace-playhead {
+  position: absolute;
+  inset: 0;
+  border-left: 1px solid currentColor;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: trace-playhead linear forwards;
+}
+
+@keyframes trace-playhead {
+  to {
+    left: 100%;
+  }
+}

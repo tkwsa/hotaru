@@ -1,19 +1,24 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { CommunicationSource } from "../../model/communication-source.ts";
+import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 
+type RendererView = {
+  selection: Highlight | undefined;
+  replay: Replay | undefined;
+  onSelectionChange: (selection: Selection | undefined) => void;
+};
 type RendererState = { renderer: TopologyRenderer | undefined; initError: string | undefined };
 
 /**
  * host に PixiJS の描画を作り、供給元のトポロジーと通信イベントを流し込む。
- * renderer の生成・供給元の購読・選択の反映を別々の effect に分け、props の変化で WebGL を作り直さない。
+ * renderer の生成・供給元の購読・選択と再生の反映を別々の effect に分け、props の変化で WebGL を作り直さない。
  */
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: CommunicationSource,
-  selection: Highlight | undefined,
-  onSelectionChange: (selection: Selection | undefined) => void,
+  { selection, replay, onSelectionChange }: RendererView,
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);
   const [renderer, setRenderer] = useState<TopologyRenderer>();
@@ -58,6 +63,13 @@ export function useTopologyRenderer(
       renderer?.setSelection(selection);
     },
     [renderer, selection],
+  );
+
+  useEffect(
+    function applyReplay() {
+      renderer?.setReplay(replay);
+    },
+    [renderer, replay],
   );
 
   useEffect(

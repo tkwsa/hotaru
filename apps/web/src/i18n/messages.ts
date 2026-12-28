@@ -51,6 +51,8 @@ export type Messages = {
     empty: string;
     back: string;
     failed: string;
+    replay: string;
+    stopReplay: string;
     callCount: (count: number) => string;
     omitted: (count: number) => string;
   };
