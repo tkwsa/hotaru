@@ -6,12 +6,13 @@
 //	                   → orders    → inventory
 //	                               → payments
 //	                               → postgresql
+//	                               → email, shipping (one message to both)
 //
-// redis and postgresql are not real: their client spans are recorded as if
-// the calls were made. Every service runs in this process by default; pass
-// -services to run some of them, one per container for example.
-// payments fails 20% of requests by default (-error-rates), and the failure
-// travels back to loadgen, so some particles turn red.
+// redis, postgresql and the message broker are not real: their spans are
+// recorded as if the calls were made. Every service runs in this process
+// by default; pass -services to run some of them, one per container for
+// example. payments fails 20% of requests by default (-error-rates), and
+// the failure travels back to loadgen, so some particles turn red.
 //
 // To watch it, run each of these from the repository root:
 //
@@ -26,8 +27,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -61,31 +60,4 @@ func main() {
 		logger.Error("microservices stopped", "error", err)
 		os.Exit(1)
 	}
-}
-
-func parseRates(value string) (map[string]float64, error) {
-	rates := map[string]float64{}
-	for _, pair := range splitList(value) {
-		name, rateText, ok := strings.Cut(pair, "=")
-		rate, err := strconv.ParseFloat(rateText, 64)
-		if !ok || err != nil || rate < 0 || rate > 1 {
-			return nil, fmt.Errorf("error rate %q: want service=rate with rate from 0 to 1", pair)
-		}
-		name = strings.TrimSpace(name)
-		if !slices.Contains(allServices, name) {
-			return nil, fmt.Errorf("error rate %q: unknown service %q; want one of %v", pair, name, allServices)
-		}
-		rates[name] = rate
-	}
-	return rates, nil
-}
-
-func splitList(value string) []string {
-	var items []string
-	for item := range strings.SplitSeq(value, ",") {
-		if item = strings.TrimSpace(item); item != "" {
-			items = append(items, item)
-		}
-	}
-	return items
 }

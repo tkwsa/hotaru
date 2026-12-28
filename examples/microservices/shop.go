@@ -11,12 +11,14 @@ const (
 	orders    = "orders"
 	inventory = "inventory"
 	payments  = "payments"
+	email     = "email"
+	shipping  = "shipping"
 	loadgen   = "loadgen"
 )
 
 var (
 	// httpServices listen for requests, on ports 9001 onwards by default.
-	httpServices = []string{frontend, orders, inventory, payments}
+	httpServices = []string{frontend, orders, inventory, payments, email, shipping}
 	allServices  = append([]string{loadgen}, httpServices...)
 )
 
@@ -42,6 +44,10 @@ func (s *service) handler() (http.Handler, error) {
 		mux.HandleFunc("POST /reserve", s.reserve)
 	case payments:
 		mux.HandleFunc("POST /charge", s.charge)
+	case email, shipping:
+		// Not wrapped in the middleware: consume makes its own consumer span.
+		mux.HandleFunc("POST "+eventsPath, s.consume)
+		return mux, nil
 	default:
 		return nil, fmt.Errorf("unknown service %q; want one of %v", s.name, allServices)
 	}
@@ -57,6 +63,7 @@ func (s *service) createOrder(w http.ResponseWriter, r *http.Request) {
 		callStep(http.MethodPost, inventory, "/reserve"),
 		callStep(http.MethodPost, payments, "/charge"),
 		queryStep("postgresql", "INSERT orders"),
+		publishStep(orderPlaced),
 	)
 }
 
