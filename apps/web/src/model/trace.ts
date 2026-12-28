@@ -8,6 +8,7 @@ export type Trace = {
   readonly id: string;
   readonly events: CommunicationEvent[];
   omittedCount: number;
+  errorCount: number;
 };
 
 /** ある時点のトレースを、表示用に開始順へ並べたもの */
@@ -16,11 +17,25 @@ export type TraceTimeline = {
   events: readonly CommunicationEvent[];
   startedAt: number;
   durationMs: number;
+  /** 省略した通信も含む件数 */
+  callCount: number;
   errorCount: number;
   omittedCount: number;
 };
 
+export function createTrace(id: string): Trace {
+  return { id, events: [], omittedCount: 0, errorCount: 0 };
+}
+
+/** 通信を足す。Collector の再送で同じものが届いたら無視する */
 export function addToTrace(trace: Trace, event: CommunicationEvent): void {
+  const isKnown = trace.events.some(function hasSameId(known) {
+    return known.id === event.id;
+  });
+  if (isKnown) {
+    return;
+  }
+  trace.errorCount += event.status === "error" ? 1 : 0;
   if (trace.events.length < MAX_TRACE_EVENTS) {
     trace.events.push(event);
   } else {
@@ -36,16 +51,15 @@ export function buildTimeline(trace: Trace): TraceTimeline {
   const events = trace.events.toSorted(compareStart);
   const startedAt = events[0]?.startedAt ?? 0;
   let endedAt = startedAt;
-  let errorCount = 0;
   for (const event of events) {
     endedAt = Math.max(endedAt, event.startedAt + event.durationMs);
-    errorCount += event.status === "error" ? 1 : 0;
   }
   return {
     events,
     startedAt,
     durationMs: endedAt - startedAt,
-    errorCount,
+    callCount: events.length + trace.omittedCount,
+    errorCount: trace.errorCount,
     omittedCount: trace.omittedCount,
   };
 }

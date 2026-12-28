@@ -2,6 +2,7 @@ import type { CommunicationEvent } from "../../model/communication-event.ts";
 import type { TraceTimeline } from "../../model/trace.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { formatDuration } from "./format-duration.ts";
+import { useFocusOnMount } from "./use-focus-on-mount.ts";
 
 /** 短い通信も見えるように、棒の幅はこれより細くしない */
 const MIN_BAR_PERCENT = 1;
@@ -16,14 +17,15 @@ type TraceDetailProps = {
 /** 1 つのトレースの通信を、開始順の横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
 export function TraceDetail({ timeline, focused, onFocus, onBack }: TraceDetailProps) {
   const t = useMessages();
-  const { events, durationMs, errorCount, omittedCount } = timeline;
+  const backRef = useFocusOnMount<HTMLButtonElement>();
+  const { events, durationMs, callCount, errorCount, omittedCount } = timeline;
   return (
     <>
-      <button type="button" className="trace-back" onClick={onBack}>
+      <button ref={backRef} type="button" className="trace-back" onClick={onBack}>
         {t.traces.back}
       </button>
       <p className="trace-summary">
-        {formatDuration(durationMs)} / {t.traces.callCount(events.length + omittedCount)}
+        {formatDuration(durationMs)} / {t.traces.callCount(callCount)}
         {errorCount > 0 && (
           <>
             {" / "}
@@ -59,6 +61,8 @@ type CallRowProps = {
 };
 
 function CallRow({ event, timeline, isFocused, onToggle }: CallRowProps) {
+  const t = useMessages();
+  const isError = event.status === "error";
   const totalMs = Math.max(timeline.durationMs, 1);
   const width = Math.max((event.durationMs / totalMs) * 100, MIN_BAR_PERCENT);
   const left = Math.min(((event.startedAt - timeline.startedAt) / totalMs) * 100, 100 - width);
@@ -67,7 +71,8 @@ function CallRow({ event, timeline, isFocused, onToggle }: CallRowProps) {
       <span className="trace-call-route">
         {event.source} → {event.target}
       </span>
-      <span className={event.status === "error" ? "detail-error" : undefined}>
+      <span className={isError ? "detail-error" : undefined}>
+        {isError && `${t.traces.failed} / `}
         {formatDuration(event.durationMs)}
       </span>
       <span className="trace-call-operation">{event.operation}</span>

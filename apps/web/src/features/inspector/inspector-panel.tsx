@@ -12,7 +12,7 @@ function titleOf(selection: Selection): string {
 /** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す */
 export function InspectorPanel({ inspector }: { inspector: Inspector }) {
   const t = useMessages();
-  const { selection, timeline, focusedCall, select, openTrace, focusCall } = inspector;
+  const { selection, timeline, focusedCall, hasReturned, select, openTrace, focusCall } = inspector;
   if (selection === undefined) {
     return null;
   }
@@ -42,7 +42,12 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
       ) : (
         <>
           <CommunicationDetail selection={selection} />
-          <TraceList key={title} selection={selection} onOpen={openTrace} />
+          <TraceList
+            key={title}
+            selection={selection}
+            onOpen={openTrace}
+            focusOnMount={hasReturned}
+          />
         </>
       )}
     </aside>

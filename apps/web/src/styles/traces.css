@@ -11,6 +11,10 @@
   color: var(--wanoiro-muted);
 }
 
+.trace-list-header h3:focus {
+  outline: none;
+}
+
 .trace-list,
 .trace-timeline {
   margin: 0 -8px;

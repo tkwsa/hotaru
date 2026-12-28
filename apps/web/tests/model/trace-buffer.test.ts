@@ -81,4 +81,16 @@ describe("TraceBuffer", () => {
     expect(first?.events).toHaveLength(2);
     expect(ids(buffer)).toEqual(["t1"]);
   });
+
+  it("keeps following a trace that was dropped and started again before it was pinned", () => {
+    const buffer = new TraceBuffer(1);
+    buffer.record(call("t1"));
+    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, limit: 1 });
+    buffer.record(call("t2"));
+    buffer.record(call("t1", { id: "late", status: "error" }));
+    buffer.pin(first);
+    buffer.record(call("t1", { id: "later" }));
+    expect(first?.events.map((event) => event.id)).toEqual(["t1-1", "late", "later"]);
+    expect(first?.errorCount).toBe(1);
+  });
 });

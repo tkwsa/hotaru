@@ -1,14 +1,10 @@
 import type { CommunicationEvent } from "./communication-event.ts";
 import { isEdgeHighlighted, type Selection } from "./selection.ts";
-import { addToTrace, type Trace } from "./trace.ts";
+import { addToTrace, createTrace, type Trace } from "./trace.ts";
 
 export const MAX_TRACES = 200;
 
 export type TraceQuery = { selection: Selection; errorsOnly: boolean; limit: number };
-
-function isError(event: CommunicationEvent): boolean {
-  return event.status === "error";
-}
 
 /**
  * 直近のトレースをメモリに持つ。通信のたびに呼ばれるので、React の state にはせずその場で書き換える。
@@ -31,17 +27,27 @@ export class TraceBuffer {
     }
     let trace = this.traces.get(event.traceId);
     if (trace === undefined) {
-      trace = { id: event.traceId, events: [], omittedCount: 0 };
+      trace = createTrace(event.traceId);
       this.traces.set(trace.id, trace);
       this.evict();
     }
     addToTrace(trace, event);
   }
 
-  /** 表示中のトレースを捨てないようにする。一覧に出ている間に捨てられていたら戻す */
+  /**
+   * 表示中のトレースを捨てないようにする。一覧に出ている間に捨てられていたら戻し、
+   * その後に届いた通信で同じ ID のトレースが作り直されていたら、そちらの通信も引き取る。
+   */
   pin(trace: Trace | undefined): void {
     this.pinned = trace;
-    if (trace !== undefined && !this.traces.has(trace.id)) {
+    if (trace !== undefined) {
+      const current = this.traces.get(trace.id);
+      if (current !== undefined && current !== trace) {
+        for (const event of current.events) {
+          addToTrace(trace, event);
+        }
+        trace.omittedCount += current.omittedCount;
+      }
       this.traces.set(trace.id, trace);
     }
     this.evict();
@@ -57,7 +63,7 @@ export class TraceBuffer {
       if (found.length === limit) {
         break;
       }
-      if (trace.events.some(matches) && (!errorsOnly || trace.events.some(isError))) {
+      if (trace.events.some(matches) && (!errorsOnly || trace.errorCount > 0)) {
         found.push(trace);
       }
     }

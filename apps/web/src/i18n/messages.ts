@@ -50,6 +50,7 @@ export type Messages = {
     errorsOnly: string;
     empty: string;
     back: string;
+    failed: string;
     callCount: (count: number) => string;
     omitted: (count: number) => string;
   };

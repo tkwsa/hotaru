@@ -43,6 +43,7 @@ export const JA_MESSAGES: Messages = {
     errorsOnly: "エラーのみ",
     empty: "該当するトレースがない",
     back: "← 戻る",
+    failed: "失敗",
     callCount(count) {
       return `通信 ${count.toLocaleString("ja")} 件`;
     },

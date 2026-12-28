@@ -11,6 +11,8 @@ export type Inspector = {
   timeline: TraceTimeline | undefined;
   /** 開いているトレースの中で選んだ通信 */
   focusedCall: CommunicationEvent | undefined;
+  /** 開いていたトレースから一覧に戻ったところ */
+  hasReturned: boolean;
   highlight: Highlight | undefined;
   select: (selection: Selection | undefined) => void;
   openTrace: (trace: Trace | undefined) => void;
@@ -21,6 +23,7 @@ export type Inspector = {
 export function useInspector(): Inspector {
   const [selection, setSelection] = useState<Selection>();
   const [trace, setTrace] = useState<Trace>();
+  const [hasReturned, setHasReturned] = useState(false);
   const [focusedCall, focusCall] = useState<CommunicationEvent>();
   // 開いた後に届いた通信も出す
   const readTimeline = useCallback(
@@ -29,7 +32,9 @@ export function useInspector(): Inspector {
     },
     [trace],
   );
-  const timeline = usePolled(readTimeline);
+  const polled = usePolled(readTimeline);
+  // 値は描画のあとに読み直すので、閉じた直後に前のトレースを出さないようにする
+  const timeline = trace === undefined ? undefined : polled;
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
       if (focusedCall !== undefined) {
@@ -42,15 +47,17 @@ export function useInspector(): Inspector {
 
   function openTrace(next: Trace | undefined): void {
     TRACES.pin(next);
+    setHasReturned(next === undefined);
     setTrace(next);
     focusCall(undefined);
   }
   function select(next: Selection | undefined): void {
     setSelection(next);
     openTrace(undefined);
+    setHasReturned(false);
   }
 
-  return { selection, timeline, focusedCall, highlight, select, openTrace, focusCall };
+  return { selection, timeline, focusedCall, hasReturned, highlight, select, openTrace, focusCall };
 }
 
 function edgesOf(timeline: TraceTimeline): ReadonlySet<string> {
