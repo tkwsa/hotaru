@@ -93,4 +93,11 @@ describe("TraceBuffer", () => {
     expect(first?.events.map((event) => event.id)).toEqual(["t1-1", "late", "later"]);
     expect(first?.errorCount).toBe(1);
   });
+
+  it("finds a trace by a pasted ID", () => {
+    const buffer = new TraceBuffer();
+    buffer.record(call("0af7651916cd43dd"));
+    expect(buffer.findById(" 0AF7651916CD43DD\n")?.id).toBe("0af7651916cd43dd");
+    expect(buffer.findById("0af7")).toBeUndefined();
+  });
 });

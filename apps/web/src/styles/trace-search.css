@@ -1,0 +1,31 @@
+/* HUD は下の描画への操作を通すので、入力欄だけ押せるようにする */
+.trace-search input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font:
+    12px ui-monospace,
+    monospace;
+  pointer-events: auto;
+}
+
+.trace-search input::placeholder {
+  color: var(--wanoiro-muted);
+}
+
+.hud .trace-search p {
+  margin: 4px 0 0;
+  color: var(--wanoiro-warning);
+}
+
+.trace-id {
+  margin: 0 0 8px;
+  color: var(--wanoiro-muted);
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}

@@ -53,6 +53,9 @@ export type Messages = {
     failed: string;
     replay: string;
     stopReplay: string;
+    searchById: string;
+    /** limit は探した範囲（覚えているトレースの上限） */
+    notFound: (limit: number) => string;
     callCount: (count: number) => string;
     omitted: (count: number) => string;
   };

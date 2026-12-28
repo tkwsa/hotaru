@@ -48,6 +48,10 @@ export const EN_MESSAGES: Messages = {
     failed: "Failed",
     replay: "Replay",
     stopReplay: "Stop",
+    searchById: "Find by trace ID",
+    notFound(limit) {
+      return `Not among the latest ${limit.toLocaleString("en")} traces`;
+    },
     callCount(count) {
       const unit = count === 1 ? "call" : "calls";
       return `${count.toLocaleString("en")} ${unit}`;

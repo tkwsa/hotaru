@@ -9,7 +9,7 @@ function titleOf(selection: Selection): string {
   return selection.kind === "node" ? selection.id : `${selection.source} → ${selection.target}`;
 }
 
-/** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す */
+/** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
 export function InspectorPanel({ inspector }: { inspector: Inspector }) {
   const t = useMessages();
   const {
@@ -22,11 +22,11 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
     openTrace,
     focusCall,
   } = inspector;
-  if (selection === undefined) {
+  const isTraceOpen = timeline !== undefined;
+  if (selection === undefined && !isTraceOpen) {
     return null;
   }
-  const title = titleOf(selection);
-  const isTraceOpen = timeline !== undefined;
+  const title = selection === undefined ? undefined : titleOf(selection);
 
   return (
     <aside className="detail" aria-label={isTraceOpen ? t.traces.label : t.detail.label}>
@@ -41,15 +41,16 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
           ×
         </button>
       </header>
-      {isTraceOpen ? (
+      {isTraceOpen && (
         <TraceDetail
           timeline={timeline}
           replayControl={replayControl}
           focused={focusedCall}
           onFocus={focusCall}
-          onBack={openTrace.bind(undefined, undefined)}
+          onBack={selection === undefined ? undefined : openTrace.bind(undefined, undefined)}
         />
-      ) : (
+      )}
+      {!isTraceOpen && selection !== undefined && (
         <>
           <CommunicationDetail selection={selection} />
           <TraceList
