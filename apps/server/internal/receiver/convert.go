@@ -40,6 +40,7 @@ func convertSpan(span *tracepb.Span, service string) (Span, bool) {
 		Operation:    operationOf(span.GetName(), attrs),
 		Peer:         peerOf(attrs, protocol, terminal),
 		Terminal:     terminal,
+		FanOut:       span.GetKind() == tracepb.Span_SPAN_KIND_PRODUCER,
 		Start:        time.Unix(0, int64(start)), //nolint:gosec // Unix nanoseconds fit in int64 until 2262
 		Duration:     duration,
 		Error:        span.GetStatus().GetCode() == tracepb.Status_STATUS_CODE_ERROR,

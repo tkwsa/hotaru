@@ -42,7 +42,7 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 
 	now := time.Now()
 	for _, span := range SpansFromTraces(&data) {
-		if e, ok := r.assembler.Add(span, now); ok {
+		for _, e := range r.assembler.Add(span, now) {
 			r.send(e, now)
 		}
 	}

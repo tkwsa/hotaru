@@ -11,13 +11,9 @@ type spanKey struct {
 	spanID  string
 }
 
-type pendingSpan struct {
-	span    Span
-	arrived time.Time
-}
-
 // Expire drops spans that have waited longer than the pair timeout at now,
-// and returns events for the dropped caller spans that name their callee.
+// and returns events for the dropped caller spans that found no callee but
+// name it.
 func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -29,19 +25,27 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 			continue
 		}
 		delete(a.callers, key)
-		if e, ok := peerEvent(p.span); ok {
-			events = append(events, e)
+		if len(p.services) == 0 {
+			events = append(events, peerEvent(p.span)...)
 		}
 	}
-	for key, p := range a.callees {
-		if !p.arrived.After(deadline) {
+	for key, waiting := range a.callees {
+		// Spans wait in arrival order, so the expired ones come first.
+		expired := 0
+		for expired < len(waiting) && !waiting[expired].arrived.After(deadline) {
+			expired++
+		}
+		a.calleeCount -= expired
+		if expired == len(waiting) {
 			delete(a.callees, key)
+		} else {
+			a.callees[key] = waiting[expired:]
 		}
 	}
 	return events
 }
 
-// Pending returns the number of unpaired spans.
+// Pending returns the number of spans held.
 func (a *Assembler) Pending() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -58,4 +62,4 @@ func (a *Assembler) TakeOverflow() int {
 	return n
 }
 
-func (a *Assembler) pending() int { return len(a.callers) + len(a.callees) }
+func (a *Assembler) pending() int { return len(a.callers) + a.calleeCount }
