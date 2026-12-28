@@ -2,6 +2,7 @@ import { Container } from "pixi.js";
 import type { CommunicationEvent } from "../model/communication-event.ts";
 import type { Replay } from "../model/replay.ts";
 import { animationDurationMs } from "./animation.ts";
+import type { LayoutScheduler } from "./layout-scheduler.ts";
 import { ParticleSystem } from "./particle-system.ts";
 import { ReplayPlayer } from "./replay-player.ts";
 import type { Scene } from "./scene.ts";
@@ -12,24 +13,31 @@ import type { Scene } from "./scene.ts";
  */
 export class Traffic {
   private readonly scene: Scene;
+  private readonly layout: LayoutScheduler;
   private readonly liveLayer = new Container();
   private readonly live: ParticleSystem;
   private readonly player: ReplayPlayer;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, layout: LayoutScheduler) {
     const replayLayer = new Container();
     scene.particleLayer.addChild(this.liveLayer, replayLayer);
     this.scene = scene;
+    this.layout = layout;
     this.live = new ParticleSystem(this.liveLayer);
-    this.player = new ReplayPlayer(scene, replayLayer);
+    this.player = new ReplayPlayer(scene, layout, replayLayer);
   }
 
+  /** 普段の光の玉の数。再生の玉は含まない */
   get size(): number {
     return this.live.size;
   }
 
   emit(event: CommunicationEvent): void {
-    this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs));
+    this.layout.include(event);
+    // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
+    if (!document.hidden) {
+      this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs));
+    }
   }
 
   /** undefined なら再生をやめて普段の表示に戻す */

@@ -12,7 +12,7 @@ import { Traffic } from "./traffic.ts";
 import { ViewCamera } from "./view-camera.ts";
 
 export type TopologyRendererOptions = { onSelect: (selection: Selection | undefined) => void };
-/** 計測用。直近のフレームレートと、飛行中の光の玉の数 */
+/** 計測用。直近のフレームレートと、飛行中の光の玉の数（再生の玉は含まない） */
 export type RenderStats = { fps: number; particles: number };
 
 /**
@@ -23,7 +23,7 @@ export type RenderStats = { fps: number; particles: number };
 export class TopologyRenderer {
   private readonly app: Application;
   private readonly scene = new Scene();
-  private readonly traffic = new Traffic(this.scene);
+  private readonly traffic: Traffic;
   private readonly camera: ViewCamera;
   private readonly layout: LayoutScheduler;
   private readonly canvasHost: CanvasHost;
@@ -32,6 +32,7 @@ export class TopologyRenderer {
     this.app = app;
     this.camera = new ViewCamera(this.scene.world, app.screen);
     this.layout = new LayoutScheduler(this.scene, this.camera.follow.bind(this.camera));
+    this.traffic = new Traffic(this.scene, this.layout);
     this.canvasHost = new CanvasHost(app, host, this.camera, this.fitToView.bind(this));
     app.stage.addChild(this.scene.world);
     const { scene, camera, layout } = this;
@@ -71,11 +72,7 @@ export class TopologyRenderer {
   }
 
   emit(event: CommunicationEvent): void {
-    this.layout.include(event);
-    // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
-    if (!document.hidden) {
-      this.traffic.emit(event);
-    }
+    this.traffic.emit(event);
   }
 
   stats(): RenderStats {

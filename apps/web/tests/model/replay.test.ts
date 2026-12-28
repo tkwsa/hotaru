@@ -45,10 +45,10 @@ describe("createReplay", () => {
     expect(durationMs).toBeCloseTo(REPLAY_SPAN_MS * 0.999 + MIN_FLIGHT_MS);
   });
 
-  it("plays a trace that took no measurable time", () => {
-    const { steps, durationMs } = replayOf(["only", 1000, 0]);
-    expect(steps).toMatchObject([{ startMs: 0, flightMs: MIN_FLIGHT_MS }]);
-    expect(durationMs).toBe(MIN_FLIGHT_MS);
+  it("plays a trace shorter than 1 ms on the same scale as its bars", () => {
+    const { steps, durationMs } = replayOf(["only", 1000, 0.1]);
+    expect(steps).toMatchObject([{ startMs: 0, flightMs: REPLAY_SPAN_MS / 10 }]);
+    expect(durationMs).toBe(REPLAY_SPAN_MS);
   });
 });
 

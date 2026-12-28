@@ -25,9 +25,10 @@ export type Replay = {
 
 /** 開始の間隔の比を保ったまま、全体を REPLAY_SPAN_MS に合わせる */
 export function createReplay(timeline: TraceTimeline, startedAt: number): Replay {
-  const scale = timeline.durationMs > 0 ? REPLAY_SPAN_MS / timeline.durationMs : 0;
+  // 1 ms 未満のトレースは 1 ms とみなす。横棒の縮尺（call-row.tsx）と同じ
+  const scale = REPLAY_SPAN_MS / Math.max(timeline.durationMs, 1);
   const steps: ReplayStep[] = [];
-  let durationMs = timeline.durationMs * scale;
+  let durationMs = REPLAY_SPAN_MS;
   for (const event of timeline.events) {
     const startMs = (event.startedAt - timeline.startedAt) * scale;
     const flightMs = Math.min(MAX_FLIGHT_MS, Math.max(MIN_FLIGHT_MS, event.durationMs * scale));
