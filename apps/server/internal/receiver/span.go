@@ -43,6 +43,10 @@ type Span struct {
 	// caller spans read it.
 	Terminal bool
 
+	// FanOut is true for a PRODUCER span, whose message several services can
+	// consume. Only caller spans read it.
+	FanOut bool
+
 	Start    time.Time
 	Duration time.Duration
 	Error    bool

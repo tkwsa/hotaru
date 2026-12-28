@@ -39,7 +39,7 @@ func calleeSpan() Span {
 
 func TestAssemblerPairsCallerAndCallee(t *testing.T) {
 	want := event.CommunicationEvent{
-		ID:         "t1-c1",
+		ID:         "t1-c1-s1",
 		TraceID:    "t1",
 		SpanID:     "c1",
 		Source:     "orders",
@@ -59,15 +59,15 @@ func TestAssemblerPairsCallerAndCallee(t *testing.T) {
 	for name, spans := range orders {
 		t.Run(name, func(t *testing.T) {
 			a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
-			if _, ok := a.Add(spans[0], arrival); ok {
+			if got := a.Add(spans[0], arrival); len(got) != 0 {
 				t.Fatal("one end alone made an event")
 			}
-			got, ok := a.Add(spans[1], arrival)
-			if !ok {
-				t.Fatal("the pair made no event")
+			got := a.Add(spans[1], arrival)
+			if len(got) != 1 {
+				t.Fatalf("the pair made %d events, want 1", len(got))
 			}
-			if got != want {
-				t.Errorf("event\n got %+v\nwant %+v", got, want)
+			if got[0] != want {
+				t.Errorf("event\n got %+v\nwant %+v", got[0], want)
 			}
 			if a.Pending() != 0 {
 				t.Errorf("%d spans still pending after pairing", a.Pending())
@@ -83,9 +83,9 @@ func TestAssemblerMarksErrorFromEitherEnd(t *testing.T) {
 		caller.Error = failCaller
 		callee.Error = !failCaller
 		a.Add(caller, arrival)
-		got, _ := a.Add(callee, arrival)
-		if got.Status != event.StatusError {
-			t.Errorf("failCaller=%v: status = %q, want error", failCaller, got.Status)
+		got := a.Add(callee, arrival)
+		if len(got) != 1 || got[0].Status != event.StatusError {
+			t.Errorf("failCaller=%v: events = %+v, want one error", failCaller, got)
 		}
 	}
 }
@@ -97,9 +97,9 @@ func TestAssemblerDrawsTerminalCallerAtOnce(t *testing.T) {
 	caller.Peer = "postgresql"
 	caller.Protocol = "postgresql"
 
-	got, ok := a.Add(caller, arrival)
-	if !ok || got.Target != "postgresql" || got.Protocol != "postgresql" {
-		t.Errorf("Add = (%+v, %v), want an event to postgresql", got, ok)
+	got := a.Add(caller, arrival)
+	if len(got) != 1 || got[0].Target != "postgresql" || got[0].Protocol != "postgresql" {
+		t.Errorf("Add = %+v, want one event to postgresql", got)
 	}
 	if a.Pending() != 0 {
 		t.Error("a terminal caller was held for pairing")
@@ -134,15 +134,15 @@ func TestAssemblerSkipsRootCalleeAndSelfCalls(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
 	root := calleeSpan()
 	root.ParentSpanID = ""
-	if _, ok := a.Add(root, arrival); ok || a.Pending() != 0 {
+	if got := a.Add(root, arrival); len(got) != 0 || a.Pending() != 0 {
 		t.Error("a root callee span was used or held")
 	}
 
 	caller, callee := callerSpan(), calleeSpan()
 	callee.Service = caller.Service
 	a.Add(caller, arrival)
-	if e, ok := a.Add(callee, arrival); ok {
-		t.Errorf("a call within one service made an event: %+v", e)
+	if got := a.Add(callee, arrival); len(got) != 0 {
+		t.Errorf("a call within one service made an event: %+v", got)
 	}
 }
 

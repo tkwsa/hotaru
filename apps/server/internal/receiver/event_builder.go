@@ -7,30 +7,34 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
-func pairEvent(caller, callee Span) (event.CommunicationEvent, bool) {
-	return newEvent(caller, callee.Service,
+// pairEvent adds the callee's span to the event ID, since a producer span makes
+// one event per consumer.
+func pairEvent(caller, callee Span) []event.CommunicationEvent {
+	return newEvent(caller, eventID(caller)+"-"+callee.SpanID, callee.Service,
 		cmp.Or(callee.Protocol, caller.Protocol),
 		cmp.Or(callee.Operation, caller.Operation),
 		caller.Error || callee.Error)
 }
 
-func peerEvent(caller Span) (event.CommunicationEvent, bool) {
-	return newEvent(caller, caller.Peer, caller.Protocol, caller.Operation, caller.Error)
+func peerEvent(caller Span) []event.CommunicationEvent {
+	return newEvent(caller, eventID(caller), caller.Peer, caller.Protocol, caller.Operation, caller.Error)
 }
+
+func eventID(caller Span) string { return caller.TraceID + "-" + caller.SpanID }
 
 // newEvent times the call by the caller's span, which includes the network.
 // Calls within one service are skipped: they do not cross a boundary and
 // cannot be drawn as an edge.
-func newEvent(caller Span, target, protocol, operation string, failed bool) (event.CommunicationEvent, bool) {
+func newEvent(caller Span, id, target, protocol, operation string, failed bool) []event.CommunicationEvent {
 	if target == "" || target == caller.Service {
-		return event.CommunicationEvent{}, false
+		return nil
 	}
 	status := event.StatusOK
 	if failed {
 		status = event.StatusError
 	}
-	return event.CommunicationEvent{
-		ID:         caller.TraceID + "-" + caller.SpanID,
+	return []event.CommunicationEvent{{
+		ID:         id,
 		TraceID:    caller.TraceID,
 		SpanID:     caller.SpanID,
 		Source:     caller.Service,
@@ -40,5 +44,5 @@ func newEvent(caller Span, target, protocol, operation string, failed bool) (eve
 		StartedAt:  caller.Start.UnixMilli(),
 		DurationMs: float64(caller.Duration) / float64(time.Millisecond),
 		Status:     status,
-	}, true
+	}}
 }

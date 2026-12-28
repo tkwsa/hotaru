@@ -98,6 +98,9 @@ target service:
 | Caller span whose callee never reports (for example, an external API)                                       | after 10 seconds, a call to `peer.service`, `server.address` or a similar attribute                                                         |
 | Callee span with no caller, root spans, internal spans                                                      | ignored                                                                                                                                     |
 
+A message with several consumers (fan-out) becomes one call per consuming
+service, as long as each consumer reports within 10 seconds of the producer.
+
 The protocol label comes from `rpc.system`, `messaging.system`,
 `db.system.name` or the HTTP method attributes. The operation is
 `METHOD /route` when the span has `http.route`.
