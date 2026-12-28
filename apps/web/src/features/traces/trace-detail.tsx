@@ -23,6 +23,8 @@ export function TraceDetail(props: TraceDetailProps) {
   const isReplaying = replay !== undefined;
   const t = useMessages();
   const backRef = useFocusOnMount<HTMLButtonElement>();
+  // 「戻る」が無いときは、検索欄に残ったフォーカスをこちらで受け取る
+  const summaryRef = useFocusOnMount<HTMLParagraphElement>(onBack === undefined);
   const { id, events, durationMs, callCount, errorCount, omittedCount } = timeline;
   return (
     <>
@@ -40,7 +42,7 @@ export function TraceDetail(props: TraceDetailProps) {
           {isReplaying ? t.traces.stopReplay : t.traces.replay}
         </button>
       </div>
-      <p className="trace-summary">
+      <p ref={summaryRef} tabIndex={-1} className="trace-summary">
         {formatDuration(durationMs)} / {t.traces.callCount(callCount)}
         {errorCount > 0 && (
           <>

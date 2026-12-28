@@ -27,7 +27,7 @@ and failed calls fly in red.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particle for that call moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particles of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 

@@ -43,6 +43,7 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
       </header>
       {isTraceOpen && (
         <TraceDetail
+          key={timeline.id}
           timeline={timeline}
           replayControl={replayControl}
           focused={focusedCall}
