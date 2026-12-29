@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/history"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 )
 
@@ -35,8 +36,8 @@ func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleEvents serves the calls that started in [from, to), both in Unix
-// milliseconds. It does not reach past the present, whose calls are still to
-// come.
+// milliseconds. It stops where calls may still arrive: a reader that moves on
+// from there would never see the late ones.
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	from, fromErr := strconv.ParseInt(query.Get("from"), 10, 64)
@@ -45,7 +46,7 @@ func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "from and to must be Unix milliseconds in order", http.StatusBadRequest)
 		return
 	}
-	to = max(from, min(to, time.Now().UnixMilli()))
+	to = max(from, min(to, history.SettledTo(time.Now())))
 	body, err := protocol.EncodeEvents(s.history.Window(from, to))
 	s.writeJSON(w, r, body, err)
 }

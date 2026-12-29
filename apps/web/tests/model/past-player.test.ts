@@ -64,6 +64,21 @@ describe("PastPlayer", () => {
     expect(played).toEqual(expected);
   });
 
+  it("asks again at a slower pace when the history does not reach further yet", async () => {
+    const { player, fetchEvents, run } = createPlayer();
+    let settledTo = 12_000;
+    fetchEvents.mockImplementation(async (from, to) => {
+      const end = Math.max(from, Math.min(to, settledTo));
+      return { events: from < end ? [eventAt(end - 1)] : [], to: end };
+    });
+    await run(5000, 1);
+    expect(player.position).toBe(12_000);
+    expect(fetchEvents.mock.calls.length).toBeLessThan(25);
+    settledTo = 13_000;
+    await run(2000, 1);
+    expect(player.position).toBe(13_000);
+  });
+
   it("waits for the choice of time to settle before it asks the server", async () => {
     const { fetchEvents, run } = createPlayer();
     await run(100, 1);

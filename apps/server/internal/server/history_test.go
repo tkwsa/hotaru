@@ -82,9 +82,13 @@ func TestServesTimelineAndEvents(t *testing.T) {
 	s := New(Options{HistorySize: 10})
 	now := time.Now().UnixMilli()
 	recorded := call("1", "web", "api")
-	recorded.StartedAt = now - 1000
-	if err := s.Record(recorded); err != nil {
-		t.Fatal(err)
+	recorded.StartedAt = now - 30_000
+	recent := call("2", "web", "api")
+	recent.StartedAt = now - 1000
+	for _, e := range []event.CommunicationEvent{recorded, recent} {
+		if err := s.Record(e); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	var timeline history.Timeline
@@ -95,8 +99,8 @@ func TestServesTimelineAndEvents(t *testing.T) {
 	for _, b := range timeline.Buckets {
 		total += b.Count
 	}
-	if total != 1 {
-		t.Errorf("timeline counts %d calls, want 1", total)
+	if total != 2 || timeline.SettledTo >= now {
+		t.Errorf("timeline counts %d calls, settled to %d, want 2 and before %d", total, timeline.SettledTo, now)
 	}
 
 	var window history.Window
@@ -105,8 +109,8 @@ func TestServesTimelineAndEvents(t *testing.T) {
 	if err := json.Unmarshal(body, &window); err != nil {
 		t.Fatal(err)
 	}
-	if len(window.Events) != 1 || window.To > time.Now().UnixMilli() {
-		t.Errorf("events = %+v, want one call and no reach past the present", window)
+	if len(window.Events) != 1 || window.To > history.SettledTo(time.Now()) {
+		t.Errorf("events = %+v, want only the call that is old enough to be settled", window)
 	}
 	for _, query := range []string{"", "?from=1", "?from=2&to=1", "?from=a&to=b"} {
 		if code := get(t, s, "/api/events"+query, "").Code; code != http.StatusBadRequest {

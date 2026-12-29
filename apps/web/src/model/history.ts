@@ -8,8 +8,14 @@ export type FindTraceEvents = (
 
 export type TimelineBucket = { count: number; errors: number };
 
-/** 記録が残っている期間の通信数。期間は Unix ミリ秒で、buckets はそれを等分したもの */
-export type Timeline = { from: number; to: number; buckets: readonly TimelineBucket[] };
+/** 記録が残っている期間の通信数。時刻は Unix ミリ秒で、buckets は期間を等分したもの */
+export type Timeline = {
+  from: number;
+  to: number;
+  /** これより後に始まった通信は、まだ届ききっていない。再生できるのはここまで */
+  settledTo: number;
+  buckets: readonly TimelineBucket[];
+};
 
 /** from（含む）から to（含まない）までに始まった通信を、開始順に持つ。続きは to から */
 export type HistoryWindow = { events: readonly CommunicationEvent[]; to: number };

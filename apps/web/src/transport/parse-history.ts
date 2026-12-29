@@ -42,6 +42,7 @@ export function parseTimeline(value: unknown): Timeline {
   return {
     from: field(timeline, "from", isInteger, "an integer"),
     to: field(timeline, "to", isInteger, "an integer"),
+    settledTo: field(timeline, "settledTo", isInteger, "an integer"),
     buckets: arrayField(timeline, "buckets").map(parseBucket),
   };
 }

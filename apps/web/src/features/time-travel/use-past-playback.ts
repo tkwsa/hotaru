@@ -1,17 +1,14 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { FetchEvents } from "../../model/history.ts";
 import { PastPlayer } from "../../model/past-player.ts";
+import { seekTarget } from "../../model/seek-target.ts";
 import { playPast, showLive, showPast } from "../../stores/past-view.ts";
 import type { ViewSource } from "../../transport/view-source.ts";
+import { type LoadedTimeline, settledToNow } from "./use-timeline.ts";
 
 export const SPEEDS = [1, 4, 16] as const;
 export type Speed = (typeof SPEEDS)[number];
 
-/**
- * ここまで今に近づいたら、ライブに戻る。OpenTelemetry の SDK は span を 5 秒ごとに送るので、
- * それより新しい時刻の通信はまだ届ききっていない。
- */
-const LIVE_MARGIN_MS = 5000;
 /** 1 フレームで進める上限。非表示タブから戻ったときに、止まっていた分を一気に進めない */
 const MAX_FRAME_MS = 100;
 
@@ -31,7 +28,7 @@ export type PastPlayback = {
 export function usePastPlayback(
   view: ViewSource,
   fetchEvents: FetchEvents,
-  presentTime: number | undefined,
+  loaded: LoadedTimeline | undefined,
 ): PastPlayback {
   const [start, setStart] = useState<{ from: number }>();
   const [position, setPosition] = useState<number>();
@@ -47,12 +44,16 @@ export function usePastPlayback(
   }
 
   function seek(time: number): void {
-    if (presentTime !== undefined && time >= presentTime - LIVE_MARGIN_MS) {
+    if (loaded === undefined) {
+      return;
+    }
+    const from = seekTarget(time, position === undefined, settledToNow(loaded));
+    if (from === undefined) {
       goLive();
       return;
     }
-    setStart({ from: Math.round(time) });
-    setPosition(time);
+    setStart({ from });
+    setPosition(from);
     setFailed(false);
   }
 
@@ -63,7 +64,7 @@ export function usePastPlayback(
     player.advance(deltaMs, speed);
     setPosition(player.position);
     setFailed(player.failed);
-    if (presentTime !== undefined && player.position >= presentTime - LIVE_MARGIN_MS) {
+    if (loaded !== undefined && player.position >= settledToNow(loaded)) {
       goLive();
     }
   });

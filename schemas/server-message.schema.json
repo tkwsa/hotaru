@@ -35,11 +35,15 @@
     "TimelineResponse": {
       "description": "The number of recorded calls over the time the history covers, in buckets of equal length. No buckets if the server keeps no history.",
       "type": "object",
-      "required": ["from", "to", "buckets"],
+      "required": ["from", "to", "settledTo", "buckets"],
       "additionalProperties": false,
       "properties": {
         "from": { "description": "Unix time in milliseconds.", "type": "integer" },
         "to": { "description": "Unix time in milliseconds. The present.", "type": "integer" },
+        "settledTo": {
+          "description": "Unix time in milliseconds. Calls that started later may still arrive, and /api/events does not return them yet.",
+          "type": "integer"
+        },
         "buckets": {
           "type": "array",
           "items": {
@@ -62,7 +66,7 @@
       "properties": {
         "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } },
         "to": {
-          "description": "Where the next request should start, in Unix milliseconds. Earlier than requested if there were too many calls or it is not past yet.",
+          "description": "Where the next request should start, in Unix milliseconds. Earlier than requested if there were too many calls or calls from then on may still arrive.",
           "type": "integer"
         }
       }

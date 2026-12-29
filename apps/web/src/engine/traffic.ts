@@ -46,6 +46,11 @@ export class Traffic {
     this.player.play(replay);
   }
 
+  /** 普段の光の玉だけを消す */
+  clearShown(): void {
+    this.live.clear();
+  }
+
   /** ノードの座標が作り直されるときに呼ぶ。再生の続きは新しい座標で流す */
   clear(): void {
     this.live.clear();

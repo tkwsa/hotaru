@@ -61,6 +61,9 @@ describe("TraceStore", () => {
     traces.recordPast(call("past-1"));
     expect(listed()).toEqual(["past-1"]);
     expect(traces.findById("live-2")?.id).toBe("live-2");
+    expect(traces.findById("past-1")).toBeUndefined();
+    traces.pin(traces.findById("live-2"));
+    expect(listed()).toEqual(["past-1"]);
     traces.showPast();
     expect(listed()).toEqual([]);
     traces.showLive();

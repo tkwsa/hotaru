@@ -11,6 +11,10 @@ const (
 	BucketCount = 120
 	// minTimeline keeps the scale readable while the history is still short.
 	minTimeline = time.Minute
+	// settleTime is how long after a call starts its record can be missing:
+	// SDKs export every 5 seconds by default, and a call whose other end
+	// never reports is released 10 seconds after that.
+	settleTime = 20 * time.Second
 )
 
 // Bucket counts the calls that started in one part of a Timeline.
@@ -20,12 +24,18 @@ type Bucket struct {
 }
 
 // Timeline counts the recorded calls over the time the history covers, in
-// buckets of equal length. From and To are Unix time in milliseconds.
+// buckets of equal length. Times are Unix milliseconds. Calls that started
+// after SettledTo may still arrive.
 type Timeline struct {
-	From    int64    `json:"from"`
-	To      int64    `json:"to"`
-	Buckets []Bucket `json:"buckets"`
+	From      int64    `json:"from"`
+	To        int64    `json:"to"`
+	SettledTo int64    `json:"settledTo"`
+	Buckets   []Bucket `json:"buckets"`
 }
+
+// SettledTo returns the time, in Unix milliseconds, before which no more
+// calls are expected at now.
+func SettledTo(now time.Time) int64 { return now.Add(-settleTime).UnixMilli() }
 
 // Timeline covers the time from when the oldest event arrived until now. A
 // call that claims to have started outside it, such as one from a host whose
@@ -35,7 +45,7 @@ func (s *Store) Timeline(now time.Time) Timeline {
 	to := now.UnixMilli()
 	from := to - minTimeline.Milliseconds()
 	if s.capacity <= 0 {
-		return Timeline{From: from, To: to, Buckets: []Bucket{}}
+		return Timeline{From: from, To: to, SettledTo: SettledTo(now), Buckets: []Bucket{}}
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -54,5 +64,5 @@ func (s *Store) Timeline(now time.Time) Timeline {
 			b.Errors++
 		}
 	}
-	return Timeline{From: from, To: to, Buckets: buckets}
+	return Timeline{From: from, To: to, SettledTo: SettledTo(now), Buckets: buckets}
 }

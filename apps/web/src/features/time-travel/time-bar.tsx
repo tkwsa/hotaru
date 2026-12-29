@@ -10,17 +10,22 @@ import { useTimeline } from "./use-timeline.ts";
 export function TimeBar({ history, view }: { history: History; view: ViewSource }) {
   const t = useMessages().timeBar;
   const locale = useLocale(selectLocale);
-  const timeline = useTimeline(history);
-  const playback = usePastPlayback(view, history.fetchEvents, timeline?.to);
-  if (timeline === undefined || timeline.buckets.length === 0) {
-    return null;
-  }
+  const loaded = useTimeline(history);
+  const playback = usePastPlayback(view, history.fetchEvents, loaded);
   const { position, paused, speed, failed, seek, goLive, setPaused, setSpeed } = playback;
   const isPast = position !== undefined;
+  // 過去を見ている途中で履歴が無くなっても、ライブに戻る操作は残す
+  if (loaded === undefined || (loaded.timeline.buckets.length === 0 && !isPast)) {
+    return null;
+  }
+  const { timeline } = loaded;
 
   return (
     <section className="time-bar" aria-label={t.label}>
       <div className="time-controls">
+        <span role="status" className={isPast ? "time-warning" : "time-status"}>
+          {isPast ? failed && t.failed : t.live}
+        </span>
         {isPast ? (
           <>
             <button type="button" onClick={setPaused.bind(undefined, !paused)}>
@@ -43,17 +48,12 @@ export function TimeBar({ history, view }: { history: History; view: ViewSource 
             <span className="time-clock">
               {formatClock(position, timeline.to - timeline.from, locale)}
             </span>
-            <span role="status" className="time-warning">
-              {failed ? t.failed : ""}
-            </span>
             <button type="button" className="time-live" onClick={goLive}>
               {t.goLive}
             </button>
           </>
         ) : (
-          <span className="time-hint">
-            <strong>{t.live}</strong> {t.hint}
-          </span>
+          <span className="time-hint">{t.hint}</span>
         )}
       </div>
       <TimeTrack timeline={timeline} position={position} onSeek={seek} />

@@ -7,6 +7,8 @@ const AHEAD_MS = 3000;
 /** 時刻を選ぶ操作が落ち着くまで、取り出しを待つ時間 */
 const SETTLE_MS = 150;
 const RETRY_MS = 2000;
+/** 頼んだ終わりまで返ってこなかったときの間隔。今に近いところで、続けざまに問い合わせない */
+const SHORT_WINDOW_WAIT_MS = 250;
 
 export type PastPlayerOptions = {
   from: number;
@@ -61,13 +63,14 @@ export class PastPlayer {
   private async load(lengthMs: number): Promise<void> {
     const { signal } = this.controller;
     const from = this.loadedTo;
+    const asked = from + lengthMs;
     this.loading = true;
     try {
-      const { events, to } = await this.options.fetchEvents(from, from + lengthMs, signal);
+      const { events, to } = await this.options.fetchEvents(from, asked, signal);
       this.queue = [...this.queue, ...events];
       this.loadedTo = Math.max(from, to);
       this.failed = false;
-      this.waitMs = to > from ? 0 : RETRY_MS;
+      this.waitMs = to < asked ? SHORT_WINDOW_WAIT_MS : 0;
     } catch (error) {
       if (!signal.aborted) {
         console.warn("Could not read the history", error);

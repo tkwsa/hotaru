@@ -65,9 +65,9 @@ export class TopologyRenderer {
     this.traffic.play(replay);
   }
 
-  /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す */
+  /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す。1 つのトレースの再生は続ける */
   clearTraffic(): void {
-    this.traffic.clear();
+    this.traffic.clearShown();
   }
 
   /** ズーム・パンを解除して、全ノードが画面に収まる表示に戻す。 */

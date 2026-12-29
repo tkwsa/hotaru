@@ -9,17 +9,12 @@ export class TraceStore {
   /** 今の通信の記録は、過去を見ているあいだも続ける */
   readonly record = this.live.record;
 
-  private get shown(): TraceBuffer {
-    return this.past ?? this.live;
-  }
-
   recordPast(event: CommunicationEvent): void {
     this.past?.record(event);
   }
 
-  /** 過去を見始めるか、別の時刻に飛ぶ。開いているトレースは、開いた側が持ち続ける */
+  /** 過去を見始めるか、別の時刻に飛ぶ */
   showPast(): void {
-    this.shown.pin(undefined);
     this.past = new TraceBuffer();
   }
 
@@ -27,16 +22,23 @@ export class TraceStore {
     this.past = undefined;
   }
 
+  /** 過去を見ているあいだに検索などで開いたトレースは、過去の一覧には混ぜない */
   pin(trace: Trace | undefined): void {
-    this.shown.pin(trace);
+    if (this.past === undefined) {
+      this.live.pin(trace);
+      return;
+    }
+    const isListed = trace !== undefined && this.past.findById(trace.id) === trace;
+    this.past.pin(isListed ? trace : undefined);
   }
 
+  /** 過去のほうは探さない。再生した分しか無く、途中で切れたトレースを全部だと見せてしまう */
   findById(id: string): Trace | undefined {
-    return this.shown.findById(id) ?? this.live.findById(id);
+    return this.live.findById(id);
   }
 
   find(query: TraceQuery): Trace[] {
-    return this.shown.find(query);
+    return (this.past ?? this.live).find(query);
   }
 }
 

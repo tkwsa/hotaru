@@ -66,17 +66,20 @@
   color: var(--wanoiro-muted);
 }
 
-.time-hint strong {
-  color: var(--wanoiro-foreground);
+.time-status {
+  font-weight: bold;
 }
 
+/* 読み上げが途切れないよう状態の要素は常に置き、過去を見ているあいだは時刻の後ろに見せる */
 .time-warning {
+  order: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--wanoiro-warning);
 }
 
 .time-controls .time-live {
+  order: 2;
   margin-left: auto;
 }
 
