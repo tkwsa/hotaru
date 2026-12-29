@@ -46,6 +46,19 @@ export class LayoutTransition {
     });
   }
 
+  /** 動いている点を移動先に置き換えた座標。途中の座標に画面を合わせないために使う */
+  settled(positions: ReadonlyMap<string, Point>): ReadonlyMap<string, Point> {
+    const destinations = new Map<Point, Point>();
+    for (const { point, to } of this.motions) {
+      destinations.set(point, to);
+    }
+    const settled = new Map<string, Point>();
+    for (const [id, point] of positions) {
+      settled.set(id, destinations.get(point) ?? point);
+    }
+    return settled;
+  }
+
   /** @returns まだ動いている点があれば true */
   step(deltaMs: number): boolean {
     if (this.motions.length === 0) {

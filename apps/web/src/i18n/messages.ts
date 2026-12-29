@@ -23,6 +23,8 @@ export function isLocale(value: string | null): value is Locale {
 export type Messages = {
   sourceStatus: Record<SourceStatus, string>;
   hint: string;
+  /** 指で操作する画面での hint */
+  touchHint: string;
   languageSwitch: string;
   canvas: {
     initError: (message: string) => string;

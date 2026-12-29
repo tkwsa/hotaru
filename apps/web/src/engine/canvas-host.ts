@@ -1,4 +1,5 @@
 import { Application } from "pixi.js";
+import type { LayoutScheduler } from "./layout-scheduler.ts";
 import { watchResolution } from "./resolution-watcher.ts";
 import { themeColor } from "./theme.ts";
 import type { ViewCamera } from "./view-camera.ts";
@@ -26,17 +27,18 @@ export class CanvasHost {
   private readonly app: Application;
   private readonly host: HTMLElement;
   private readonly camera: ViewCamera;
-  private readonly fitToView: () => void;
+  private readonly layout: LayoutScheduler;
   private readonly resizeObserver: ResizeObserver;
   private readonly stopWatchingResolution: () => void;
   private readonly onWheel = this.zoomByWheel.bind(this);
 
-  constructor(app: Application, host: HTMLElement, camera: ViewCamera, fitToView: () => void) {
+  constructor(app: Application, host: HTMLElement, camera: ViewCamera, layout: LayoutScheduler) {
     this.app = app;
     this.host = host;
     this.camera = camera;
-    this.fitToView = fitToView;
+    this.layout = layout;
     app.canvas.addEventListener("wheel", this.onWheel, { passive: false });
+    app.canvas.addEventListener("touchend", swallowClick, { passive: false });
     this.resizeObserver = new ResizeObserver(this.resize.bind(this));
     this.resizeObserver.observe(host);
     this.stopWatchingResolution = watchResolution(this.changeResolution.bind(this));
@@ -46,6 +48,7 @@ export class CanvasHost {
     this.resizeObserver.disconnect();
     this.stopWatchingResolution();
     this.app.canvas.removeEventListener("wheel", this.onWheel);
+    this.app.canvas.removeEventListener("touchend", swallowClick);
   }
 
   private zoomByWheel(event: WheelEvent): void {
@@ -65,12 +68,23 @@ export class CanvasHost {
     if (this.camera.movedByUser) {
       // 利用者が見ていた場所を画面中央に保つ
       this.camera.keepCenter(oldSize, { width, height });
-    } else {
-      this.fitToView();
     }
+    this.layout.adaptToScreen();
   }
 
   private changeResolution(resolution: number): void {
     this.app.renderer.resize(this.app.screen.width, this.app.screen.height, resolution);
+  }
+}
+
+/**
+ * タップのあとにブラウザが出す click を止める。タップで開いた詳細パネルが指の下に来ると、
+ * その click がパネルの中のボタンを押してしまう。フォーカスも移らなくなるので、入力欄からは自分で外す
+ * （図を動かしたときも同じ。キーボードが閉じて、図が広く見える）
+ */
+function swallowClick(event: TouchEvent): void {
+  event.preventDefault();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
   }
 }

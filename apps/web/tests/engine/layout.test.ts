@@ -18,6 +18,7 @@ describe("layeredLayout", () => {
         { source: "web", target: "api" },
         { source: "api", target: "db" },
       ],
+      "RIGHT",
     );
     const web = positions.get("web");
     const api = positions.get("api");
@@ -40,6 +41,7 @@ describe("layeredLayout", () => {
         { source: "api", target: "users" },
         { source: "api", target: "orders" },
       ],
+      "RIGHT",
     );
     const users = positions.get("users");
     const orders = positions.get("orders");
@@ -59,6 +61,7 @@ describe("layeredLayout", () => {
         { source: "postgres", target: "redis" },
         { source: "users", target: "redis" },
       ],
+      "RIGHT",
     );
     const users = positions.get("users");
     const postgres = positions.get("postgres");
@@ -72,6 +75,33 @@ describe("layeredLayout", () => {
     expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.height / 2);
   });
 
+  it("places callees below their callers and routes around nodes when going down", async () => {
+    const { positions, routes } = await layeredLayout(
+      [
+        { id: "users", ...size },
+        { id: "postgres", ...size },
+        { id: "redis", ...size },
+      ],
+      [
+        { source: "users", target: "postgres" },
+        { source: "postgres", target: "redis" },
+        { source: "users", target: "redis" },
+      ],
+      "DOWN",
+    );
+    const users = positions.get("users");
+    const postgres = positions.get("postgres");
+    const redis = positions.get("redis");
+    if (users === undefined || postgres === undefined || redis === undefined) {
+      throw new Error("missing position");
+    }
+    expect(users.y).toBeLessThan(postgres.y);
+    expect(postgres.y).toBeLessThan(redis.y);
+    // the drawn path must stay clear of the postgres box
+    const route = routeOf(routes, "users", "redis");
+    expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.width / 2);
+  });
+
   it("draws edges between neighbouring layers straight, even next to a wider node", async () => {
     const { routes } = await layeredLayout(
       [
@@ -83,6 +113,7 @@ describe("layeredLayout", () => {
         { source: "api", target: "db" },
         { source: "api", target: "notification-service-with-a-long-name" },
       ],
+      "RIGHT",
     );
     expect(routes.size).toBe(0);
   });
@@ -91,6 +122,7 @@ describe("layeredLayout", () => {
     const { positions } = await layeredLayout(
       [{ id: "a", ...size }],
       [{ source: "a", target: "x" }],
+      "RIGHT",
     );
     expect([...positions.keys()]).toEqual(["a"]);
   });

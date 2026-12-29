@@ -1,8 +1,9 @@
 import type { Container, FederatedPointerEvent, Rectangle } from "pixi.js";
 import type { Selection } from "../model/selection.ts";
-import { DragGesture, grabNodeAt, type NodeGrab } from "./drag-gesture.ts";
+import { DragGesture, dragNodeTo, grabNodeAt, type NodeGrab } from "./drag-gesture.ts";
 import { selectionAt } from "./hit-test.ts";
 import type { LayoutScheduler } from "./layout-scheduler.ts";
+import { PinchInput } from "./pinch-input.ts";
 import type { Scene } from "./scene.ts";
 import type { ViewCamera } from "./view-camera.ts";
 
@@ -24,6 +25,7 @@ export class PointerInput {
   private readonly parts: InputParts;
   private gesture: DragGesture | undefined;
   private grab: NodeGrab | undefined;
+  private readonly pinch: PinchInput;
 
   constructor(stage: Container, screen: Rectangle, parts: InputParts) {
     this.stage = stage;
@@ -31,6 +33,8 @@ export class PointerInput {
     stage.eventMode = "static";
     stage.hitArea = screen;
     stage.cursor = "grab";
+    // 2 本目の指を先に見分けられるよう、自分の listener より前に登録する
+    this.pinch = new PinchInput(stage, parts.camera, this.endDrag.bind(this));
     stage.on("pointerdown", this.onDown, this);
     stage.on("globalpointermove", this.onMove, this);
     stage.on("pointerup", this.onUp, this);
@@ -38,7 +42,7 @@ export class PointerInput {
   }
 
   private onDown(event: FederatedPointerEvent): void {
-    if (event.button !== 0) {
+    if (event.button !== 0 || this.pinch.active) {
       return;
     }
     const screen = { x: event.global.x, y: event.global.y };
@@ -62,18 +66,12 @@ export class PointerInput {
       return;
     }
     this.stage.cursor = "grabbing";
+    const { scene, camera } = this.parts;
     if (this.grab === undefined) {
-      this.parts.camera.panBy(delta.x, delta.y);
-      return;
+      camera.panBy(delta.x, delta.y);
+    } else {
+      dragNodeTo(scene, this.grab, camera.screenToWorld(screen));
     }
-    const point = this.parts.scene.positions.get(this.grab.nodeId);
-    if (point === undefined) {
-      return;
-    }
-    const world = this.parts.camera.screenToWorld(screen);
-    point.x = world.x - this.grab.offset.x;
-    point.y = world.y - this.grab.offset.y;
-    this.parts.scene.syncNodes();
   }
 
   private onUp(event: FederatedPointerEvent): void {
