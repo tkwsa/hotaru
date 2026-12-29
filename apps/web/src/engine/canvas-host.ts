@@ -80,6 +80,7 @@ export class CanvasHost {
 /**
  * タップのあとにブラウザが出す click を止める。タップで開いた詳細パネルが指の下に来ると、
  * その click がパネルの中のボタンを押してしまう。フォーカスも移らなくなるので、入力欄からは自分で外す
+ * （図を動かしたときも同じ。キーボードが閉じて、図が広く見える）
  */
 function swallowClick(event: TouchEvent): void {
   event.preventDefault();

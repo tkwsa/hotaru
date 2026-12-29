@@ -36,6 +36,24 @@ describe("PinchGesture", () => {
     });
   });
 
+  it("starts from where the first finger has moved to", () => {
+    const pinch = new PinchGesture();
+    pinch.press(touch(1, { x: 100, y: 0 }, true));
+    pinch.moveTo({ pointerId: 1, global: { x: 200, y: 0 } });
+    pinch.press(touch(2, { x: 300, y: 0 }, false));
+    expect(pinch.moveTo({ pointerId: 1, global: { x: 201, y: 0 } })).toEqual({
+      center: { x: 250.5, y: 0 },
+      move: { x: 0.5, y: 0 },
+      factor: 0.99,
+    });
+  });
+
+  it("gives way to the mouse when the fingers' release never arrived", () => {
+    const pinch = pinching();
+    pinch.press({ ...touch(9, { x: 1, y: 1 }, true), pointerType: "mouse" });
+    expect(pinch.active).toBe(false);
+  });
+
   it("ignores a third finger and stops when one of the two is lifted", () => {
     const pinch = pinching();
     pinch.press(touch(3, { x: 50, y: 50 }, false));

@@ -66,6 +66,11 @@
   .fit-button {
     inset: auto auto 16px 16px;
   }
+
+  .render-stats {
+    right: 16px;
+    left: auto;
+  }
 }
 
 /* 図の高さを残すため、操作の説明は省く */

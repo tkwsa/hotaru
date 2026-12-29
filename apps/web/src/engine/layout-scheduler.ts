@@ -1,6 +1,6 @@
 import type { TopologyEdge } from "../model/topology.ts";
 import type { Bounds, Viewport } from "./camera.ts";
-import { type LayoutResult, layeredLayout, layoutNodesOf } from "./layout.ts";
+import { type LayoutResult, layoutScene } from "./layout.ts";
 import { directionFor } from "./layout-direction.ts";
 import { planLayout, startNextTo } from "./layout-plan.ts";
 import { LayoutRunner } from "./layout-runner.ts";
@@ -39,9 +39,10 @@ export class LayoutScheduler {
   adaptToScreen(): void {
     if (directionFor(this.screen) !== this.direction) {
       this.runner.run();
-    } else {
-      this.onLaidOut(nodeBounds(this.scene.positions, this.scene.nodeViews));
+      return;
     }
+    const settled = this.transition.settled(this.scene.positions);
+    this.onLaidOut(nodeBounds(settled, this.scene.nodeViews));
   }
 
   /** 初めて見えたサービスや経路を描画に加え、少し待ってからまとめて再レイアウトする。 */
@@ -74,8 +75,7 @@ export class LayoutScheduler {
 
   private compute(): Promise<LayoutResult> {
     this.direction = directionFor(this.screen);
-    const nodes = layoutNodesOf(this.scene.nodeViews);
-    return layeredLayout(nodes, [...this.scene.graph.edges], this.direction);
+    return layoutScene(this.scene, this.direction);
   }
 
   private apply(layout: LayoutResult): void {

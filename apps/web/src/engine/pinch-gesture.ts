@@ -19,15 +19,12 @@ export class PinchGesture {
     return this.fingers.size === 2;
   }
 
-  /** 触れ始めの 1 本目なら、離したことが伝わらずに残った指を、ここで忘れる */
+  /** 触れ始めの 1 本目か、マウスのボタンなら、離したことが伝わらずに残った指を、ここで忘れる */
   press({ pointerId, pointerType, isPrimary, global }: PointerLike): void {
-    if (pointerType !== "touch") {
-      return;
-    }
     if (isPrimary) {
       this.fingers.clear();
     }
-    if (!this.active) {
+    if (pointerType === "touch" && !this.active) {
       this.fingers.set(pointerId, { x: global.x, y: global.y });
     }
   }
@@ -36,16 +33,22 @@ export class PinchGesture {
     this.fingers.delete(pointerId);
   }
 
-  /** @returns 覚えている 2 本のどちらかが動いたのでなければ undefined */
+  /**
+   * 1 本だけのあいだも位置は覚え直す。2 本目が触れたときに、古い位置から測らないため。
+   * @returns 覚えている 2 本のどちらかが動いたのでなければ undefined
+   */
   moveTo({
     pointerId,
     global,
   }: Pick<PointerLike, "pointerId" | "global">): PinchChange | undefined {
-    if (!this.active || !this.fingers.has(pointerId)) {
+    if (!this.fingers.has(pointerId)) {
       return undefined;
     }
     const before = this.span();
     this.fingers.set(pointerId, { x: global.x, y: global.y });
+    if (!this.active) {
+      return undefined;
+    }
     const after = this.span();
     return {
       center: after.center,

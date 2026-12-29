@@ -23,4 +23,19 @@ describe("LayoutTransition", () => {
     transition.step(100);
     expect(point).toEqual({ x: 0, y: 0 });
   });
+
+  it("tells where the points will be while they are still moving", () => {
+    const moving = { x: 0, y: 0 };
+    const still = { x: 5, y: 5 };
+    const transition = new LayoutTransition(100);
+    transition.start([{ point: moving, to: { x: 100, y: 0 } }]);
+    transition.step(50);
+    const settled = transition.settled(
+      new Map([
+        ["moving", moving],
+        ["still", still],
+      ]),
+    );
+    expect([...settled.values()]).toEqual([{ x: 100, y: 0 }, still]);
+  });
 });

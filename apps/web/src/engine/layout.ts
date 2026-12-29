@@ -80,11 +80,19 @@ export async function layeredLayout(
   return { positions, routes: routesOf(result.edges ?? [], positions, children, direction) };
 }
 
-/** ELK に渡すノード（ID と描画上の大きさ） */
-export function layoutNodesOf(views: ReadonlyMap<string, { width: number; height: number }>) {
+type LayoutScene = {
+  nodeViews: ReadonlyMap<string, { width: number; height: number }>;
+  graph: { edges: Iterable<TopologyEdge> };
+};
+
+/** 描画しているノードを、描画上の大きさで配置する */
+export function layoutScene(
+  { nodeViews, graph }: LayoutScene,
+  direction: LayoutDirection,
+): Promise<LayoutResult> {
   const nodes: LayoutNode[] = [];
-  for (const [id, view] of views) {
-    nodes.push({ id, width: view.width, height: view.height });
+  for (const [id, { width, height }] of nodeViews) {
+    nodes.push({ id, width, height });
   }
-  return nodes;
+  return layeredLayout(nodes, [...graph.edges], direction);
 }
