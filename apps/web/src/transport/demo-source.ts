@@ -1,4 +1,5 @@
 import type { CommunicationSource } from "../model/communication-source.ts";
+import { faultyServiceAt } from "./demo-faults.ts";
 import { DEMO_INITIAL_ROUTES, DEMO_ROUTES, topologyFromRoutes } from "./demo-topology.ts";
 import { startDummyEventSource } from "./dummy-event-source.ts";
 import { shareSubscription } from "./share-subscription.ts";
@@ -16,7 +17,14 @@ export function createDemoSource({ eventsPerSecond }: DemoSourceOptions = {}): C
   const topology = topologyFromRoutes(DEMO_INITIAL_ROUTES);
   return {
     subscribeEvents: shareSubscription(function startDemo(listener) {
-      return startDummyEventSource({ routes: DEMO_ROUTES, eventsPerSecond }, listener);
+      if (eventsPerSecond !== undefined) {
+        return startDummyEventSource({ routes: DEMO_ROUTES, eventsPerSecond }, listener);
+      }
+      const startedAt = Date.now();
+      function faultyService(): string | undefined {
+        return faultyServiceAt(Date.now() - startedAt);
+      }
+      return startDummyEventSource({ routes: DEMO_ROUTES, faultyService }, listener);
     }),
     subscribeTopology(listener) {
       listener(topology);

@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import { type Highlight, isNodeSelected } from "../model/selection.ts";
+import { type Highlight, nodeEmphasis } from "../model/selection.ts";
 import type { Point, Topology } from "../model/topology.ts";
 import { drawEdges } from "./edge.ts";
 import type { EdgeRoute } from "./edge-path.ts";
@@ -57,7 +57,7 @@ export class Scene {
   setSelection(selection: Highlight | undefined): void {
     this.selection = selection;
     for (const [id, view] of this.nodeViews) {
-      view.setSelected(isNodeSelected(selection, id));
+      view.setEmphasis(nodeEmphasis(selection, id));
     }
     this.edgesDirty = true;
   }

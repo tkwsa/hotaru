@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { CommunicationEvent } from "../../src/model/communication-event.ts";
+import { IncidentDetector } from "../../src/model/incident.ts";
+import { edgeKey } from "../../src/model/topology.ts";
+import { DEMO_ROUTES } from "../../src/transport/demo-topology.ts";
+import { createDummyTrace } from "../../src/transport/dummy-trace.ts";
+
+const START = 1_000_000;
+let now = START;
+let sequence = 0;
+let detector: IncidentDetector;
+
+beforeEach(() => {
+  now = START;
+  sequence = 0;
+  detector = new IncidentDetector(() => now);
+});
+
+function call(change: Partial<CommunicationEvent>): CommunicationEvent {
+  sequence += 1;
+  return {
+    id: `e${sequence}`,
+    traceId: `t${sequence}`,
+    spanId: `s${sequence}`,
+    calleeSpanId: `c${sequence}`,
+    source: "web",
+    target: "api",
+    protocol: "http",
+    operation: "GET /",
+    startedAt: now,
+    durationMs: 1,
+    status: "error",
+    ...change,
+  };
+}
+
+/** web → api → db。db の失敗が web まで伝わる。呼び出し元の通信が先に届く */
+function requestFailingAtDb(): CommunicationEvent[] {
+  const entry = call({});
+  const query = call({
+    traceId: entry.traceId,
+    parentSpanId: entry.calleeSpanId,
+    calleeSpanId: undefined,
+    source: "api",
+    target: "db",
+  });
+  return [entry, query];
+}
+
+function record(events: readonly CommunicationEvent[]): void {
+  for (const event of events) detector.record(event);
+}
+
+function repeat(count: number, make: () => CommunicationEvent[]): void {
+  for (let i = 0; i < count; i++) record(make());
+}
+
+describe("IncidentDetector", () => {
+  it("names the innermost failing service and those it reached", () => {
+    repeat(6, requestFailingAtDb);
+    now += 6000;
+    expect(detector.check()).toEqual({
+      cause: "db",
+      failureCount: 6,
+      callCount: 6,
+      since: START,
+      traceId: "t11",
+      affected: ["api", "web"],
+      edges: new Set([edgeKey("web", "api"), edgeKey("api", "db")]),
+      services: new Set(["web", "api", "db"]),
+    });
+  });
+
+  it("does not blame the caller while the callee's failure may still arrive", () => {
+    const late: CommunicationEvent[] = [];
+    repeat(6, () => {
+      const [entry, query] = requestFailingAtDb();
+      if (query !== undefined) late.push(query);
+      return entry === undefined ? [] : [entry];
+    });
+    now += 4000;
+    expect(detector.check()).toBeUndefined();
+    record(late);
+    now += 2000;
+    expect(detector.check()).toBeUndefined();
+    now += 4000;
+    expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("ignores a few failures, or a low rate", () => {
+    repeat(4, () => [call({})]);
+    now += 6000;
+    expect(detector.check()).toBeUndefined();
+    now += 60_000;
+    repeat(9, () => [call({})]);
+    repeat(90, () => [call({ status: "ok" })]);
+    now += 6000;
+    expect(detector.check()).toBeUndefined();
+  });
+
+  it("does not count a caller that is not told about the failure", () => {
+    repeat(6, () => {
+      const entry = call({ status: "ok" });
+      return [entry, call({ parentSpanId: entry.calleeSpanId, source: "api", target: "worker" })];
+    });
+    now += 6000;
+    expect(detector.check()).toMatchObject({ cause: "worker", affected: [] });
+  });
+
+  it("ends by itself once the failures stop", () => {
+    repeat(6, requestFailingAtDb);
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+    now += 28_000;
+    expect(detector.check()?.cause).toBe("db");
+    now += 2000;
+    expect(detector.check()).toBeUndefined();
+  });
+
+  it("keeps the cause while it lasts, and moves on when dismissed", () => {
+    repeat(6, requestFailingAtDb);
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+    repeat(20, () => [call({ target: "auth" })]);
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+    detector.dismiss();
+    expect(detector.check()?.cause).toBe("auth");
+    detector.dismiss();
+    expect(detector.check()).toBeUndefined();
+    now += 60_000;
+    expect(detector.check()).toBeUndefined();
+    repeat(6, requestFailingAtDb);
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("survives calls that name each other as the caller", () => {
+    repeat(6, () => {
+      const [x, y] = [`x${sequence}`, `y${sequence}`];
+      return [
+        call({ spanId: x, parentSpanId: y }),
+        call({ spanId: y, parentSpanId: x }),
+        call({ parentSpanId: x, target: "db" }),
+      ];
+    });
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("finds the broken service in the demo traffic", () => {
+    for (let i = 1; i <= 60; i++) {
+      const config = { routes: DEMO_ROUTES, errorRate: 0, random: Math.random, now: () => now };
+      record(createDummyTrace(i, { ...config, faultyService: () => "payment-service" }));
+    }
+    now += 6000;
+    const incident = detector.check();
+    expect(incident).toMatchObject({ cause: "payment-service" });
+    expect(incident?.affected).toEqual(["order-service", "api-gateway", "web"]);
+  });
+});

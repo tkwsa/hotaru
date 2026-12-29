@@ -1,3 +1,4 @@
+import { EN_INCIDENT } from "./incident-messages.ts";
 import { EN_LOGS } from "./log-messages.ts";
 import type { Messages } from "./messages.ts";
 import { EN_TIME_BAR } from "./time-bar-messages.ts";
@@ -42,6 +43,7 @@ export const EN_MESSAGES: Messages = {
     averageLatency: "Average latency",
     maxLatency: "Max latency",
   },
+  incident: EN_INCIDENT,
   logs: EN_LOGS,
   timeBar: EN_TIME_BAR,
   traces: {

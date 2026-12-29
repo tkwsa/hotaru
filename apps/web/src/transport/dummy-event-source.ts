@@ -12,6 +12,7 @@ export type DummyEventSourceOptions = {
   /** 指定すると、ランダムな間隔ではなくこの件数/秒で一定に流す（性能計測用） */
   eventsPerSecond?: number;
   errorRate?: number;
+  faultyService?: DummyTraceConfig["faultyService"];
   random?: () => number;
   now?: () => number;
 };
@@ -30,6 +31,7 @@ export function startDummyEventSource(
   const config: DummyTraceConfig = {
     routes: options.routes,
     errorRate: options.errorRate ?? DEFAULT_ERROR_RATE,
+    faultyService: options.faultyService,
     random: options.random ?? Math.random,
     now: options.now ?? Date.now,
   };
