@@ -31,6 +31,7 @@ func getOK(t *testing.T, s *Server, path, origin string) *httptest.ResponseRecor
 func get(t *testing.T, s *Server, path, origin string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
+	req.Host = "localhost"
 	if origin != "" {
 		req.Header.Set("Origin", origin)
 	}

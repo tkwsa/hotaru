@@ -12,6 +12,7 @@ const listTools = `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
 func postMCP(t *testing.T, s *Server, origin string) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/mcp", strings.NewReader(listTools))
+	req.Host = "localhost"
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	if origin != "" {
@@ -36,7 +37,7 @@ func TestMCPRefusesWebPages(t *testing.T) {
 		"http://evil.test":      http.StatusForbidden,
 		"null":                  http.StatusForbidden,
 		// The Host of the test request, as after DNS rebinding.
-		"http://example.com": http.StatusForbidden,
+		"http://localhost": http.StatusForbidden,
 	} {
 		rec := postMCP(t, s, origin)
 		if rec.Code != want {

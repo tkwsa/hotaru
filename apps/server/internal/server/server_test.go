@@ -117,21 +117,15 @@ func TestServesWebDir(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<title>hotaru</title>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	get := func(handler http.Handler, path string) *httptest.ResponseRecorder {
-		rec := httptest.NewRecorder()
-		handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
-		return rec
-	}
-
-	withWeb := New(Options{WebDir: dir}).Handler()
-	if rec := get(withWeb, "/"); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hotaru") {
+	withWeb := New(Options{WebDir: dir})
+	if rec := get(t, withWeb, "/", ""); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hotaru") {
 		t.Errorf("GET / = %d %q, want the index page", rec.Code, rec.Body.String())
 	}
-	if rec := get(withWeb, "/healthz"); rec.Code != http.StatusNoContent {
+	if rec := get(t, withWeb, "/healthz", ""); rec.Code != http.StatusNoContent {
 		t.Errorf("GET /healthz = %d: the web UI shadows the API", rec.Code)
 	}
 
-	if rec := get(New(Options{}).Handler(), "/"); rec.Code != http.StatusNotFound {
+	if rec := get(t, New(Options{}), "/", ""); rec.Code != http.StatusNotFound {
 		t.Errorf("GET / without WebDir = %d, want 404", rec.Code)
 	}
 }

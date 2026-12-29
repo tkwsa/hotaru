@@ -15,6 +15,8 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
 )
 
+const healthPath = "/healthz"
+
 // Server receives communication events from producers and streams them to
 // browsers.
 type Server struct {
@@ -49,7 +51,7 @@ func New(opts Options) *Server {
 	mux.HandleFunc("GET /api/timeline", s.handleTimeline)
 	mux.HandleFunc("GET /api/events", s.handleEvents)
 	mux.HandleFunc("GET /api/logs", s.handleLogs)
-	mux.HandleFunc("GET /healthz", healthz)
+	mux.HandleFunc("GET "+healthPath, healthz)
 	if opts.MCP {
 		tools := s.rejectOtherOrigins(agent.Handler(agent.Options{History: s.history, Logs: s.logs, Logger: logger}))
 		// "/mcp" for every method would conflict with "GET /" below.
@@ -59,7 +61,7 @@ func New(opts Options) *Server {
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
 	}
-	s.handler = mux
+	s.handler = hostGuard{allowed: opts.AllowedHosts, next: mux}
 	return s
 }
 
