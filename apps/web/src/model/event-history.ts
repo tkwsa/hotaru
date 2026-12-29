@@ -7,7 +7,10 @@ const DEFAULT_CAPACITY = 36_000;
 const BUCKET_COUNT = 120;
 /** 記録が短いうちの帯の長さ。長くすると、まだ何も記録していない時間が帯の大半を占める */
 const MIN_SPAN_MS = 15_000;
-/** 1 リクエスト分の通信は少しずつ届く。始まった時刻からこれだけ経てば、届ききっている */
+/**
+ * 1 リクエスト分の通信は少しずつ届く。始まった時刻からこれだけ経てば、届ききっている。
+ * 毎秒 4 件以上流れるのが前提で、?rate= でそれより遅くすると足りない。
+ */
 const SETTLE_MS = 3000;
 
 function compareStart(a: CommunicationEvent, b: CommunicationEvent): number {

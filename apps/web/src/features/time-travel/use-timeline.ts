@@ -11,7 +11,7 @@ export function settledToNow({ timeline, receivedAt }: LoadedTimeline): number {
   return timeline.settledTo + performance.now() - receivedAt;
 }
 
-/** サーバーの履歴の期間と通信数を、定期的に読み直す。読めないあいだは最後に読めたものを返す */
+/** 履歴の期間と通信数を、定期的に読み直す。読めないあいだは最後に読めたものを返す */
 export function useTimeline(history: History): LoadedTimeline | undefined {
   const [loaded, setLoaded] = useState<LoadedTimeline>();
   useEffect(
