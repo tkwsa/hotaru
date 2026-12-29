@@ -61,6 +61,11 @@ describe("createDummyLogs", () => {
     expect(logs).toHaveLength(20);
     expect(logs[0]?.time).toBe(NOW);
     expect(truncated).toBe(false);
+    const more = [...events, call("30", {})];
+    expect(createDummyLogs(more, { service: "orders" }, NOW)).toMatchObject({
+      logs: { length: 20 },
+      truncated: true,
+    });
     expect(createDummyLogs(events, { service: "none" }, NOW).logs).toEqual([]);
   });
 

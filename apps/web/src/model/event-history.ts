@@ -73,7 +73,8 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
     },
 
     async fetchLogs(query) {
-      return createDummyLogs(events, query, now());
+      // 呼び出し先の通信が届ききる前に作ると、失敗の原因が後から変わる
+      return createDummyLogs(events, query, now() - SETTLE_MS);
     },
   } satisfies History;
 }

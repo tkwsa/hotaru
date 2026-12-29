@@ -6,8 +6,8 @@ const MAX_OF_SERVICE = 20;
 const MAX_OF_TRACE = 500;
 /** 自分ではログを送らない相手。失敗は呼び出し元が書く */
 const SILENT_PROTOCOLS: ReadonlySet<string> = new Set(["postgresql", "redis"]);
-/** 受け取り側の失敗が呼び出し元に響かない通信 */
-const ASYNC_PROTOCOL = "kafka";
+/** 受け取り側の処理を待たない通信。所要時間も失敗も呼び出し元に響かない */
+export const ASYNC_PROTOCOL = "kafka";
 const CAUSES = ["timed out", "connection refused", "too many requests"] as const;
 
 /** 通信ごとに決まった原因を選ぶ。読み直すたびに変わらないようにする */
@@ -58,17 +58,17 @@ function newestFirst(a: LogRecord, b: LogRecord): number {
   return b.time - a.time;
 }
 
-/** デモの通信から、各サービスが書いたはずのログを作る。通信と食い違わないよう、別には記録しない */
+/** デモの通信から、各サービスが書いたはずのログを作る。通信と食い違わないよう、別には記録しない。until までに書かれたものを返す */
 export function createDummyLogs(
   events: readonly CommunicationEvent[],
   query: LogQuery,
-  now: number,
+  until: number,
 ): LogsResult {
   const failed = failedCallees(events);
   const logs: LogRecord[] = [];
   for (const event of events) {
     const log = describe(event, failed);
-    if (log === undefined || log.time > now) {
+    if (log === undefined || log.time > until) {
       continue;
     }
     if ("service" in query ? log.service === query.service : log.traceId === query.traceId) {
