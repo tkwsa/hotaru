@@ -5,13 +5,14 @@ import (
 	"strconv"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
 func add(s *Store, traceID string, ids ...string) {
 	for _, id := range ids {
-		s.Add(event.CommunicationEvent{ID: id, TraceID: traceID})
+		s.Add(event.CommunicationEvent{ID: id, TraceID: traceID}, time.Now())
 	}
 }
 

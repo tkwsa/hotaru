@@ -1,0 +1,91 @@
+.time-bar {
+  position: absolute;
+  inset: auto 16px 16px;
+  box-sizing: border-box;
+  height: 96px;
+  padding: 8px 16px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 8px;
+  background: var(--panel-background);
+  font-size: 12px;
+}
+
+/* 帯がグラフに重ならないよう、描画の領域ごと上に縮める */
+.app:has(.time-bar) .topology-canvas {
+  bottom: 112px;
+}
+
+.app:has(.time-bar) .detail {
+  max-height: calc(100% - 208px);
+}
+
+.time-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 22px;
+  white-space: nowrap;
+}
+
+/* 狭い画面で縮むのは、省略できる警告だけにする */
+.time-controls > :not(.time-warning) {
+  flex: none;
+}
+
+.time-controls button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--wanoiro-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.time-speeds {
+  display: flex;
+  gap: 2px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.time-controls .time-speeds button[aria-pressed="false"] {
+  background: none;
+  color: var(--wanoiro-muted);
+}
+
+.time-clock,
+.time-scale {
+  font-variant-numeric: tabular-nums;
+}
+
+.time-hint,
+.time-scale {
+  color: var(--wanoiro-muted);
+}
+
+.time-hint strong {
+  color: var(--wanoiro-foreground);
+}
+
+.time-warning {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wanoiro-warning);
+}
+
+.time-controls .time-live {
+  margin-left: auto;
+}
+
+@media (width <= 480px) {
+  .time-controls {
+    gap: 6px;
+  }
+
+  .time-controls button {
+    padding: 2px 5px;
+  }
+}

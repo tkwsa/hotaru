@@ -1,0 +1,55 @@
+import type { CommunicationEvent } from "../model/communication-event.ts";
+import type { HistoryWindow, Timeline, TimelineBucket } from "../model/history.ts";
+import {
+  field,
+  isInteger,
+  isNonNegativeNumber,
+  isObject,
+  type JsonObject,
+  ServerMessageError,
+} from "./json-guards.ts";
+import { parseEvent } from "./parse-event.ts";
+
+function asObject(value: unknown): JsonObject {
+  if (!isObject(value)) {
+    throw new ServerMessageError("a response must be an object");
+  }
+  return value;
+}
+
+function arrayField(object: JsonObject, key: string): unknown[] {
+  const value = object[key];
+  if (!Array.isArray(value)) {
+    throw new ServerMessageError(`"${key}" must be an array`);
+  }
+  return value;
+}
+
+function parseBucket(value: unknown): TimelineBucket {
+  const bucket = asObject(value);
+  return {
+    count: field(bucket, "count", isNonNegativeNumber, "a non-negative number"),
+    errors: field(bucket, "errors", isNonNegativeNumber, "a non-negative number"),
+  };
+}
+
+export function parseTraceResponse(value: unknown): CommunicationEvent[] {
+  return arrayField(asObject(value), "events").map(parseEvent);
+}
+
+export function parseTimeline(value: unknown): Timeline {
+  const timeline = asObject(value);
+  return {
+    from: field(timeline, "from", isInteger, "an integer"),
+    to: field(timeline, "to", isInteger, "an integer"),
+    buckets: arrayField(timeline, "buckets").map(parseBucket),
+  };
+}
+
+export function parseWindow(value: unknown): HistoryWindow {
+  const window = asObject(value);
+  return {
+    events: arrayField(window, "events").map(parseEvent),
+    to: field(window, "to", isInteger, "an integer"),
+  };
+}

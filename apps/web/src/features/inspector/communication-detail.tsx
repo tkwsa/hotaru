@@ -44,7 +44,7 @@ function EdgeDetail({ source, target }: { source: string; target: string }) {
   // 経路ごとの集計は更新された経路だけ作り直されるので、選択中の経路以外の通信では再描画しない
   const key = edgeKey(source, target);
   const stats = useCommunicationStats(function selectEdge(state) {
-    return state.edges.get(key);
+    return selectEdges(state).get(key);
   });
   if (stats === undefined) {
     return <p className="detail-empty">{t.detail.noTraffic}</p>;

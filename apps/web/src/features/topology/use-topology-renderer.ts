@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
-import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
+import type { ViewSource } from "../../transport/view-source.ts";
 
 type RendererView = {
   selection: Highlight | undefined;
@@ -17,7 +17,7 @@ type RendererState = { renderer: TopologyRenderer | undefined; initError: string
  */
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
-  source: CommunicationSource,
+  source: ViewSource,
   { selection, replay, onSelectionChange }: RendererView,
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);
@@ -81,7 +81,9 @@ export function useTopologyRenderer(
       // イベントが反映前の古いグラフに描かれ、遅れて来たトポロジーのリセットで消えてしまう
       const stopTopology = source.subscribeTopology(renderer.setTopology.bind(renderer));
       const stopEvents = source.subscribeEvents(renderer.emit.bind(renderer));
+      const stopJumps = source.subscribeJumps(renderer.clearTraffic.bind(renderer));
       return function disconnectSource() {
+        stopJumps();
         stopEvents();
         stopTopology();
       };

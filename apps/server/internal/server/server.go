@@ -55,6 +55,8 @@ func New(opts Options) *Server {
 	mux := http.NewServeMux()
 	mux.Handle("GET /ws", websocket.Handler(s.hub, s.snapshot, opts.AllowedOrigins, logger))
 	mux.HandleFunc("GET /api/traces/{id}", s.handleTrace)
+	mux.HandleFunc("GET /api/timeline", s.handleTimeline)
+	mux.HandleFunc("GET /api/events", s.handleEvents)
 	mux.HandleFunc("GET /healthz", healthz)
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))

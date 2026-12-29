@@ -4,6 +4,7 @@ package history
 
 import (
 	"sync"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
@@ -16,10 +17,17 @@ const DefaultCapacity = 100_000
 type Store struct {
 	capacity int
 
-	mu     sync.RWMutex
-	events []event.CommunicationEvent
+	mu      sync.RWMutex
+	entries []entry
 	// oldest is the index of the oldest event once the store is full.
 	oldest int
+}
+
+type entry struct {
+	event event.CommunicationEvent
+	// recordedAt is Unix time in milliseconds by the server's clock, unlike
+	// the event's StartedAt, which comes from the caller's.
+	recordedAt int64
 }
 
 // NewStore returns a Store that keeps the latest capacity events. It keeps
@@ -28,18 +36,19 @@ func NewStore(capacity int) *Store {
 	return &Store{capacity: capacity}
 }
 
-// Add records e.
-func (s *Store) Add(e event.CommunicationEvent) {
+// Add records e, which arrived at now.
+func (s *Store) Add(e event.CommunicationEvent, now time.Time) {
 	if s.capacity <= 0 {
 		return
 	}
+	added := entry{event: e, recordedAt: now.UnixMilli()}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(s.events) < s.capacity {
-		s.events = append(s.events, e)
+	if len(s.entries) < s.capacity {
+		s.entries = append(s.entries, added)
 		return
 	}
-	s.events[s.oldest] = e
+	s.entries[s.oldest] = added
 	s.oldest = (s.oldest + 1) % s.capacity
 }
 
@@ -50,12 +59,18 @@ func (s *Store) Trace(traceID string) []event.CommunicationEvent {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	var found []event.CommunicationEvent
-	for _, part := range [][]event.CommunicationEvent{s.events[s.oldest:], s.events[:s.oldest]} {
+	for _, part := range s.parts() {
 		for i := range part {
-			if part[i].TraceID == traceID {
-				found = append(found, part[i])
+			if part[i].event.TraceID == traceID {
+				found = append(found, part[i].event)
 			}
 		}
 	}
 	return found
+}
+
+// parts returns the entries in the order they were added, in the two runs
+// they form in the ring. The caller must hold mu.
+func (s *Store) parts() [2][]entry {
+	return [2][]entry{s.entries[s.oldest:], s.entries[:s.oldest]}
 }

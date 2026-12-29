@@ -22,6 +22,7 @@ and failed calls fly in red.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
+- **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. This needs the server, so the live demo does not have it.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
@@ -119,7 +120,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.                                             |
 | `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                 |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
-| `-history`         | `100000`         | Number of latest calls to keep in memory, for finding past traces by ID. 0 keeps none.                              |
+| `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |
 | `-demo`            | `false`          | Generate fake traffic                                                                                               |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond

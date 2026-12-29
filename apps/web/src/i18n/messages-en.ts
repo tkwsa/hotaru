@@ -1,4 +1,5 @@
 import type { Messages } from "./messages.ts";
+import { EN_TIME_BAR } from "./time-bar-messages.ts";
 
 /** 英語（既定） */
 export const EN_MESSAGES: Messages = {
@@ -39,6 +40,7 @@ export const EN_MESSAGES: Messages = {
     averageLatency: "Average latency",
     maxLatency: "Max latency",
   },
+  timeBar: EN_TIME_BAR,
   traces: {
     label: "Trace",
     recent: "Recent traces",

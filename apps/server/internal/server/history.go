@@ -2,9 +2,8 @@ package server
 
 import (
 	"net/http"
-	"net/url"
-	"path"
-	"strings"
+	"strconv"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
@@ -18,7 +17,7 @@ func (s *Server) Record(e event.CommunicationEvent) error {
 	if err != nil {
 		return err
 	}
-	s.history.Add(normalized)
+	s.history.Add(normalized, time.Now())
 	return nil
 }
 
@@ -26,39 +25,27 @@ func (s *Server) Record(e event.CommunicationEvent) error {
 // no calls rather than being an error.
 func (s *Server) handleTrace(w http.ResponseWriter, r *http.Request) {
 	body, err := protocol.EncodeTrace(s.history.Trace(r.PathValue("id")))
-	if err != nil {
-		s.logger.Error("encode trace", "error", err)
-		http.Error(w, "trace unavailable", http.StatusInternalServerError)
-		return
-	}
-	s.allowOrigin(w, r)
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	_, _ = w.Write(body) //nolint:gosec // JSON that browsers must not sniff as HTML
+	s.writeJSON(w, r, body, err)
 }
 
-// allowOrigin lets pages from the allowed origins read the response. The
-// patterns mean the same as they do for the WebSocket.
-func (s *Server) allowOrigin(w http.ResponseWriter, r *http.Request) {
-	w.Header().Add("Vary", "Origin")
-	origin := r.Header.Get("Origin")
-	u, err := url.Parse(origin)
-	if err != nil || origin == "" {
+// handleTimeline serves the number of recorded calls over time.
+func (s *Server) handleTimeline(w http.ResponseWriter, r *http.Request) {
+	body, err := protocol.EncodeTimeline(s.history.Timeline(time.Now()))
+	s.writeJSON(w, r, body, err)
+}
+
+// handleEvents serves the calls that started in [from, to), both in Unix
+// milliseconds. It does not reach past the present, whose calls are still to
+// come.
+func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	from, fromErr := strconv.ParseInt(query.Get("from"), 10, 64)
+	to, toErr := strconv.ParseInt(query.Get("to"), 10, 64)
+	if fromErr != nil || toErr != nil || to < from {
+		http.Error(w, "from and to must be Unix milliseconds in order", http.StatusBadRequest)
 		return
 	}
-	for _, pattern := range s.allowedOrigins {
-		target := u.Host
-		if strings.Contains(pattern, "://") {
-			target = u.Scheme + "://" + u.Host
-		}
-		ok, err := path.Match(strings.ToLower(pattern), strings.ToLower(target))
-		if err != nil {
-			return // the WebSocket also rejects every other origin then
-		}
-		if ok {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			return
-		}
-	}
+	to = max(from, min(to, time.Now().UnixMilli()))
+	body, err := protocol.EncodeEvents(s.history.Window(from, to))
+	s.writeJSON(w, r, body, err)
 }

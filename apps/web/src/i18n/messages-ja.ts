@@ -1,4 +1,5 @@
 import type { Messages } from "./messages.ts";
+import { JA_TIME_BAR } from "./time-bar-messages.ts";
 
 /** 日本語 */
 export const JA_MESSAGES: Messages = {
@@ -37,6 +38,7 @@ export const JA_MESSAGES: Messages = {
     averageLatency: "平均レイテンシ",
     maxLatency: "最大レイテンシ",
   },
+  timeBar: JA_TIME_BAR,
   traces: {
     label: "トレース",
     recent: "最近のトレース",

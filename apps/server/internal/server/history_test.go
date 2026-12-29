@@ -5,23 +5,37 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/history"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 )
 
 func getTrace(t *testing.T, s *Server, id, origin string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/traces/"+id, nil)
+	return getOK(t, s, "/api/traces/"+id, origin)
+}
+
+func getOK(t *testing.T, s *Server, path, origin string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := get(t, s, path, origin)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, want 200", path, rec.Code)
+	}
+	return rec
+}
+
+func get(t *testing.T, s *Server, path, origin string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 	if origin != "" {
 		req.Header.Set("Origin", origin)
 	}
 	rec := httptest.NewRecorder()
 	s.Handler().ServeHTTP(rec, req)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("GET trace %q = %d, want 200", id, rec.Code)
-	}
 	return rec
 }
 
@@ -60,6 +74,43 @@ func TestTraceIsReadableOnlyFromAllowedOrigins(t *testing.T) {
 	} {
 		if got := getTrace(t, s, "abc", origin).Header().Get("Access-Control-Allow-Origin"); got != want {
 			t.Errorf("origin %q: Access-Control-Allow-Origin = %q, want %q", origin, got, want)
+		}
+	}
+}
+
+func TestServesTimelineAndEvents(t *testing.T) {
+	s := New(Options{HistorySize: 10})
+	now := time.Now().UnixMilli()
+	recorded := call("1", "web", "api")
+	recorded.StartedAt = now - 1000
+	if err := s.Record(recorded); err != nil {
+		t.Fatal(err)
+	}
+
+	var timeline history.Timeline
+	if err := json.Unmarshal(getOK(t, s, "/api/timeline", "").Body.Bytes(), &timeline); err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, b := range timeline.Buckets {
+		total += b.Count
+	}
+	if total != 1 {
+		t.Errorf("timeline counts %d calls, want 1", total)
+	}
+
+	var window history.Window
+	future := strconv.FormatInt(now+time.Hour.Milliseconds(), 10)
+	body := getOK(t, s, "/api/events?from=0&to="+future, "").Body.Bytes()
+	if err := json.Unmarshal(body, &window); err != nil {
+		t.Fatal(err)
+	}
+	if len(window.Events) != 1 || window.To > time.Now().UnixMilli() {
+		t.Errorf("events = %+v, want one call and no reach past the present", window)
+	}
+	for _, query := range []string{"", "?from=1", "?from=2&to=1", "?from=a&to=b"} {
+		if code := get(t, s, "/api/events"+query, "").Code; code != http.StatusBadRequest {
+			t.Errorf("GET /api/events%s = %d, want 400", query, code)
 		}
 	}
 }
