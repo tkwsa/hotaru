@@ -11,11 +11,7 @@ function titleOf(selection: Selection): string {
   return selection.kind === "node" ? selection.id : `${selection.source} → ${selection.target}`;
 }
 
-type InspectorPanelProps = {
-  inspector: Inspector;
-  /** ログを読めないときは undefined */
-  fetchLogs: FetchLogs | undefined;
-};
+type InspectorPanelProps = { inspector: Inspector; fetchLogs: FetchLogs };
 
 /** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
 export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
@@ -59,7 +55,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
           onBack={selection === undefined ? undefined : openTrace.bind(undefined, undefined)}
         />
       )}
-      {isTraceOpen && fetchLogs !== undefined && (
+      {isTraceOpen && (
         <TraceLogs key={`logs-${timeline.id}`} fetchLogs={fetchLogs} traceId={timeline.id} />
       )}
       {!isTraceOpen && selection !== undefined && (
@@ -71,7 +67,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
             onOpen={openTrace}
             focusOnMount={hasReturned}
           />
-          {selection.kind === "node" && fetchLogs !== undefined && (
+          {selection.kind === "node" && (
             <ServiceLogs key={`logs-${title}`} fetchLogs={fetchLogs} service={selection.id} />
           )}
         </>

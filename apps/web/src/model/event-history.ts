@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
+import { createDummyLogs } from "./dummy-logs.ts";
 import type { History, TimelineBucket } from "./history.ts";
 import { normalizeTraceId } from "./trace.ts";
 
@@ -69,6 +70,10 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
         })
         .sort(compareStart);
       return { events: found, to: end };
+    },
+
+    async fetchLogs(query) {
+      return createDummyLogs(events, query, now());
     },
   } satisfies History;
 }

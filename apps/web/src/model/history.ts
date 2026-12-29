@@ -28,8 +28,7 @@ export type History = {
   findTraceEvents: FindTraceEvents;
   fetchTimeline: (signal: AbortSignal) => Promise<Timeline>;
   fetchEvents: FetchEvents;
-  /** ログを読めるときだけ持つ */
-  fetchLogs?: FetchLogs;
+  fetchLogs: FetchLogs;
   /** ブラウザで記録する履歴だけが持つ。届いた通信を渡す */
   record?: CommunicationEventListener;
 };
