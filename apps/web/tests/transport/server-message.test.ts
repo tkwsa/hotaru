@@ -28,6 +28,7 @@ describe("parseServerMessage", () => {
         parentSpanId: "b7ad6b7169203331",
         calleeSpanId: "53995c3f42cd8ad8",
         source: "api-gateway",
+        sourcePlace: { instance: "gateway-5c4b-def34", host: "node-b" },
         target: "order-service",
         targetPlace: { instance: "order-7d9f-abc12", host: "node-a" },
         protocol: "http",

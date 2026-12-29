@@ -35,7 +35,7 @@ func TestPlaceOf(t *testing.T) {
 	}
 }
 
-func TestEventTellsWhereTheTargetRuns(t *testing.T) {
+func TestEventTellsWhereBothEndsRun(t *testing.T) {
 	caller := resourceSpans("orders", &tracepb.Span{TraceId: traceID, SpanId: clientID, Kind: tracepb.Span_SPAN_KIND_CLIENT})
 	callee := resourceSpans("payments", &tracepb.Span{TraceId: traceID, SpanId: serverID, ParentSpanId: clientID, Kind: tracepb.Span_SPAN_KIND_SERVER})
 	caller.Resource.Attributes = append(caller.Resource.Attributes, stringAttr("host.name", "vm-1"))
@@ -43,7 +43,10 @@ func TestEventTellsWhereTheTargetRuns(t *testing.T) {
 
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
 	events := a.Add(time.Now(), SpansFromTraces(&tracepb.TracesData{ResourceSpans: []*tracepb.ResourceSpans{caller, callee}})...)
-	if len(events) != 1 || events[0].TargetPlace == nil || *events[0].TargetPlace != (event.Place{Host: "vm-2"}) {
-		t.Errorf("events = %+v, want one handled on vm-2", events)
+	if len(events) != 1 || events[0].SourcePlace == nil || events[0].TargetPlace == nil {
+		t.Fatalf("events = %+v, want one with both places", events)
+	}
+	if source, target := *events[0].SourcePlace, *events[0].TargetPlace; source.Host != "vm-1" || target.Host != "vm-2" {
+		t.Errorf("made on %+v and handled on %+v, want vm-1 and vm-2", source, target)
 	}
 }

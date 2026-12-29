@@ -1,21 +1,21 @@
-import { useEffect, useState } from "react";
-import { STATUS_COLORS } from "./engine/status-colors.ts";
+import { useEffect, useMemo, useState } from "react";
+import { Hud } from "./features/hud/hud.tsx";
 import { IncidentBanner } from "./features/incident/incident-banner.tsx";
 import { useIncident } from "./features/incident/use-incident.ts";
 import { InspectorPanel } from "./features/inspector/inspector-panel.tsx";
 import { useInspector } from "./features/inspector/use-inspector.ts";
-import { LanguageSwitch } from "./features/locale/language-switch.tsx";
 import { TimeBar } from "./features/time-travel/time-bar.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
-import { TraceSearch } from "./features/traces/trace-search.tsx";
-import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
+import { replayBetweenHosts, selectionIn } from "./model/grouping.ts";
+import type { Selection } from "./model/selection.ts";
 import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
+import { hostTopology, selectGrouping, useGrouping } from "./stores/grouping.ts";
 import { INCIDENTS } from "./stores/incidents.ts";
-import { useMessages } from "./stores/locale.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHistory } from "./transport/history-api.ts";
+import { createHostSource } from "./transport/host-source.ts";
 import { ViewSource } from "./transport/view-source.ts";
 import { parseViewOptions } from "./view-options.ts";
 
@@ -26,16 +26,23 @@ const SOURCE = createCommunicationSource(
   VIEW_OPTIONS.demoEventsPerSecond,
 );
 const VIEW = new ViewSource(SOURCE);
+const HOST_VIEW = createHostSource(VIEW, hostTopology);
 const HISTORY = createHistory(import.meta.env, window.location);
 
-const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
-
 export function App() {
-  const inspector = useInspector();
+  const grouping = useGrouping(selectGrouping);
+  const byHost = grouping === "host";
+  const inspector = useInspector(grouping);
+  const { replay } = inspector.replayControl;
+  const shownReplay = useMemo(
+    function regroupReplay() {
+      return byHost && replay !== undefined ? replayBetweenHosts(replay) : replay;
+    },
+    [byHost, replay],
+  );
   const { incident, highlight, dismiss } = useIncident();
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats(selectRecord);
-  const t = useMessages();
 
   useEffect(function followStatus() {
     return SOURCE.subscribeStatus(setStatus);
@@ -52,44 +59,28 @@ export function App() {
   useEffect(function watchFailures() {
     return SOURCE.subscribeEvents(INCIDENTS.record);
   }, []);
+  useEffect(function recordHosts() {
+    return SOURCE.subscribeEvents(useGrouping.getState().record);
+  }, []);
   useEffect(function recordHistory() {
     return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);
   }, []);
 
+  function selectOnGraph(picked: Selection | undefined): void {
+    inspector.select(selectionIn(grouping, picked));
+  }
+
   return (
     <main className="app">
       <TopologyCanvas
-        source={VIEW}
-        selection={inspector.highlight ?? highlight}
-        replay={inspector.replayControl.replay}
-        onSelectionChange={inspector.select}
+        source={byHost ? HOST_VIEW : VIEW}
+        // 障害の範囲はサービスごとに求めるので、ホストごとのグラフには重ねない
+        selection={inspector.highlight ?? (byHost ? undefined : highlight)}
+        replay={shownReplay}
+        onSelectionChange={selectOnGraph}
         showStats={VIEW_OPTIONS.showStats}
       />
-      <header className="hud">
-        <div className="hud-title">
-          <h1>hotaru</h1>
-          <LanguageSwitch />
-        </div>
-        <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
-          {status === undefined ? "" : t.sourceStatus[status]}
-        </p>
-        <ul className="legend">
-          {LEGEND.map(function renderLegendItem([status, color]) {
-            return (
-              <li key={status}>
-                <span
-                  className="dot"
-                  style={{ background: color, boxShadow: `0 0 8px ${color}` }}
-                />
-                {status}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="hint hint-mouse">{t.hint}</p>
-        <p className="hint hint-touch">{t.touchHint}</p>
-        <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
-      </header>
+      <Hud status={status} findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       {incident !== undefined && (
         <IncidentBanner
           key={incident.cause}

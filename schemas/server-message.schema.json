@@ -169,6 +169,10 @@
         },
         "source": { "type": "string", "minLength": 1 },
         "target": { "type": "string", "minLength": 1 },
+        "sourcePlace": {
+          "description": "Where the source made the call. Absent if the source did not report it.",
+          "$ref": "#/$defs/Place"
+        },
         "targetPlace": {
           "description": "Where the target handled the call. Absent if the target did not report it.",
           "$ref": "#/$defs/Place"

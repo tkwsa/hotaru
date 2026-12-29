@@ -59,7 +59,11 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
     return chosen.length > 0 || candidates.length === 0 ? chosen : [pick(candidates, random)];
   }
 
-  function call(route: DemoRoute, startedAt: number, parentSpanId?: string): CommunicationEvent {
+  function call(
+    route: DemoRoute,
+    startedAt: number,
+    caller?: CommunicationEvent,
+  ): CommunicationEvent {
     const id = `${sequence}-${events.length + 1}`;
     const { place, isFragile } = demoPlaceOf(route.target, sequence + events.length);
     const isBroken = route.target === faulty && isFragile;
@@ -67,9 +71,10 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
       id: `event-${id}`,
       traceId: `trace-${sequence}`,
       spanId: `span-${id}`,
-      parentSpanId,
+      parentSpanId: caller?.calleeSpanId,
       calleeSpanId: `callee-${id}`,
       source: route.source,
+      sourcePlace: caller?.targetPlace,
       target: route.target,
       targetPlace: place,
       protocol: route.protocol,
@@ -80,7 +85,7 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
     };
     events.push(event);
     for (const next of nextRoutes(route.target)) {
-      const child = call(next, startedAt + event.durationMs, event.calleeSpanId);
+      const child = call(next, startedAt + event.durationMs, event);
       if (next.protocol !== ASYNC_PROTOCOL) {
         event.durationMs += child.durationMs + work();
         event.status = child.status === "error" ? "error" : event.status;

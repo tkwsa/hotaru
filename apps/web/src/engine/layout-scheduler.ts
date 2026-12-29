@@ -48,7 +48,7 @@ export class LayoutScheduler {
   /** 初めて見えたサービスや経路を描画に加え、少し待ってからまとめて再レイアウトする。 */
   include(route: TopologyEdge): void {
     const change = this.scene.graph.include(route);
-    if (!change.addedEdge) {
+    if (!change.addedEdge && change.addedNodes.length === 0) {
       return;
     }
     for (const id of change.addedNodes) {

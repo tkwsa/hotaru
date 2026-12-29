@@ -22,7 +22,7 @@
 }
 
 /* HUD は下の描画への操作を通すので、切り替えだけ押せるようにする */
-.language-switch {
+.segmented {
   display: flex;
   min-inline-size: 0;
   margin: 0;
@@ -33,7 +33,7 @@
   pointer-events: auto;
 }
 
-.language-switch button {
+.segmented button {
   padding: 2px 8px;
   border: 0;
   background: transparent;
@@ -43,11 +43,11 @@
 }
 
 /* 枠の overflow: hidden で外側のフォーカスリングが切れるので、内側に描く */
-.language-switch button:focus-visible {
+.segmented button:focus-visible {
   outline-offset: -2px;
 }
 
-.language-switch button[aria-pressed="true"] {
+.segmented button[aria-pressed="true"] {
   background: var(--wanoiro-surface);
   color: var(--wanoiro-foreground);
 }
@@ -56,6 +56,13 @@
   margin: 4px 0 8px;
   font-size: 12px;
   color: var(--wanoiro-muted);
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .legend {

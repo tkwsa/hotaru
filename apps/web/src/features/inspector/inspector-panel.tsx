@@ -1,3 +1,4 @@
+import { UNKNOWN_HOST } from "../../model/grouping.ts";
 import type { FetchLogs } from "../../model/log-record.ts";
 import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
@@ -7,13 +8,17 @@ import { TraceList } from "../traces/trace-list.tsx";
 import { CommunicationDetail } from "./communication-detail.tsx";
 import type { Inspector } from "./use-inspector.ts";
 
-function titleOf(selection: Selection): string {
-  return selection.kind === "node" ? selection.id : `${selection.source} → ${selection.target}`;
+function titleOf(selection: Selection, unknownHost: string): string {
+  if (selection.kind === "edge") {
+    return `${selection.source} → ${selection.target}`;
+  }
+  const isUnknown = selection.kind === "host" && selection.id === UNKNOWN_HOST;
+  return isUnknown ? unknownHost : selection.id;
 }
 
 type InspectorPanelProps = { inspector: Inspector; fetchLogs: FetchLogs };
 
-/** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
+/** 選択したサービス・経路・ホストの詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
 export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   const t = useMessages();
   const {
@@ -30,7 +35,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   if (selection === undefined && !isTraceOpen) {
     return null;
   }
-  const title = selection === undefined ? undefined : titleOf(selection);
+  const title = selection === undefined ? undefined : titleOf(selection, t.places.unknown);
 
   return (
     <aside className="detail" aria-label={isTraceOpen ? t.traces.label : t.detail.label}>
@@ -62,7 +67,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
         <>
           <CommunicationDetail selection={selection} />
           <TraceList
-            key={title}
+            key={`${selection.kind}-${title}`}
             selection={selection}
             onOpen={openTrace}
             focusOnMount={hasReturned}
