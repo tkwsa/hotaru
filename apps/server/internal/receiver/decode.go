@@ -3,6 +3,7 @@ package receiver
 import (
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
@@ -55,10 +56,9 @@ func decodeJSON(body []byte) (*tracepb.TracesData, error) {
 // restoreHexID undoes the base64 decoding that protojson applied to a hex ID.
 // Hex digits are all base64 digits, so nothing was lost.
 func restoreHexID(id *[]byte) error {
-	text := base64.StdEncoding.EncodeToString(*id)
-	decoded, err := hex.DecodeString(text)
+	decoded, err := hex.DecodeString(base64.StdEncoding.EncodeToString(*id))
 	if err != nil {
-		return fmt.Errorf("invalid OTLP traces: ID %q is not hex", text)
+		return errors.New("invalid OTLP traces: a trace or span ID is not hex")
 	}
 	*id = decoded
 	return nil

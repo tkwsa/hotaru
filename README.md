@@ -65,8 +65,15 @@ You can also skip the Collector and send traces straight to hotaru. Port 4319
 takes OTLP over HTTP (protobuf or JSON) and gRPC, without TLS:
 
 ```sh
-export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319            # gRPC
-export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces  # HTTP
+# gRPC
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=grpc
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319
+```
+
+```sh
+# HTTP
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf   # or http/json
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces
 ```
 
 If you already run a Collector, add hotaru as an exporter instead. See
