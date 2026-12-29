@@ -1,29 +1,35 @@
 import { useState } from "react";
 import type { Trace } from "../../model/trace.ts";
 import { MAX_TRACES } from "../../model/trace-buffer.ts";
+import type { FindTraceEvents } from "../../model/trace-history.ts";
 import { useMessages } from "../../stores/locale.ts";
-import { TRACES } from "../../stores/traces.ts";
+import { useTraceSearch } from "./use-trace-search.ts";
+
+type TraceSearchProps = {
+  /** サーバーの履歴を探す関数。サーバーが無いデモでは undefined */
+  findInHistory: FindTraceEvents | undefined;
+  onOpen: (trace: Trace) => void;
+};
 
 /** ログなどで見つけた ID から、そのトレースを開く */
-export function TraceSearch({ onOpen }: { onOpen: (trace: Trace) => void }) {
+export function TraceSearch({ findInHistory, onOpen }: TraceSearchProps) {
   const t = useMessages();
   const [id, setId] = useState("");
-  const [isMissing, setIsMissing] = useState(false);
+  const { status, search, cancel } = useTraceSearch(findInHistory, onOpen);
+  const statusText = {
+    idle: "",
+    searching: t.traces.searching,
+    missing: findInHistory === undefined ? t.traces.notFound(MAX_TRACES) : t.traces.notInHistory,
+    failed: t.traces.searchFailed,
+  }[status];
 
-  function search(event: React.SubmitEvent<HTMLFormElement>): void {
+  function submit(event: React.SubmitEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (id.trim() === "") {
-      return;
-    }
-    const trace = TRACES.findById(id);
-    setIsMissing(trace === undefined);
-    if (trace !== undefined) {
-      onOpen(trace);
-    }
+    void search(id);
   }
 
   return (
-    <form className="trace-search" onSubmit={search}>
+    <form className="trace-search" onSubmit={submit}>
       <input
         type="search"
         value={id}
@@ -33,10 +39,10 @@ export function TraceSearch({ onOpen }: { onOpen: (trace: Trace) => void }) {
         spellCheck={false}
         onChange={function changeId(event) {
           setId(event.target.value);
-          setIsMissing(false);
+          cancel();
         }}
       />
-      <p role="status">{isMissing ? t.traces.notFound(MAX_TRACES) : ""}</p>
+      <p role="status">{statusText}</p>
     </form>
   );
 }

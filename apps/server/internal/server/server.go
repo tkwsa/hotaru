@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/history"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
@@ -20,7 +21,9 @@ type Options struct {
 	// WebDir, if set, is a built web UI (apps/web/dist) served at /, so
 	// the browser reaches /ws on the same origin.
 	WebDir string
-	Logger *slog.Logger
+	// HistorySize is how many events Record keeps; 0 keeps none.
+	HistorySize int
+	Logger      *slog.Logger
 }
 
 // Server receives communication events from producers and streams them to
@@ -28,7 +31,11 @@ type Options struct {
 type Server struct {
 	topology *topology.Manager
 	hub      *websocket.Hub
+	history  *history.Store
 	handler  http.Handler
+	logger   *slog.Logger
+
+	allowedOrigins []string
 }
 
 // New returns a Server with an empty topology.
@@ -37,10 +44,17 @@ func New(opts Options) *Server {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	s := &Server{topology: topology.NewManager(), hub: websocket.NewHub(websocket.DefaultBufferSize)}
+	s := &Server{
+		topology:       topology.NewManager(),
+		hub:            websocket.NewHub(websocket.DefaultBufferSize),
+		history:        history.NewStore(opts.HistorySize),
+		logger:         logger,
+		allowedOrigins: opts.AllowedOrigins,
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /ws", websocket.Handler(s.hub, s.snapshot, opts.AllowedOrigins, logger))
+	mux.HandleFunc("GET /api/traces/{id}", s.handleTrace)
 	mux.HandleFunc("GET /healthz", healthz)
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
@@ -53,7 +67,7 @@ func healthz(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Handler serves /ws, /healthz and, with Options.WebDir, the web UI.
+// Handler serves /ws, /api, /healthz and, with Options.WebDir, the web UI.
 func (s *Server) Handler() http.Handler { return s.handler }
 
 // Publish normalizes e, records its route and sends it to every browser.

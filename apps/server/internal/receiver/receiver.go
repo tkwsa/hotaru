@@ -22,6 +22,8 @@ const (
 
 // Options configures a Receiver.
 type Options struct {
+	// Record, if set, gets every event, including those over the rate limit.
+	Record func(event.CommunicationEvent) error
 	// Publish sends one event on; the receiver logs its errors.
 	Publish func(event.CommunicationEvent) error
 	Logger  *slog.Logger
@@ -31,11 +33,12 @@ type Options struct {
 // protobuf encoding, plain or gzip-compressed, which is what the
 // OpenTelemetry Collector's otlp_http exporter sends by default.
 //
-// Events beyond DefaultEventsPerSecond are dropped, so that a large batch
+// Events beyond DefaultEventsPerSecond are recorded but not published, so that a large batch
 // of spans does not overflow the browsers' buffers and disconnect them.
 type Receiver struct {
 	assembler *Assembler
 	limiter   *limiter
+	record    func(event.CommunicationEvent) error
 	publish   func(event.CommunicationEvent) error
 	logger    *slog.Logger
 	// limited counts events dropped by the limiter since the last report.
@@ -47,6 +50,7 @@ func New(opts Options) *Receiver {
 	r := &Receiver{
 		assembler: NewAssembler(DefaultPairTimeout, DefaultMaxPending),
 		limiter:   newLimiter(DefaultEventsPerSecond, DefaultEventBurst),
+		record:    opts.Record,
 		publish:   opts.Publish,
 		logger:    opts.Logger,
 	}

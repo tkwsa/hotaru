@@ -28,6 +28,11 @@ export function createTrace(id: string): Trace {
   return { id, events: [], omittedCount: 0, errorCount: 0 };
 }
 
+/** 貼り付けた ID を揃える。ID は小文字の 16 進数で届くので、大文字と前後の空白を許す */
+export function normalizeTraceId(id: string): string {
+  return id.trim().toLowerCase();
+}
+
 /** 通信を足す。Collector の再送で同じものが届いたら無視する */
 export function addToTrace(trace: Trace, event: CommunicationEvent): void {
   const isKnown = trace.events.some(function hasSameId(known) {

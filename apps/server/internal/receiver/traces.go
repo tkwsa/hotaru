@@ -53,6 +53,12 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 }
 
 func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {
+	if r.record != nil {
+		if err := r.record(e); err != nil {
+			r.logger.Warn("drop communication event", "id", e.ID, "error", err)
+			return
+		}
+	}
 	if !r.limiter.allow(now) {
 		r.limited.Add(1)
 		return
@@ -64,7 +70,7 @@ func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {
 
 func (r *Receiver) reportDrops() {
 	if n := r.limited.Swap(0); n > 0 {
-		r.logger.Warn("drop communication events over the rate limit",
+		r.logger.Warn("hold back communication events over the rate limit",
 			"count", n, "eventsPerSecond", DefaultEventsPerSecond)
 	}
 	if n := r.assembler.TakeOverflow(); n > 0 {

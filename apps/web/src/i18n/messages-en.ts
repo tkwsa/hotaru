@@ -52,6 +52,9 @@ export const EN_MESSAGES: Messages = {
     notFound(limit) {
       return `Not among the latest ${limit.toLocaleString("en")} traces`;
     },
+    notInHistory: "Not in the server's history",
+    searching: "Searching the server's history…",
+    searchFailed: "Could not search the server's history",
     callCount(count) {
       const unit = count === 1 ? "call" : "calls";
       return `${count.toLocaleString("en")} ${unit}`;
