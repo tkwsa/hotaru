@@ -1,13 +1,13 @@
 import { useRef } from "react";
-import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
+import type { ViewSource } from "../../transport/view-source.ts";
 import { useRenderStats } from "./use-render-stats.ts";
 import { useTopologyRenderer } from "./use-topology-renderer.ts";
 
 type TopologyCanvasProps = {
-  source: CommunicationSource;
+  source: ViewSource;
   selection: Highlight | undefined;
   replay: Replay | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;

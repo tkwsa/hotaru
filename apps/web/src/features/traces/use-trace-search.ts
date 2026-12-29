@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import type { FindTraceEvents } from "../../model/history.ts";
 import { addToTrace, createTrace, normalizeTraceId, type Trace } from "../../model/trace.ts";
-import type { FindTraceEvents } from "../../model/trace-history.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { hasMovedOn, type InspectorView } from "./has-moved-on.ts";
 

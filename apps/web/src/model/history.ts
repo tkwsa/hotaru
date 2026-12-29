@@ -1,0 +1,30 @@
+import type { CommunicationEvent } from "./communication-event.ts";
+
+/** 記録に残っているトレースの通信を取り出す。無ければ空。取り出せなければ reject する */
+export type FindTraceEvents = (
+  id: string,
+  signal: AbortSignal,
+) => Promise<readonly CommunicationEvent[]>;
+
+export type TimelineBucket = { count: number; errors: number };
+
+/** 記録が残っている期間の通信数。時刻は Unix ミリ秒で、buckets は期間を等分したもの */
+export type Timeline = {
+  from: number;
+  to: number;
+  /** これより後に始まった通信は、まだ届ききっていない。再生できるのはここまで */
+  settledTo: number;
+  buckets: readonly TimelineBucket[];
+};
+
+/** from（含む）から to（含まない）までに始まった通信を、開始順に持つ。続きは to から */
+export type HistoryWindow = { events: readonly CommunicationEvent[]; to: number };
+
+export type FetchEvents = (from: number, to: number, signal: AbortSignal) => Promise<HistoryWindow>;
+
+/** サーバーが持つ通信の履歴 */
+export type History = {
+  findTraceEvents: FindTraceEvents;
+  fetchTimeline: (signal: AbortSignal) => Promise<Timeline>;
+  fetchEvents: FetchEvents;
+};

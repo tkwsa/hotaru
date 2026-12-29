@@ -1,6 +1,7 @@
 import type { SourceStatus } from "../model/communication-source.ts";
 import { EN_MESSAGES } from "./messages-en.ts";
 import { JA_MESSAGES } from "./messages-ja.ts";
+import type { TimeBarMessages } from "./time-bar-messages.ts";
 
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
@@ -44,6 +45,7 @@ export type Messages = {
     averageLatency: string;
     maxLatency: string;
   };
+  timeBar: TimeBarMessages;
   traces: {
     label: string;
     recent: string;

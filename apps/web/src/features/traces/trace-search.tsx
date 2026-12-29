@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { FindTraceEvents } from "../../model/history.ts";
 import { MAX_TRACES } from "../../model/trace-buffer.ts";
-import type { FindTraceEvents } from "../../model/trace-history.ts";
 import { useMessages } from "../../stores/locale.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { useTraceSearch } from "./use-trace-search.ts";

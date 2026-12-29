@@ -28,19 +28,6 @@ type EventMessage struct {
 	Event event.CommunicationEvent `json:"event"`
 }
 
-// TraceResponse is the body of GET /api/traces/{id}.
-type TraceResponse struct {
-	Events []event.CommunicationEvent `json:"events"`
-}
-
-// EncodeTrace encodes the calls of one trace.
-func EncodeTrace(events []event.CommunicationEvent) ([]byte, error) {
-	if events == nil {
-		events = []event.CommunicationEvent{} // [] rather than null
-	}
-	return encode("trace", TraceResponse{Events: events})
-}
-
 // EncodeSnapshot encodes the snapshot message for t.
 func EncodeSnapshot(t topology.Topology) ([]byte, error) {
 	return encode(TypeSnapshot, SnapshotMessage{Type: TypeSnapshot, Topology: t})

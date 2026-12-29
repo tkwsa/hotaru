@@ -3,6 +3,7 @@ import { STATUS_COLORS } from "./engine/status-colors.ts";
 import { InspectorPanel } from "./features/inspector/inspector-panel.tsx";
 import { useInspector } from "./features/inspector/use-inspector.ts";
 import { LanguageSwitch } from "./features/locale/language-switch.tsx";
+import { TimeBar } from "./features/time-travel/time-bar.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
 import { TraceSearch } from "./features/traces/trace-search.tsx";
 import type { CommunicationStatus } from "./model/communication-event.ts";
@@ -11,7 +12,8 @@ import { selectRecord, useCommunicationStats } from "./stores/communication-stat
 import { useMessages } from "./stores/locale.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
-import { createTraceHistory } from "./transport/trace-history.ts";
+import { createHistory } from "./transport/history-api.ts";
+import { ViewSource } from "./transport/view-source.ts";
 import { parseViewOptions } from "./view-options.ts";
 
 const VIEW_OPTIONS = parseViewOptions(window.location.search);
@@ -20,7 +22,8 @@ const SOURCE = createCommunicationSource(
   window.location,
   VIEW_OPTIONS.demoEventsPerSecond,
 );
-const FIND_IN_HISTORY = createTraceHistory(import.meta.env, window.location);
+const VIEW = new ViewSource(SOURCE);
+const HISTORY = createHistory(import.meta.env, window.location);
 
 const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
@@ -46,7 +49,7 @@ export function App() {
   return (
     <main className="app">
       <TopologyCanvas
-        source={SOURCE}
+        source={VIEW}
         selection={inspector.highlight}
         replay={inspector.replayControl.replay}
         onSelectionChange={inspector.select}
@@ -74,9 +77,10 @@ export function App() {
           })}
         </ul>
         <p className="hint">{t.hint}</p>
-        <TraceSearch findInHistory={FIND_IN_HISTORY} inspector={inspector} />
+        <TraceSearch findInHistory={HISTORY?.findTraceEvents} inspector={inspector} />
       </header>
       <InspectorPanel inspector={inspector} />
+      {HISTORY !== undefined && <TimeBar history={HISTORY} view={VIEW} />}
     </main>
   );
 }

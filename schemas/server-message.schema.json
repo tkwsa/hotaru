@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tkwsa/hotaru/schemas/server-message.schema.json",
   "title": "ServerMessage",
-  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse is not a WebSocket message but the body of GET /api/traces/{id}.",
+  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse, TimelineResponse and EventsResponse are not WebSocket messages but the bodies of GET /api/traces/{id}, /api/timeline and /api/events.",
   "oneOf": [{ "$ref": "#/$defs/SnapshotMessage" }, { "$ref": "#/$defs/EventMessage" }],
   "$defs": {
     "SnapshotMessage": {
@@ -30,6 +30,45 @@
       "additionalProperties": false,
       "properties": {
         "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } }
+      }
+    },
+    "TimelineResponse": {
+      "description": "The number of recorded calls over the time the history covers, in buckets of equal length. No buckets if the server keeps no history.",
+      "type": "object",
+      "required": ["from", "to", "settledTo", "buckets"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "description": "Unix time in milliseconds.", "type": "integer" },
+        "to": { "description": "Unix time in milliseconds. The present.", "type": "integer" },
+        "settledTo": {
+          "description": "Unix time in milliseconds. Calls that started later may still arrive, and /api/events does not return them yet.",
+          "type": "integer"
+        },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["count", "errors"],
+            "additionalProperties": false,
+            "properties": {
+              "count": { "type": "integer", "minimum": 0 },
+              "errors": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "EventsResponse": {
+      "description": "Recorded calls ordered by start, from the requested time until to.",
+      "type": "object",
+      "required": ["events", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } },
+        "to": {
+          "description": "Where the next request should start, in Unix milliseconds. Earlier than requested if there were too many calls or calls from then on may still arrive.",
+          "type": "integer"
+        }
       }
     },
     "Topology": {
