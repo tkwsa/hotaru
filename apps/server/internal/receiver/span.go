@@ -1,4 +1,4 @@
-// Package receiver accepts OpenTelemetry traces over OTLP/HTTP and turns
+// Package receiver accepts OpenTelemetry traces over OTLP and turns
 // pairs of spans into communication events.
 package receiver
 

@@ -1,53 +1,47 @@
 package receiver
 
 import (
-	"errors"
 	"mime"
 	"net/http"
 	"time"
 
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
 func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 	mediaType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
-	if err != nil || mediaType != protobufContentType {
-		http.Error(w, "only "+protobufContentType+" is supported", http.StatusUnsupportedMediaType)
+	decode, supported := decoders[mediaType]
+	if err != nil || !supported {
+		http.Error(w, "only "+protobufContentType+" and "+jsonContentType+" are supported",
+			http.StatusUnsupportedMediaType)
 		return
 	}
 	body, err := readBody(w, req)
 	if err != nil {
-		status := http.StatusBadRequest
-		if errors.Is(err, errUnsupportedEncoding) {
-			status = http.StatusUnsupportedMediaType
-		}
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			status = http.StatusRequestEntityTooLarge
-		}
-		http.Error(w, err.Error(), status)
+		http.Error(w, err.Error(), bodyStatus(err))
 		return
 	}
-
-	// An ExportTraceServiceRequest has the same wire format as TracesData,
-	// which spares the receiver the gRPC packages its generated type needs.
-	var data tracepb.TracesData
-	if err := proto.Unmarshal(body, &data); err != nil {
-		http.Error(w, "invalid OTLP traces: "+err.Error(), http.StatusBadRequest)
+	data, err := decode(body)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	r.ingest(data)
+	w.Header().Set("Content-Type", mediaType)
+	w.WriteHeader(http.StatusOK)
+	// An empty ExportTraceServiceResponse is zero bytes in protobuf.
+	if mediaType == jsonContentType {
+		_, _ = w.Write([]byte("{}")) // the exporter retries if the connection broke
+	}
+}
 
+func (r *Receiver) ingest(data *tracepb.TracesData) {
 	now := time.Now()
-	for _, e := range r.assembler.Add(now, SpansFromTraces(&data)...) {
+	for _, e := range r.assembler.Add(now, SpansFromTraces(data)...) {
 		r.send(e, now)
 	}
-
-	// An empty ExportTraceServiceResponse encodes to zero bytes.
-	w.Header().Set("Content-Type", protobufContentType)
-	w.WriteHeader(http.StatusOK)
 }
 
 func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {

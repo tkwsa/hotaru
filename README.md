@@ -61,6 +61,14 @@ export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318   # or :4317 for gRPC
 export OTEL_SERVICE_NAME=checkout                          # each service's name becomes a node
 ```
 
+You can also skip the Collector and send traces straight to hotaru. Port 4319
+takes OTLP over HTTP (protobuf or JSON) and gRPC, without TLS:
+
+```sh
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319            # gRPC
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces  # HTTP
+```
+
 If you already run a Collector, add hotaru as an exporter instead. See
 [`configs/otel-collector.yaml`](configs/otel-collector.yaml):
 
@@ -121,7 +129,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | Flag               | Default          |                                                                                                                     |
 | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                |
-| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.                                             |
+| `-otlp-addr`       | `localhost:4319` | OTLP traces receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                              |
 | `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                 |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |

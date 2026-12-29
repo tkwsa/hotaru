@@ -14,7 +14,7 @@ func main() {
 	addr := flag.String("addr", "localhost:8080",
 		"address to listen on; use :8080 to accept connections from other hosts")
 	otlpAddr := flag.String("otlp-addr", "localhost:4319",
-		"address for the OTLP/HTTP traces receiver; empty disables it. 4319 leaves 4318 to an OpenTelemetry Collector")
+		"address for the OTLP traces receiver (HTTP and gRPC); empty disables it. 4319 leaves 4317 and 4318 to an OpenTelemetry Collector")
 	webDir := flag.String("web-dir", "",
 		"directory of the built web UI (apps/web/dist, built with --mode server) to serve at /")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")

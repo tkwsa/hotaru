@@ -4,7 +4,7 @@
 #   docker build -t hotaru .
 #   docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
 #
-# Open http://localhost:8080 and send OTLP/HTTP traces to port 4319, or put
+# Open http://localhost:8080 and send OTLP traces to port 4319, or put
 # an OpenTelemetry Collector in front (see compose.yaml).
 
 # The build stages run on the builder's platform and cross-compile, so a

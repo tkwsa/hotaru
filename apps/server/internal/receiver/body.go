@@ -8,7 +8,19 @@ import (
 	"net/http"
 )
 
-var errUnsupportedEncoding = errors.New("unsupported Content-Encoding")
+var errUnsupportedEncoding = errors.New("unsupported encoding")
+
+// bodyStatus is the HTTP status for an error from readBody.
+func bodyStatus(err error) int {
+	if errors.Is(err, errUnsupportedEncoding) {
+		return http.StatusUnsupportedMediaType
+	}
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return http.StatusRequestEntityTooLarge
+	}
+	return http.StatusBadRequest
+}
 
 func readBody(w http.ResponseWriter, req *http.Request) ([]byte, error) {
 	var body io.Reader = req.Body
