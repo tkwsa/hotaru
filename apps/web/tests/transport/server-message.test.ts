@@ -29,6 +29,7 @@ describe("parseServerMessage", () => {
         calleeSpanId: "53995c3f42cd8ad8",
         source: "api-gateway",
         target: "order-service",
+        targetPlace: { instance: "order-7d9f-abc12", host: "node-a" },
         protocol: "http",
         operation: "POST /orders",
         startedAt: 1765713600000,
@@ -36,6 +37,16 @@ describe("parseServerMessage", () => {
         status: "error",
       },
     });
+  });
+
+  it("accepts an event without a place, but not a malformed one", () => {
+    const message = JSON.parse(eventFixture);
+    message.event.targetPlace = "node-a";
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
+    message.event.targetPlace = { host: 1 };
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
+    delete message.event.targetPlace;
+    expect(parseServerMessage(JSON.stringify(message))).toMatchObject({ event: { id: "event-1" } });
   });
 
   it("accepts an event that does not tell what called it", () => {

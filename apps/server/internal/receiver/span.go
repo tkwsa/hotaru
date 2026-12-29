@@ -9,6 +9,8 @@ import (
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
+
+	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
 // Side tells which end of a call a span describes.
@@ -38,6 +40,9 @@ type Span struct {
 
 	Side    Side
 	Service string
+	// Place is where the service runs, or nil if unknown. Spans exported
+	// together share it.
+	Place *event.Place
 
 	Protocol  string
 	Operation string
@@ -63,9 +68,11 @@ func SpansFromTraces(data *tracepb.TracesData) []Span {
 	var spans []Span
 	for _, resourceSpans := range data.GetResourceSpans() {
 		service := serviceOf(resourceSpans.GetResource())
+		place := placeOf(stringAttributes(resourceSpans.GetResource().GetAttributes()))
 		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
 			for _, span := range scopeSpans.GetSpans() {
 				if s, ok := convertSpan(span, service); ok {
+					s.Place = place
 					spans = append(spans, s)
 				}
 			}

@@ -1,5 +1,13 @@
 export type CommunicationStatus = "ok" | "error";
 
+/** サービスが動いている場所。少なくとも片方はある */
+export type Place = {
+  /** Pod・コンテナ・プロセス */
+  instance?: string;
+  /** マシンか、クラスターのノード */
+  host?: string;
+};
+
 /** 可視化用に正規化した通信イベント。OpenTelemetry の Span をこの形に変換してから描画に渡す。 */
 export type CommunicationEvent = {
   id: string;
@@ -12,6 +20,8 @@ export type CommunicationEvent = {
 
   source: string;
   target: string;
+  /** 受けた側が動いている場所。分からなければ無い */
+  targetPlace?: Place;
 
   protocol: string;
   operation: string;

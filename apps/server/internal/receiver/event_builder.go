@@ -16,6 +16,7 @@ func pairEvent(caller, callee Span) []event.CommunicationEvent {
 		caller.Error || callee.Error)
 	for i := range events {
 		events[i].CalleeSpanID = callee.SpanID
+		events[i].TargetPlace = callee.Place
 	}
 	return events
 }

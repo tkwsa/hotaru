@@ -1,0 +1,35 @@
+.place-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.place-host {
+  display: block;
+  color: var(--wanoiro-muted);
+}
+
+.place-table th,
+.place-table td {
+  padding: 2px 0 2px 12px;
+  font-weight: normal;
+  text-align: right;
+  vertical-align: top;
+}
+
+.place-table td {
+  font-family: ui-monospace, monospace;
+}
+
+.place-table thead th {
+  color: var(--wanoiro-muted);
+}
+
+.place-table tbody th {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.place-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}

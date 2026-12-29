@@ -32,6 +32,8 @@ type CommunicationEvent struct {
 
 	Source string `json:"source"`
 	Target string `json:"target"`
+	// TargetPlace is where the target handled the call, or nil if unknown.
+	TargetPlace *Place `json:"targetPlace,omitempty"`
 
 	Protocol  string `json:"protocol"`
 	Operation string `json:"operation"`

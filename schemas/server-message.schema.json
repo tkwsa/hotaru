@@ -125,6 +125,20 @@
         "target": { "type": "string", "minLength": 1 }
       }
     },
+    "Place": {
+      "description": "One running copy of a service. At least one of the two is present.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "instance": {
+          "description": "The pod, container or process.",
+          "type": "string",
+          "minLength": 1
+        },
+        "host": { "description": "The machine or cluster node.", "type": "string", "minLength": 1 }
+      }
+    },
     "CommunicationEvent": {
       "description": "A communication between two services, normalized for visualization.",
       "type": "object",
@@ -155,6 +169,10 @@
         },
         "source": { "type": "string", "minLength": 1 },
         "target": { "type": "string", "minLength": 1 },
+        "targetPlace": {
+          "description": "Where the target handled the call. Absent if the target did not report it.",
+          "$ref": "#/$defs/Place"
+        },
         "protocol": { "type": "string" },
         "operation": { "type": "string" },
         "startedAt": { "description": "Unix time in milliseconds.", "type": "integer" },

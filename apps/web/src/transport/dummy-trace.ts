@@ -1,5 +1,6 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
 import { ASYNC_PROTOCOL } from "../model/dummy-logs.ts";
+import { demoPlaceOf } from "./demo-places.ts";
 import type { DemoRoute } from "./demo-topology.ts";
 
 export type DummyTraceConfig = {
@@ -14,8 +15,8 @@ export type DummyTraceConfig = {
 
 /** 呼び出し先がさらに呼ぶ経路を、それぞれ選ぶ確率 */
 const CALL_PROBABILITY = 0.7;
-/** 障害を起こしているサービスへの通信が失敗する確率 */
-const FAULT_ERROR_RATE = 0.6;
+/** 障害を起こしているサービスの、壊れた Pod への通信が失敗する確率 */
+const FAULT_ERROR_RATE = 0.9;
 const MIN_WORK_MS = 2;
 const MAX_WORK_MS = 60;
 
@@ -60,6 +61,8 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
 
   function call(route: DemoRoute, startedAt: number, parentSpanId?: string): CommunicationEvent {
     const id = `${sequence}-${events.length + 1}`;
+    const { place, isFragile } = demoPlaceOf(route.target, sequence + events.length);
+    const isBroken = route.target === faulty && isFragile;
     const event: CommunicationEvent = {
       id: `event-${id}`,
       traceId: `trace-${sequence}`,
@@ -68,11 +71,12 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
       calleeSpanId: `callee-${id}`,
       source: route.source,
       target: route.target,
+      targetPlace: place,
       protocol: route.protocol,
       operation: pick(route.operations, random),
       startedAt,
       durationMs: work(),
-      status: random() < (route.target === faulty ? FAULT_ERROR_RATE : errorRate) ? "error" : "ok",
+      status: random() < (isBroken ? FAULT_ERROR_RATE : errorRate) ? "error" : "ok",
     };
     events.push(event);
     for (const next of nextRoutes(route.target)) {

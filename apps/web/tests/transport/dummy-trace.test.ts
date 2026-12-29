@@ -69,4 +69,20 @@ describe("createDummyTrace", () => {
       expect(events.length).toBeGreaterThan(1);
     }
   });
+
+  it("breaks only one of the pods of a faulty service", () => {
+    const config = { routes: DEMO_ROUTES, errorRate: 0, random: Math.random, now: () => 0 };
+    const failed = new Set<string | undefined>();
+    const used = new Set<string | undefined>();
+    for (let sequence = 1; sequence <= 100; sequence++) {
+      const faultyService = () => "payment-service";
+      for (const event of createDummyTrace(sequence, { ...config, faultyService })) {
+        if (event.target !== "payment-service") continue;
+        used.add(event.targetPlace?.instance);
+        if (event.status === "error") failed.add(event.targetPlace?.instance);
+      }
+    }
+    expect(used.size).toBe(2);
+    expect(failed.size).toBe(1);
+  });
 });

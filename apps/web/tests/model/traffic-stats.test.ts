@@ -38,6 +38,7 @@ describe("recordEvent", () => {
       errorCount: 1,
       totalDurationMs: 40,
       maxDurationMs: 30,
+      places: new Map([["\u0000", { place: undefined, count: 2, errorCount: 1 }]]),
     });
   });
 
@@ -71,5 +72,41 @@ describe("summarizeNode", () => {
     });
     expect(stats.callers).toEqual(["web"]);
     expect(stats.callees).toEqual(["cache", "db"]);
+  });
+});
+
+describe("summarizeNode places", () => {
+  const A = { instance: "api-1", host: "node-a" };
+  const B = { instance: "api-2", host: "node-b" };
+
+  it("adds up each place over the routes, the one with most errors first", () => {
+    const edges = record([
+      event({ source: "web", targetPlace: A }),
+      event({ source: "web", targetPlace: B, status: "error" }),
+      event({ source: "app", targetPlace: { ...B }, status: "error" }),
+      event({ source: "app" }),
+      event({ source: "b", target: "db", targetPlace: { host: "node-c" } }),
+    ]);
+    expect(summarizeNode(edges.values(), "b").places).toEqual([
+      { place: B, count: 2, errorCount: 2 },
+      { place: undefined, count: 1, errorCount: 0 },
+      { place: A, count: 1, errorCount: 0 },
+    ]);
+  });
+
+  it("has none if the service never told where it runs", () => {
+    expect(summarizeNode(record([event({})]).values(), "b").places).toEqual([]);
+    expect(summarizeNode(record([event({})]).values(), "a").places).toEqual([]);
+  });
+
+  it("forgets the places not used for the longest time", () => {
+    const pods = Array.from({ length: 100 }, (_, i) =>
+      event({ targetPlace: { instance: `p${i}` } }),
+    );
+    const edges = record([...pods, event({ targetPlace: { instance: "p0" } }), event({})]);
+    const names = summarizeNode(edges.values(), "b").places.map(({ place }) => place?.instance);
+    expect(names).toHaveLength(100);
+    expect(names).toContain("p0");
+    expect(names).not.toContain("p1");
   });
 });
