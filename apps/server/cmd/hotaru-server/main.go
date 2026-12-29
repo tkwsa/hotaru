@@ -22,6 +22,8 @@ func main() {
 		"number of latest calls to keep in memory for looking up past traces; 0 keeps none")
 	logsSize := flag.Int("logs", 0,
 		"number of latest log records to keep in memory, such as 20000; 0 takes no logs. Anyone who can open the web UI can read them")
+	mcpMode := flag.Bool("mcp", false,
+		"let AI agents read the calls and logs at /mcp (Model Context Protocol). Anyone who can open the web UI can use it")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
 	flag.Parse()
@@ -34,6 +36,7 @@ func main() {
 		demo:     *demoMode,
 		history:  *historySize,
 		logs:     *logsSize,
+		mcp:      *mcpMode,
 		origins:  splitList(*origins),
 	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
@@ -48,6 +51,7 @@ type config struct {
 	demo     bool
 	history  int
 	logs     int
+	mcp      bool
 	origins  []string
 }
 

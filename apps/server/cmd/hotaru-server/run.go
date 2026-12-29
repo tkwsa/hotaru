@@ -36,6 +36,7 @@ func run(cfg config, logger *slog.Logger) error {
 		WebDir:         cfg.webDir,
 		HistorySize:    cfg.history,
 		LogsSize:       cfg.logs,
+		MCP:            cfg.mcp,
 		Logger:         logger,
 	})
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}

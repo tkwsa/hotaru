@@ -36,6 +36,9 @@ func NewStore(capacity int) *Store {
 	return &Store{capacity: capacity}
 }
 
+// Enabled reports whether the store keeps anything.
+func (s *Store) Enabled() bool { return s.capacity > 0 }
+
 // Add records e, which arrived at now.
 func (s *Store) Add(e event.CommunicationEvent, now time.Time) {
 	if s.capacity <= 0 {

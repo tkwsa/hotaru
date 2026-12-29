@@ -26,6 +26,7 @@ and failed calls fly in red.
 - **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
 - **One bad copy stands out**: if your services report where they run, the details of a service list its pods or hosts, each with its own error rate. Or group the graph by host, to see whether the failing services share a machine.
 - **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request. The live demo shows made-up ones.
+- **Ask an AI agent** (opt-in): connect Claude Code or another MCP client, and ask what is failing and why.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
@@ -145,6 +146,30 @@ error rate.
 Callers and services whose host is not known share the node "unknown", and
 calls within one host are not drawn.
 
+### Ask an AI agent
+
+With `-mcp`, AI agents can read what hotaru has recorded over the
+[Model Context Protocol](https://modelcontextprotocol.io):
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru -mcp -logs 20000
+claude mcp add --transport http hotaru http://localhost:8080/mcp   # Claude Code
+```
+
+Then ask something like "Which service is failing, and why?".
+
+| Tool                 | Returns                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| `list_services`      | each service with its calls, error rate, latency and places     |
+| `find_failed_traces` | the latest requests in which a call failed                      |
+| `get_trace`          | the calls of one request                                        |
+| `get_logs`           | the logs of a service or a request, if hotaru runs with `-logs` |
+
+The tools only read. This is off by default because hotaru has no
+authentication, and because what the agent reads, logs included, is sent to
+the provider of its model. Logs can also hold text written by outsiders, so be
+careful with an agent that may act on what it reads without asking you.
+
 ## How it works
 
 ```mermaid
@@ -192,6 +217,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |
 | `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                   |
+| `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                          |
 | `-demo`            | `false`          | Generate fake traffic                                                                                               |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
