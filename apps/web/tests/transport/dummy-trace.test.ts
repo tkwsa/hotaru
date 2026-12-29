@@ -26,6 +26,11 @@ describe("createDummyTrace", () => {
       ["event-7-2", "b", "c"],
       ["event-7-3", "b", "d"],
     ]);
+    expect(events.map((event) => event.parentSpanId)).toEqual([
+      undefined,
+      "callee-7-1",
+      "callee-7-1",
+    ]);
     expect(new Set(events.map((event) => event.traceId))).toEqual(new Set(["trace-7"]));
     // 2 ms ずつ働く。b → d は待たないので a → b の所要時間に入らない
     expect(events.map(({ startedAt, durationMs }) => [startedAt, durationMs])).toEqual([

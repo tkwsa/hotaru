@@ -1,3 +1,4 @@
+import { orderByCaller } from "../../model/call-tree.ts";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
 import { REPLAY_SPAN_MS } from "../../model/replay.ts";
 import type { TraceTimeline } from "../../model/trace.ts";
@@ -16,7 +17,7 @@ type TraceDetailProps = {
   onBack: (() => void) | undefined;
 };
 
-/** 1 つのトレースの通信を、開始順の横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
+/** 1 つのトレースの通信を、呼び出し元の下に字下げして横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
 export function TraceDetail(props: TraceDetailProps) {
   const { timeline, replayControl, focused, onFocus, onBack } = props;
   const { replay, start, stop } = replayControl;
@@ -54,12 +55,13 @@ export function TraceDetail(props: TraceDetailProps) {
       <p className="trace-id">{id}</p>
       <div className="trace-chart">
         <ol className="trace-timeline">
-          {events.map(function renderCall(event) {
+          {orderByCaller(events).map(function renderCall({ event, depth }) {
             const isFocused = event.id === focused?.id;
             return (
               <li key={event.id}>
                 <CallRow
                   event={event}
+                  depth={depth}
                   timeline={timeline}
                   isFocused={isFocused}
                   onToggle={onFocus.bind(undefined, isFocused ? undefined : event)}

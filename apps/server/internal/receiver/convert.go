@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"time"
 
-	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
@@ -17,12 +16,21 @@ func convertSpan(span *tracepb.Span, service string) (Span, bool) {
 	case tracepb.Span_SPAN_KIND_SERVER, tracepb.Span_SPAN_KIND_CONSUMER:
 		side = SideCallee
 	default:
-		return Span{}, false
+		side = SideInternal
 	}
 	if len(span.GetTraceId()) == 0 || len(span.GetSpanId()) == 0 {
 		return Span{}, false
 	}
 
+	if side == SideInternal {
+		// Only its place in the trace matters.
+		return Span{
+			TraceID:      hex.EncodeToString(span.GetTraceId()),
+			SpanID:       hex.EncodeToString(span.GetSpanId()),
+			ParentSpanID: hex.EncodeToString(span.GetParentSpanId()),
+			Side:         side,
+		}, true
+	}
 	attrs := stringAttributes(span.GetAttributes())
 	protocol, terminal := protocolOf(attrs)
 	start := span.GetStartTimeUnixNano()
@@ -85,16 +93,4 @@ func peerOf(attrs map[string]string, protocol string, terminal bool) string {
 		attrs["server.address"],
 		attrs["net.peer.name"],
 	)
-}
-
-// stringAttributes keeps the string-valued attributes; the conversion reads
-// no others.
-func stringAttributes(kvs []*commonpb.KeyValue) map[string]string {
-	attrs := make(map[string]string, len(kvs))
-	for _, kv := range kvs {
-		if v, ok := kv.GetValue().GetValue().(*commonpb.AnyValue_StringValue); ok {
-			attrs[kv.GetKey()] = v.StringValue
-		}
-	}
-	return attrs
 }

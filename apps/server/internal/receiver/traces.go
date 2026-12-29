@@ -41,10 +41,8 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 	}
 
 	now := time.Now()
-	for _, span := range SpansFromTraces(&data) {
-		for _, e := range r.assembler.Add(span, now) {
-			r.send(e, now)
-		}
+	for _, e := range r.assembler.Add(now, SpansFromTraces(&data)...) {
+		r.send(e, now)
 	}
 
 	// An empty ExportTraceServiceResponse encodes to zero bytes.
@@ -75,6 +73,10 @@ func (r *Receiver) reportDrops() {
 	}
 	if n := r.assembler.TakeOverflow(); n > 0 {
 		r.logger.Warn("drop spans: too many waiting for the other end of their call",
+			"count", n, "maxPending", DefaultMaxPending)
+	}
+	if n := r.assembler.TakeUnlinked(); n > 0 {
+		r.logger.Warn("some calls may be shown without their caller: too many internal spans",
 			"count", n, "maxPending", DefaultMaxPending)
 	}
 }

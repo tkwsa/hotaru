@@ -25,6 +25,8 @@ describe("parseServerMessage", () => {
         id: "event-1",
         traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
         spanId: "00f067aa0ba902b7",
+        parentSpanId: "b7ad6b7169203331",
+        calleeSpanId: "53995c3f42cd8ad8",
         source: "api-gateway",
         target: "order-service",
         protocol: "http",
@@ -34,6 +36,15 @@ describe("parseServerMessage", () => {
         status: "error",
       },
     });
+  });
+
+  it("accepts an event that does not tell what called it", () => {
+    const message = JSON.parse(eventFixture);
+    delete message.event.parentSpanId;
+    delete message.event.calleeSpanId;
+    expect(parseServerMessage(JSON.stringify(message))).toMatchObject({ event: { id: "event-1" } });
+    message.event.parentSpanId = 1;
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
   });
 
   it.each([

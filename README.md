@@ -21,14 +21,14 @@ and failed calls fly in red.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
-- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
+- **Follow one request**: open a recent trace from the details to see its calls on a timeline, each under the call that made it, and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
 - **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: ten calls on a timeline, three of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: nine calls on a timeline, each indented under the call that made it, four of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 
@@ -100,7 +100,11 @@ target service:
 | `CLIENT` / `PRODUCER` span in service A, and the `SERVER` / `CONSUMER` span in service B whose parent it is | one call A → B. Its timing comes from the caller's span, which includes the network, and it is an error if either span has an error status. |
 | Database client span (`db.system.name`)                                                                     | a call to a node named after the database system, drawn at once                                                                             |
 | Caller span whose callee never reports (for example, an external API)                                       | after 10 seconds, a call to `peer.service`, `server.address` or a similar attribute                                                         |
-| Callee span with no caller, root spans, internal spans                                                      | ignored                                                                                                                                     |
+| Callee span with no caller, root spans                                                                      | ignored                                                                                                                                     |
+| Internal span                                                                                               | not drawn, but used to tell which call the calls inside it were made for                                                                    |
+
+A call is shown without its caller if the spans between the two reach hotaru
+after the call was drawn, for example in a later export batch.
 
 A message with several consumers (fan-out) becomes one call per consuming
 service, as long as each consumer reports within 10 seconds of the producer.

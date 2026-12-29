@@ -118,6 +118,14 @@
         "id": { "type": "string", "minLength": 1 },
         "traceId": { "type": "string" },
         "spanId": { "type": "string" },
+        "parentSpanId": {
+          "description": "The span the call was made in, skipping spans internal to the service. The call was made by the one whose calleeSpanId (or spanId) this is. Absent if there is none or it is unknown.",
+          "type": "string"
+        },
+        "calleeSpanId": {
+          "description": "The span that handled the call. Absent if the callee did not report one.",
+          "type": "string"
+        },
         "source": { "type": "string", "minLength": 1 },
         "target": { "type": "string", "minLength": 1 },
         "protocol": { "type": "string" },

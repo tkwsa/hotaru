@@ -36,6 +36,9 @@ type Assembler struct {
 	callees map[spanKey][]pendingCallee
 	// calleeCount is the number of spans in callees.
 	calleeCount int
+	// undrawn outlives a caller span that waits for its callee: a span ends,
+	// and is exported, no earlier than the ones inside it.
+	undrawn ancestry
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
 }
@@ -48,15 +51,32 @@ func NewAssembler(pairTimeout time.Duration, maxPending int) *Assembler {
 		maxPending:  maxPending,
 		callers:     map[spanKey]*pendingCaller{},
 		callees:     map[spanKey][]pendingCallee{},
+		undrawn:     ancestry{capacity: maxPending, parents: map[spanKey]undrawnParent{}},
 	}
 }
 
-// Add takes one span that arrived at now and returns the events it
-// completes: several if it is a producer whose consumers reported first.
-func (a *Assembler) Add(s Span, now time.Time) []event.CommunicationEvent {
+// Add takes spans that arrived together at now and returns the events they
+// complete. The internal spans among them are read first: a service exports
+// the span it made a call in after the call itself.
+func (a *Assembler) Add(now time.Time, spans ...Span) []event.CommunicationEvent {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
+	for i := range spans {
+		if spans[i].Side == SideInternal {
+			a.undrawn.add(spans[i], spans[i].ParentSpanID, now)
+		}
+	}
+	var events []event.CommunicationEvent
+	for i := range spans {
+		events = append(events, a.add(spans[i], now)...)
+	}
+	return a.undrawn.skipUndrawn(events)
+}
+
+// add returns the events s completes: several if it is a producer whose
+// consumers reported first.
+func (a *Assembler) add(s Span, now time.Time) []event.CommunicationEvent {
 	switch s.Side {
 	case SideCaller:
 		if s.Terminal {

@@ -28,7 +28,7 @@ func consumerSpan(service, spanID string) Span {
 func addAll(a *Assembler, spans ...Span) []event.CommunicationEvent {
 	var events []event.CommunicationEvent
 	for _, s := range spans {
-		events = append(events, a.Add(s, arrival)...)
+		events = append(events, a.Add(arrival, s)...)
 	}
 	return events
 }
@@ -99,7 +99,7 @@ func TestAssemblerHoldsAProducerInItsConsumersRoom(t *testing.T) {
 
 func TestAssemblerExpiresProducerWithoutConsumers(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
-	a.Add(producerSpan(), arrival)
+	a.Add(arrival, producerSpan())
 	got := a.Expire(arrival.Add(DefaultPairTimeout))
 	if want := []string{"orders-topic"}; !slices.Equal(targets(got), want) {
 		t.Errorf("targets = %v, want %v", targets(got), want)
@@ -119,9 +119,9 @@ func TestAssemblerPairsAClientWithOneCallee(t *testing.T) {
 
 func TestAssemblerCountsEachWaitingConsumer(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, 2)
-	a.Add(consumerSpan("email", "s1"), arrival)
-	a.Add(consumerSpan("stock", "s2"), arrival.Add(time.Second))
-	a.Add(consumerSpan("audit", "s3"), arrival.Add(time.Second))
+	a.Add(arrival, consumerSpan("email", "s1"))
+	a.Add(arrival.Add(time.Second), consumerSpan("stock", "s2"))
+	a.Add(arrival.Add(time.Second), consumerSpan("audit", "s3"))
 	if a.Pending() != 2 || a.TakeOverflow() != 1 {
 		t.Errorf("pending = %d, want 2 and one overflow", a.Pending())
 	}
@@ -129,7 +129,7 @@ func TestAssemblerCountsEachWaitingConsumer(t *testing.T) {
 	if a.Pending() != 1 {
 		t.Errorf("pending = %d after the first expired, want 1", a.Pending())
 	}
-	if got := targets(a.Add(producerSpan(), arrival.Add(DefaultPairTimeout))); !slices.Equal(got, []string{"stock"}) {
+	if got := targets(a.Add(arrival.Add(DefaultPairTimeout), producerSpan())); !slices.Equal(got, []string{"stock"}) {
 		t.Errorf("targets = %v, want the consumer still waiting", got)
 	}
 }

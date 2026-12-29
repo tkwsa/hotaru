@@ -50,8 +50,6 @@ func TestSpansFromTraces(t *testing.T) {
 				},
 				Status: &tracepb.Status{Code: tracepb.Status_STATUS_CODE_ERROR},
 			},
-			// Internal spans stay inside a service and are skipped.
-			&tracepb.Span{TraceId: traceID, SpanId: []byte{1}, Kind: tracepb.Span_SPAN_KIND_INTERNAL},
 			// Spans without IDs cannot be paired and are skipped.
 			&tracepb.Span{Kind: tracepb.Span_SPAN_KIND_CLIENT},
 		),

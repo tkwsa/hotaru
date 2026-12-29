@@ -10,10 +10,14 @@ import (
 // pairEvent adds the callee's span to the event ID, since a producer span makes
 // one event per consumer.
 func pairEvent(caller, callee Span) []event.CommunicationEvent {
-	return newEvent(caller, eventID(caller)+"-"+callee.SpanID, callee.Service,
+	events := newEvent(caller, eventID(caller)+"-"+callee.SpanID, callee.Service,
 		cmp.Or(callee.Protocol, caller.Protocol),
 		cmp.Or(callee.Operation, caller.Operation),
 		caller.Error || callee.Error)
+	for i := range events {
+		events[i].CalleeSpanID = callee.SpanID
+	}
+	return events
 }
 
 func peerEvent(caller Span) []event.CommunicationEvent {
@@ -34,15 +38,16 @@ func newEvent(caller Span, id, target, protocol, operation string, failed bool) 
 		status = event.StatusError
 	}
 	return []event.CommunicationEvent{{
-		ID:         id,
-		TraceID:    caller.TraceID,
-		SpanID:     caller.SpanID,
-		Source:     caller.Service,
-		Target:     target,
-		Protocol:   protocol,
-		Operation:  operation,
-		StartedAt:  caller.Start.UnixMilli(),
-		DurationMs: float64(caller.Duration) / float64(time.Millisecond),
-		Status:     status,
+		ID:           id,
+		TraceID:      caller.TraceID,
+		SpanID:       caller.SpanID,
+		ParentSpanID: caller.ParentSpanID,
+		Source:       caller.Service,
+		Target:       target,
+		Protocol:     protocol,
+		Operation:    operation,
+		StartedAt:    caller.Start.UnixMilli(),
+		DurationMs:   float64(caller.Duration) / float64(time.Millisecond),
+		Status:       status,
 	}}
 }

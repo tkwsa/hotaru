@@ -54,12 +54,14 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
     return chosen.length > 0 || candidates.length === 0 ? chosen : [pick(candidates, random)];
   }
 
-  function call(route: DemoRoute, startedAt: number): CommunicationEvent {
+  function call(route: DemoRoute, startedAt: number, parentSpanId?: string): CommunicationEvent {
     const id = `${sequence}-${events.length + 1}`;
     const event: CommunicationEvent = {
       id: `event-${id}`,
       traceId: `trace-${sequence}`,
       spanId: `span-${id}`,
+      parentSpanId,
+      calleeSpanId: `callee-${id}`,
       source: route.source,
       target: route.target,
       protocol: route.protocol,
@@ -70,7 +72,7 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
     };
     events.push(event);
     for (const next of nextRoutes(route.target)) {
-      const child = call(next, startedAt + event.durationMs);
+      const child = call(next, startedAt + event.durationMs, event.calleeSpanId);
       if (next.protocol !== ASYNC_PROTOCOL) {
         event.durationMs += child.durationMs + work();
         event.status = child.status === "error" ? "error" : event.status;

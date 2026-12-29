@@ -43,10 +43,12 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 			a.callees[key] = waiting[expired:]
 		}
 	}
+	events = a.undrawn.skipUndrawn(events)
+	a.undrawn.expire(deadline)
 	return events
 }
 
-// Pending returns the number of spans held.
+// Pending returns the number of spans waiting for the other end of their call.
 func (a *Assembler) Pending() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -60,6 +62,16 @@ func (a *Assembler) TakeOverflow() int {
 	defer a.mu.Unlock()
 	n := a.overflow
 	a.overflow = 0
+	return n
+}
+
+// TakeUnlinked returns the number of undrawn spans that were not remembered
+// because there were too many, and resets it.
+func (a *Assembler) TakeUnlinked() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	n := a.undrawn.dropped
+	a.undrawn.dropped = 0
 	return n
 }
 
