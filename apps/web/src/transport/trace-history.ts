@@ -9,7 +9,7 @@ const TIMEOUT_MS = 10_000;
 /** /ws と同じサーバーの API の場所 */
 export function traceUrl(serverUrl: string, id: string): string {
   const url = new URL(`/api/traces/${encodeURIComponent(id)}`, serverUrl);
-  url.protocol = url.protocol === "wss:" ? "https:" : "http:";
+  url.protocol = url.protocol === "wss:" || url.protocol === "https:" ? "https:" : "http:";
   return url.href;
 }
 

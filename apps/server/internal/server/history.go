@@ -44,7 +44,7 @@ func (s *Server) allowOrigin(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Vary", "Origin")
 	origin := r.Header.Get("Origin")
 	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" {
+	if err != nil || origin == "" {
 		return
 	}
 	for _, pattern := range s.allowedOrigins {
@@ -52,7 +52,11 @@ func (s *Server) allowOrigin(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(pattern, "://") {
 			target = u.Scheme + "://" + u.Host
 		}
-		if ok, err := path.Match(strings.ToLower(pattern), strings.ToLower(target)); err == nil && ok {
+		ok, err := path.Match(strings.ToLower(pattern), strings.ToLower(target))
+		if err != nil {
+			return // the WebSocket also rejects every other origin then
+		}
+		if ok {
 			w.Header().Set("Access-Control-Allow-Origin", origin)
 			return
 		}

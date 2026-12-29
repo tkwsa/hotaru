@@ -18,6 +18,7 @@ afterEach(() => {
 describe("traceUrl", () => {
   it.each([
     ["ws://localhost:8080/ws", "abc", "http://localhost:8080/api/traces/abc"],
+    ["https://hotaru.example/ws", "abc", "https://hotaru.example/api/traces/abc"],
     ["wss://hotaru.example/ws", "a/b?c", "https://hotaru.example/api/traces/a%2Fb%3Fc"],
   ])("derives the API address from %s", (serverUrl, id, expected) => {
     expect(traceUrl(serverUrl, id)).toBe(expected);

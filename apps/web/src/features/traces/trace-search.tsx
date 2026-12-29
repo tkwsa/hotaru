@@ -1,21 +1,21 @@
 import { useState } from "react";
-import type { Trace } from "../../model/trace.ts";
 import { MAX_TRACES } from "../../model/trace-buffer.ts";
 import type { FindTraceEvents } from "../../model/trace-history.ts";
 import { useMessages } from "../../stores/locale.ts";
+import type { Inspector } from "../inspector/use-inspector.ts";
 import { useTraceSearch } from "./use-trace-search.ts";
 
 type TraceSearchProps = {
   /** サーバーの履歴を探す関数。サーバーが無いデモでは undefined */
   findInHistory: FindTraceEvents | undefined;
-  onOpen: (trace: Trace) => void;
+  inspector: Inspector;
 };
 
 /** ログなどで見つけた ID から、そのトレースを開く */
-export function TraceSearch({ findInHistory, onOpen }: TraceSearchProps) {
+export function TraceSearch({ findInHistory, inspector }: TraceSearchProps) {
   const t = useMessages();
   const [id, setId] = useState("");
-  const { status, search, cancel } = useTraceSearch(findInHistory, onOpen);
+  const { status, search, cancel } = useTraceSearch(findInHistory, inspector, inspector.openTrace);
   const statusText = {
     idle: "",
     searching: t.traces.searching,

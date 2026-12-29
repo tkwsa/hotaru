@@ -74,7 +74,7 @@ export function App() {
           })}
         </ul>
         <p className="hint">{t.hint}</p>
-        <TraceSearch findInHistory={FIND_IN_HISTORY} onOpen={inspector.openTrace} />
+        <TraceSearch findInHistory={FIND_IN_HISTORY} inspector={inspector} />
       </header>
       <InspectorPanel inspector={inspector} />
     </main>

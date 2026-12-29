@@ -41,7 +41,7 @@ type Receiver struct {
 	record    func(event.CommunicationEvent) error
 	publish   func(event.CommunicationEvent) error
 	logger    *slog.Logger
-	// limited counts events dropped by the limiter since the last report.
+	// limited counts events held back by the limiter since the last report.
 	limited atomic.Int64
 }
 
