@@ -90,7 +90,15 @@ export function App() {
         <p className="hint hint-touch">{t.touchHint}</p>
         <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       </header>
-      <IncidentBanner incident={incident} inspector={inspector} onDismiss={dismiss} />
+      {incident !== undefined && (
+        <IncidentBanner
+          key={incident.cause}
+          incident={incident}
+          findInHistory={HISTORY.findTraceEvents}
+          inspector={inspector}
+          onDismiss={dismiss}
+        />
+      )}
       <InspectorPanel inspector={inspector} fetchLogs={HISTORY.fetchLogs} />
       <TimeBar history={HISTORY} view={VIEW} />
     </main>

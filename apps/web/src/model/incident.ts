@@ -1,5 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import { type FailureSpread, spreadOf, traceFailures } from "./failure-path.ts";
+import { type FailureSpread, spreadOf } from "./failure-path.ts";
 import { FailureWindow, type ServiceFailures } from "./failure-window.ts";
 
 /** 失敗が増えているところ。原因は、記録に残っている中でいちばん奥の失敗から選んだ疑い */
@@ -28,7 +28,7 @@ function exceeds(found: ServiceFailures | undefined, { failures, rate }: Thresho
 
 /** 直近の通信から障害を見つける。届くたびに record、画面に出すときに check を呼ぶ */
 export class IncidentDetector {
-  private readonly window = new FailureWindow();
+  private readonly window: FailureWindow;
   private current: { cause: string; since: number } | undefined;
   /** 利用者が閉じた障害。収まるまで出さない */
   private readonly dismissed = new Set<string>();
@@ -36,7 +36,9 @@ export class IncidentDetector {
   readonly record = this.add.bind(this);
   readonly check = this.find.bind(this);
 
-  constructor(now: () => number = Date.now) {
+  /** settleSeconds は、呼び出し先の失敗が遅れて届きうる長さ */
+  constructor(settleSeconds: number, now: () => number = Date.now) {
+    this.window = new FailureWindow(settleSeconds);
     this.now = now;
   }
 
@@ -46,7 +48,7 @@ export class IncidentDetector {
 
   /** 続いているあいだは、別のサービスの失敗が増えても原因を入れ替えない */
   private find(): Incident | undefined {
-    const services = this.window.read(this.now());
+    const { services, graph } = this.window.read(this.now());
     for (const cause of this.dismissed) {
       if (!exceeds(services.get(cause), END)) {
         this.dismissed.delete(cause);
@@ -62,7 +64,7 @@ export class IncidentDetector {
     }
     return {
       ...this.current,
-      ...spreadOf(found.failures, traceFailures(this.window.events())),
+      ...spreadOf(this.current.cause, found.failures, graph),
       failureCount: found.failures.length,
       callCount: found.callCount,
       traceId: latest.traceId,

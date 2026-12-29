@@ -6,6 +6,7 @@ import { DEMO_ROUTES } from "../../src/transport/demo-topology.ts";
 import { createDummyTrace } from "../../src/transport/dummy-trace.ts";
 
 const START = 1_000_000;
+const SETTLE_SECONDS = 5;
 let now = START;
 let sequence = 0;
 let detector: IncidentDetector;
@@ -13,7 +14,7 @@ let detector: IncidentDetector;
 beforeEach(() => {
   now = START;
   sequence = 0;
-  detector = new IncidentDetector(() => now);
+  detector = new IncidentDetector(SETTLE_SECONDS, () => now);
 });
 
 function call(change: Partial<CommunicationEvent>): CommunicationEvent {
@@ -85,6 +86,32 @@ describe("IncidentDetector", () => {
     expect(detector.check()).toBeUndefined();
     now += 4000;
     expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("still blames the callee when its failures keep arriving late", () => {
+    detector = new IncidentDetector(15, () => now);
+    const waiting: { at: number; event: CommunicationEvent }[] = [];
+    for (let second = 0; second < 90; second++) {
+      const [entry, query] = requestFailingAtDb();
+      if (entry !== undefined) detector.record(entry);
+      if (query !== undefined) waiting.push({ at: now + 11_000, event: query });
+      for (const { at, event } of waiting) if (at === now) detector.record(event);
+      expect([undefined, "db"]).toContain(detector.check()?.cause);
+      now += 1000;
+    }
+    expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("counts the entry service as affected even if its own caller was not drawn", () => {
+    repeat(6, () => [call({ parentSpanId: "undrawn" })]);
+    now += 6000;
+    expect(detector.check()?.affected).toEqual(["web"]);
+  });
+
+  it("lists the services nearest to the cause first", () => {
+    repeat(6, () => [...requestFailingAtDb(), call({ source: "batch", target: "db" })]);
+    now += 6000;
+    expect(detector.check()?.affected).toEqual(["api", "batch", "web"]);
   });
 
   it("ignores a few failures, or a low rate", () => {

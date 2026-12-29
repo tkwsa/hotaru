@@ -1,37 +1,47 @@
+import type { FindTraceEvents } from "../../model/history.ts";
 import type { Incident } from "../../model/incident.ts";
+import type { Trace } from "../../model/trace.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
-import { TRACES } from "../../stores/traces.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
+import { useTraceSearch } from "../traces/use-trace-search.ts";
 
 type IncidentBannerProps = {
-  incident: Incident | undefined;
+  incident: Incident;
+  findInHistory: FindTraceEvents;
   inspector: Inspector;
   onDismiss: () => void;
 };
 
 /** 失敗が増えたときに出す知らせ。原因の疑いと影響範囲を示し、失敗したトレースへ案内する */
-export function IncidentBanner({ incident, inspector, onDismiss }: IncidentBannerProps) {
-  const t = useMessages().incident;
+export function IncidentBanner({
+  incident,
+  findInHistory,
+  inspector,
+  onDismiss,
+}: IncidentBannerProps) {
+  const { incident: t, traces } = useMessages();
   const locale = useLocale(selectLocale);
-  if (incident === undefined) {
-    return null;
-  }
   const { cause, failureCount, callCount, since, affected, traceId } = incident;
+  const { status, search } = useTraceSearch(findInHistory, inspector, openUnderCause);
+  const statusText = {
+    idle: "",
+    searching: traces.searching,
+    missing: traces.notInHistory,
+    failed: traces.searchFailed,
+  }[status];
 
-  function openFailedTrace(): void {
-    // トレースから戻ったとき、原因のサービスの一覧に着くようにする
+  /** トレースから戻ったとき、原因のサービスの一覧に着くようにする */
+  function openUnderCause(trace: Trace): void {
     inspector.select({ kind: "node", id: cause });
-    // 流量が多いと、もう捨てられていることがある。そのときはサービスの詳細だけを出す
-    const trace = TRACES.findById(traceId);
-    if (trace !== undefined) {
-      inspector.openTrace(trace);
-    }
+    inspector.openTrace(trace);
   }
 
   return (
     <section className="incident" aria-label={t.label}>
       {/* 件数は毎秒変わるので、読み上げるのは見出しだけにする */}
-      <h2 role="alert">{t.title(cause)}</h2>
+      <div role="alert">
+        <h2>{t.title(cause)}</h2>
+      </div>
       <p>
         {t.summary(Math.round((failureCount / callCount) * 100), failureCount)}
         {" / "}
@@ -41,12 +51,13 @@ export function IncidentBanner({ incident, inspector, onDismiss }: IncidentBanne
       </p>
       {affected.length > 0 && <p>{t.affected(affected)}</p>}
       <div className="incident-actions">
-        <button type="button" onClick={openFailedTrace}>
+        <button type="button" onClick={search.bind(undefined, traceId)}>
           {t.openTrace}
         </button>
         <button type="button" onClick={onDismiss}>
           {t.dismiss}
         </button>
+        <span role="status">{statusText}</span>
       </div>
     </section>
   );
