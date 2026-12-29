@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { FetchEvents } from "../../model/history.ts";
 import { PastPlayer } from "../../model/past-player.ts";
-import { seekTarget } from "../../model/seek-target.ts";
+import { hasCaughtUp, seekTarget } from "../../model/seek-target.ts";
 import { playPast, showLive, showPast } from "../../stores/past-view.ts";
 import type { ViewSource } from "../../transport/view-source.ts";
 import { type LoadedTimeline, settledToNow } from "./use-timeline.ts";
@@ -64,7 +64,7 @@ export function usePastPlayback(
     player.advance(deltaMs, speed);
     setPosition(player.position);
     setFailed(player.failed);
-    if (loaded !== undefined && player.position >= settledToNow(loaded)) {
+    if (loaded !== undefined && hasCaughtUp(player.position, settledToNow(loaded))) {
       goLive();
     }
   });
