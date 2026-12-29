@@ -13,7 +13,7 @@ and failed calls fly in red.
 
 **[Live demo](https://hotaru.tkwsa.dev/demo/)** · [Website](https://hotaru.tkwsa.dev)
 
-![Services connected by lines, with particles of light flowing along them; some are red](docs/images/hotaru.png)
+![Services connected by lines, with particles of light flowing along them; one is red, above a bar of calls and errors over time](docs/images/hotaru.png)
 
 ## Features
 
@@ -28,7 +28,7 @@ and failed calls fly in red.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particles of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: ten calls on a timeline, three of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 
