@@ -2,7 +2,7 @@ import type { CommunicationEvent } from "./communication-event.ts";
 import { isEdgeHighlighted, type Selection } from "./selection.ts";
 import { addToTrace, createTrace, normalizeTraceId, type Trace } from "./trace.ts";
 
-export const MAX_TRACES = 200;
+const MAX_TRACES = 200;
 
 export type TraceQuery = { selection: Selection; errorsOnly: boolean; limit: number };
 

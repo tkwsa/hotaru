@@ -51,12 +51,9 @@ export const EN_MESSAGES: Messages = {
     replay: "Replay",
     stopReplay: "Stop",
     searchById: "Find by trace ID",
-    notFound(limit) {
-      return `Not among the latest ${limit.toLocaleString("en")} traces`;
-    },
-    notInHistory: "Not in the server's history",
-    searching: "Searching the server's history…",
-    searchFailed: "Could not search the server's history",
+    notInHistory: "Not in the history",
+    searching: "Searching the history…",
+    searchFailed: "Could not search the history",
     callCount(count) {
       const unit = count === 1 ? "call" : "calls";
       return `${count.toLocaleString("en")} ${unit}`;

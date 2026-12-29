@@ -13,7 +13,7 @@ and failed calls fly in red.
 
 **[Live demo](https://hotaru.tkwsa.dev/demo/)** · [Website](https://hotaru.tkwsa.dev)
 
-![Services connected by lines, with particles of light flowing along them; some are red](docs/images/hotaru.png)
+![Services connected by lines, with particles of light flowing along them; one is red, above a bar of calls and errors over time](docs/images/hotaru.png)
 
 ## Features
 
@@ -22,13 +22,13 @@ and failed calls fly in red.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
-- **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. This needs the server, so the live demo does not have it.
+- **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: eleven calls on a timeline, four of them failed, a line marking the current moment, and the particles of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: ten calls on a timeline, three of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 

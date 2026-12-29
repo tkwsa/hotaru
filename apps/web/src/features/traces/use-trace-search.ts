@@ -13,9 +13,9 @@ export type TraceSearchControl = {
   cancel: () => void;
 };
 
-/** ID でトレースを探して開く。ブラウザが覚えていなければ、サーバーの履歴（あれば）から探す */
+/** ID でトレースを探して開く。直近のトレースに無ければ、履歴から探す */
 export function useTraceSearch(
-  findInHistory: FindTraceEvents | undefined,
+  findInHistory: FindTraceEvents,
   view: InspectorView,
   onOpen: (trace: Trace) => void,
 ): TraceSearchControl {
@@ -46,10 +46,6 @@ export function useTraceSearch(
     const known = TRACES.findById(id);
     if (known !== undefined) {
       open(known);
-      return;
-    }
-    if (findInHistory === undefined) {
-      setStatus("missing");
       return;
     }
     const controller = new AbortController();

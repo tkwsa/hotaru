@@ -1,3 +1,4 @@
+import { createEventHistory } from "../model/event-history.ts";
 import type { History } from "../model/history.ts";
 import { defaultServerUrl, type SourceEnv } from "./create-source.ts";
 import { parseTimeline, parseTraceResponse, parseWindow } from "./parse-history.ts";
@@ -11,13 +12,13 @@ export function apiUrl(serverUrl: string, path: string): string {
   return url.href;
 }
 
-/** サーバーの履歴を読む。サーバーにつながないデモでは undefined */
+/** サーバーの履歴を読む。サーバーにつながないデモでは、ブラウザの中に記録する */
 export function createHistory(
   env: SourceEnv,
   location: Pick<Location, "protocol" | "host">,
-): History | undefined {
+): History {
   if (env.MODE !== "server") {
-    return undefined;
+    return createEventHistory();
   }
   const serverUrl = env.VITE_SERVER_URL || defaultServerUrl(location);
 

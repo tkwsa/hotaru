@@ -56,9 +56,7 @@ export type Messages = {
     replay: string;
     stopReplay: string;
     searchById: string;
-    /** limit は探した範囲（覚えているトレースの上限） */
-    notFound: (limit: number) => string;
-    /** サーバーの履歴まで探しても無かった */
+    /** 履歴まで探しても無かった */
     notInHistory: string;
     searching: string;
     searchFailed: string;
