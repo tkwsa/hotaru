@@ -53,7 +53,7 @@ func TestAssemblerLinksCallWhoseCalleeArrivesLater(t *testing.T) {
 	if got := a.Expire(arrival.Add(10 * time.Second)); len(got) != 1 || got[0].ParentSpanID != "s0" {
 		t.Errorf("expired events = %+v, want one with parent s0", got)
 	}
-	if n := len(a.internal.parents); n != 0 {
+	if n := len(a.undrawn.parents); n != 0 {
 		t.Errorf("%d internal spans still held", n)
 	}
 }
@@ -61,8 +61,11 @@ func TestAssemblerLinksCallWhoseCalleeArrivesLater(t *testing.T) {
 func TestAssemblerBoundsInternalSpans(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, 2)
 	a.Add(arrival, internalSpan("i1", "i2"), internalSpan("i2", "i1"), internalSpan("i3", "s1"))
-	if n := len(a.internal.parents); n != 2 {
+	if n := len(a.undrawn.parents); n != 2 {
 		t.Errorf("holds %d internal spans, want 2", n)
+	}
+	if first, again := a.TakeUnlinked(), a.TakeUnlinked(); first != 1 || again != 0 {
+		t.Errorf("TakeUnlinked() = %d then %d, want 1 then 0", first, again)
 	}
 	// Spans that name each other as parents must not hang the server.
 	if got := a.Add(arrival, queryIn("i1")); len(got) != 1 {
@@ -79,5 +82,39 @@ func TestSpansFromTracesKeepsInternalSpans(t *testing.T) {
 	want := Span{TraceID: traceIDHex, SpanID: "5e00000000000001", ParentSpanID: clientIDHex, Side: SideInternal}
 	if len(spans) != 1 || spans[0] != want {
 		t.Errorf("spans = %+v, want %+v", spans, want)
+	}
+}
+
+func TestAssemblerLinksCallsAcrossUndrawnCallees(t *testing.T) {
+	toItself := calleeSpan()
+	toItself.Service = "orders"
+	self := callerSpan()
+	self.ParentSpanID = "s0"
+
+	message := callerSpan()
+	message.FanOut = true
+	redelivered := calleeSpan()
+	redelivered.SpanID = "s2"
+
+	tests := map[string]struct {
+		spans []Span
+		want  string
+	}{
+		"a service calling itself": {[]Span{queryIn("s1"), toItself, self}, "s0"},
+		"a redelivered message":    {[]Span{message, calleeSpan(), redelivered, queryIn("s2")}, "c1"},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			events := NewAssembler(DefaultPairTimeout, DefaultMaxPending).Add(arrival, tt.spans...)
+			for _, e := range events {
+				if e.SpanID == "q1" {
+					if e.ParentSpanID != tt.want {
+						t.Errorf("parent = %q, want %q", e.ParentSpanID, tt.want)
+					}
+					return
+				}
+			}
+			t.Errorf("events = %+v, want the query", events)
+		})
 	}
 }

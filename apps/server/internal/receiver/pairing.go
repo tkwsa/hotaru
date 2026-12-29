@@ -21,13 +21,22 @@ type pendingCallee struct {
 	arrived time.Time
 }
 
-// pair returns the event for a call to callee. A service that reports
-// several spans for one message, such as on redelivery, is drawn once.
-func (c *pendingCaller) pair(callee Span) []event.CommunicationEvent {
-	if slices.Contains(c.services, callee.Service) {
+// pair returns the event for a call from c to callee. A service that reports
+// several spans for one message, such as on redelivery, is drawn once. Calls
+// made in a callee that is not drawn belong to the closest call that is.
+func (a *Assembler) pair(c *pendingCaller, callee Span, now time.Time) []event.CommunicationEvent {
+	seen := slices.Contains(c.services, callee.Service)
+	if !seen {
+		c.services = append(c.services, callee.Service)
+	}
+	switch {
+	case callee.Service == c.span.Service:
+		a.undrawn.add(callee, c.span.ParentSpanID, now)
+		return nil
+	case seen:
+		a.undrawn.add(callee, c.span.SpanID, now)
 		return nil
 	}
-	c.services = append(c.services, callee.Service)
 	return pairEvent(c.span, callee)
 }
 
@@ -43,14 +52,14 @@ func (a *Assembler) addCaller(s Span, now time.Time) []event.CommunicationEvent 
 
 	caller := &pendingCaller{span: s, arrived: now}
 	if !s.FanOut && len(waiting) > 0 {
-		return caller.pair(waiting[0].span)
+		return a.pair(caller, waiting[0].span, now)
 	}
 	if a.hasRoom() {
 		a.callers[key] = caller
 	}
 	var events []event.CommunicationEvent
 	for _, callee := range waiting {
-		events = append(events, caller.pair(callee.span)...)
+		events = append(events, a.pair(caller, callee.span, now)...)
 	}
 	return events
 }
@@ -61,7 +70,7 @@ func (a *Assembler) addCallee(s Span, now time.Time) []event.CommunicationEvent 
 		if !caller.span.FanOut {
 			delete(a.callers, key)
 		}
-		return caller.pair(s)
+		return a.pair(caller, s, now)
 	}
 	if a.hasRoom() {
 		a.callees[key] = append(a.callees[key], pendingCallee{span: s, arrived: now})

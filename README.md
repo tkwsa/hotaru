@@ -28,7 +28,7 @@ and failed calls fly in red.
 
 ![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
 
-![A trace being replayed: ten calls on a timeline, three of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
+![A trace being replayed: nine calls on a timeline, each indented under the call that made it, four of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route](docs/images/hotaru-trace.png)
 
 ## Quick start
 
@@ -102,6 +102,9 @@ target service:
 | Caller span whose callee never reports (for example, an external API)                                       | after 10 seconds, a call to `peer.service`, `server.address` or a similar attribute                                                         |
 | Callee span with no caller, root spans                                                                      | ignored                                                                                                                                     |
 | Internal span                                                                                               | not drawn, but used to tell which call the calls inside it were made for                                                                    |
+
+A call is shown without its caller if the spans between the two reach hotaru
+after the call was drawn, for example in a later export batch.
 
 A message with several consumers (fan-out) becomes one call per consuming
 service, as long as each consumer reports within 10 seconds of the producer.

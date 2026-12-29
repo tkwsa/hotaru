@@ -75,4 +75,8 @@ func (r *Receiver) reportDrops() {
 		r.logger.Warn("drop spans: too many waiting for the other end of their call",
 			"count", n, "maxPending", DefaultMaxPending)
 	}
+	if n := r.assembler.TakeUnlinked(); n > 0 {
+		r.logger.Warn("some calls may be shown without their caller: too many internal spans",
+			"count", n, "maxPending", DefaultMaxPending)
+	}
 }

@@ -36,9 +36,9 @@ type Assembler struct {
 	callees map[spanKey][]pendingCallee
 	// calleeCount is the number of spans in callees.
 	calleeCount int
-	// internal outlives a caller span that waits for its callee: a span ends,
+	// undrawn outlives a caller span that waits for its callee: a span ends,
 	// and is exported, no earlier than the ones inside it.
-	internal ancestry
+	undrawn ancestry
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
 }
@@ -51,7 +51,7 @@ func NewAssembler(pairTimeout time.Duration, maxPending int) *Assembler {
 		maxPending:  maxPending,
 		callers:     map[spanKey]*pendingCaller{},
 		callees:     map[spanKey][]pendingCallee{},
-		internal:    ancestry{capacity: maxPending, parents: map[spanKey]internalParent{}},
+		undrawn:     ancestry{capacity: maxPending, parents: map[spanKey]undrawnParent{}},
 	}
 }
 
@@ -64,20 +64,19 @@ func (a *Assembler) Add(now time.Time, spans ...Span) []event.CommunicationEvent
 
 	for i := range spans {
 		if spans[i].Side == SideInternal {
-			a.internal.add(spans[i], now)
+			a.undrawn.add(spans[i], spans[i].ParentSpanID, now)
 		}
 	}
 	var events []event.CommunicationEvent
 	for i := range spans {
 		events = append(events, a.add(spans[i], now)...)
 	}
-	return a.internal.skipInternal(events)
+	return a.undrawn.skipUndrawn(events)
 }
 
 // add returns the events s completes: several if it is a producer whose
 // consumers reported first.
 func (a *Assembler) add(s Span, now time.Time) []event.CommunicationEvent {
-
 	switch s.Side {
 	case SideCaller:
 		if s.Terminal {
@@ -90,7 +89,6 @@ func (a *Assembler) add(s Span, now time.Time) []event.CommunicationEvent {
 			return nil
 		}
 		return a.addCallee(s, now)
-	case SideInternal:
 	}
 	return nil
 }

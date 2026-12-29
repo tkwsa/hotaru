@@ -43,8 +43,8 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 			a.callees[key] = waiting[expired:]
 		}
 	}
-	events = a.internal.skipInternal(events)
-	a.internal.expire(deadline)
+	events = a.undrawn.skipUndrawn(events)
+	a.undrawn.expire(deadline)
 	return events
 }
 
@@ -62,6 +62,16 @@ func (a *Assembler) TakeOverflow() int {
 	defer a.mu.Unlock()
 	n := a.overflow
 	a.overflow = 0
+	return n
+}
+
+// TakeUnlinked returns the number of undrawn spans that were not remembered
+// because there were too many, and resets it.
+func (a *Assembler) TakeUnlinked() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	n := a.undrawn.dropped
+	a.undrawn.dropped = 0
 	return n
 }
 
