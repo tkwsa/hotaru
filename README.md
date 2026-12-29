@@ -217,6 +217,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |
 | `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                   |
+| `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                          |
 | `-demo`            | `false`          | Generate fake traffic                                                                                               |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond

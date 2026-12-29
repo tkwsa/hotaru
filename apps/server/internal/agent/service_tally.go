@@ -56,8 +56,8 @@ func (t serviceTally) stats() []serviceStats {
 			Places:  c.placeStats(),
 		}
 		if c.Calls > 0 {
-			s.ErrorRate = float64(c.Errors) / float64(c.Calls)
-			s.AverageMs = c.totalMs / float64(c.Calls)
+			errorRate, averageMs := float64(c.Errors)/float64(c.Calls), c.totalMs/float64(c.Calls)
+			s.ErrorRate, s.AverageMs = &errorRate, &averageMs
 		}
 		slices.Sort(s.Callers)
 		all = append(all, s)

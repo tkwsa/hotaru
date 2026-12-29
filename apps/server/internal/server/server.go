@@ -51,8 +51,10 @@ func New(opts Options) *Server {
 	mux.HandleFunc("GET /api/logs", s.handleLogs)
 	mux.HandleFunc("GET /healthz", healthz)
 	if opts.MCP {
-		tools := agent.Handler(agent.Options{History: s.history, Logs: s.logs, Logger: logger})
-		mux.Handle("/mcp", s.rejectOtherOrigins(tools))
+		tools := s.rejectOtherOrigins(agent.Handler(agent.Options{History: s.history, Logs: s.logs, Logger: logger}))
+		// "/mcp" for every method would conflict with "GET /" below.
+		mux.Handle("POST /mcp", tools)
+		mux.Handle("GET /mcp", tools)
 	}
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))

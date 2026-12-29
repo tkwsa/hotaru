@@ -47,3 +47,14 @@ func TestMCPRefusesWebPages(t *testing.T) {
 		}
 	}
 }
+
+func TestMCPWorksWithWebDir(t *testing.T) {
+	s := New(Options{HistorySize: 10, MCP: true, WebDir: t.TempDir()})
+	if code := postMCP(t, s, "").Code; code != http.StatusOK {
+		t.Errorf("POST /mcp = %d, want 200", code)
+	}
+	if code := get(t, s, "/mcp", "").Code; code != http.StatusMethodNotAllowed {
+		t.Errorf("GET /mcp = %d, want 405 rather than a missing file", code)
+	}
+	getOK(t, s, "/", "")
+}

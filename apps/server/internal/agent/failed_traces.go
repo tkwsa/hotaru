@@ -2,6 +2,8 @@ package agent
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -18,6 +20,7 @@ type failedTracesInput struct {
 }
 
 type failedTracesOutput struct {
+	period
 	Traces []failedTrace `json:"traces"`
 }
 
@@ -46,13 +49,17 @@ func (t *tools) findFailedTraces(_ context.Context, _ *mcp.CallToolRequest, in f
 	if limit <= 0 {
 		limit = defaultTraces
 	}
-	failures := failureTimes{service: in.Service, latest: map[string]int64{}}
-	t.history.Each(since(in.Minutes), failures.add)
+	looked := t.lastMinutes(in.Minutes)
+	failures := failureTimes{service: strings.TrimSpace(in.Service), latest: map[string]int64{}}
+	t.history.Each(looked.from, failures.add)
+	if failures.service != "" && !failures.known {
+		return nil, failedTracesOutput{}, fmt.Errorf("no calls from or to %q since %s: list_services shows the names", failures.service, looked.CoveredFrom)
+	}
 	found := traceTally{}
 	for _, id := range failures.newest(min(limit, maxTraces)) {
 		found[id] = &failedTrace{TraceID: id, FailedCalls: []failedCall{}}
 	}
 	// Again over the whole history, since a trace may have started earlier.
 	t.history.Each(0, found.add)
-	return nil, failedTracesOutput{Traces: found.newestFirst()}, nil
+	return nil, failedTracesOutput{period: looked, Traces: found.newestFirst()}, nil
 }

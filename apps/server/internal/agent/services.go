@@ -16,6 +16,7 @@ type servicesInput struct {
 }
 
 type servicesOutput struct {
+	period
 	Services []serviceStats `json:"services"`
 }
 
@@ -27,12 +28,13 @@ type placeStats struct {
 type serviceStats struct {
 	Service string `json:"service"`
 	counts
-	ErrorRate float64 `json:"errorRate" jsonschema:"from 0 to 1"`
-	AverageMs float64 `json:"averageMs"`
-	MaxMs     float64 `json:"maxMs"`
+	// Nil if there were no calls, since 0 would look healthy.
+	ErrorRate *float64 `json:"errorRate,omitempty" jsonschema:"from 0 to 1, absent if there were no calls"`
+	AverageMs *float64 `json:"averageMs,omitempty"`
+	MaxMs     float64  `json:"maxMs"`
 	// Callers is empty for a service that only makes calls.
 	Callers []string     `json:"callers"`
-	Places  []placeStats `json:"places,omitempty" jsonschema:"the pods or hosts it runs on, the most failures first, if reported"`
+	Places  []placeStats `json:"places,omitempty" jsonschema:"the pods or hosts it runs on, if reported: at most 10, the most failures first"`
 }
 
 func (t *tools) listServices(_ context.Context, _ *mcp.CallToolRequest, in servicesInput) (*mcp.CallToolResult, servicesOutput, error) {
@@ -40,6 +42,7 @@ func (t *tools) listServices(_ context.Context, _ *mcp.CallToolRequest, in servi
 		return nil, servicesOutput{}, errNoHistory
 	}
 	tally := serviceTally{}
-	t.history.Each(since(in.Minutes), tally.add)
-	return nil, servicesOutput{Services: tally.stats()}, nil
+	looked := t.lastMinutes(in.Minutes)
+	t.history.Each(looked.from, tally.add)
+	return nil, servicesOutput{period: looked, Services: tally.stats()}, nil
 }

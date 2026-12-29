@@ -39,21 +39,6 @@ func NewStore(capacity int) *Store {
 // Enabled reports whether the store keeps anything.
 func (s *Store) Enabled() bool { return s.capacity > 0 }
 
-// Each calls visit with every recorded event that started at from or later, in
-// Unix milliseconds, in the order they were added. visit must not keep the
-// pointer or call the store.
-func (s *Store) Each(from int64, visit func(*event.CommunicationEvent)) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	for _, part := range s.parts() {
-		for i := range part {
-			if part[i].event.StartedAt >= from {
-				visit(&part[i].event)
-			}
-		}
-	}
-}
-
 // Add records e, which arrived at now.
 func (s *Store) Add(e event.CommunicationEvent, now time.Time) {
 	if s.capacity <= 0 {

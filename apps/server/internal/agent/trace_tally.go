@@ -3,7 +3,6 @@ package agent
 import (
 	"cmp"
 	"slices"
-	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
@@ -11,22 +10,26 @@ import (
 // maxFailedCalls bounds the failed calls listed for one trace.
 const maxFailedCalls = 20
 
-// failureTimes finds when each trace last failed.
+// failureTimes finds when each trace last failed, for calls from or to service
+// unless it is empty.
 type failureTimes struct {
 	service string
-	latest  map[string]int64
+	// known is whether service made or received any call.
+	known  bool
+	latest map[string]int64
 }
 
-func (f failureTimes) add(e *event.CommunicationEvent) {
-	if e.Status != event.StatusError || e.TraceID == "" {
+func (f *failureTimes) add(e *event.CommunicationEvent) {
+	if f.service != "" && f.service != e.Source && f.service != e.Target {
 		return
 	}
-	if f.service == "" || f.service == e.Source || f.service == e.Target {
+	f.known = true
+	if e.Status == event.StatusError && e.TraceID != "" {
 		f.latest[e.TraceID] = max(f.latest[e.TraceID], e.StartedAt)
 	}
 }
 
-func (f failureTimes) newest(limit int) []string {
+func (f *failureTimes) newest(limit int) []string {
 	ids := make([]string, 0, len(f.latest))
 	for id := range f.latest {
 		ids = append(ids, id)
@@ -35,7 +38,7 @@ func (f failureTimes) newest(limit int) []string {
 	return ids[:min(len(ids), limit)]
 }
 
-func (f failureTimes) compare(a, b string) int {
+func (f *failureTimes) compare(a, b string) int {
 	return cmp.Or(cmp.Compare(f.latest[b], f.latest[a]), cmp.Compare(a, b))
 }
 
@@ -62,7 +65,7 @@ func (t traceTally) newestFirst() []failedTrace {
 		if trace.Calls == 0 {
 			continue // dropped from the history in the meantime
 		}
-		trace.StartedAt = time.UnixMilli(trace.startedMs).UTC().Format(time.RFC3339Nano)
+		trace.StartedAt = formatTime(trace.startedMs)
 		slices.SortStableFunc(trace.FailedCalls, compareFailedCalls)
 		trace.FailedCalls = trace.FailedCalls[:min(len(trace.FailedCalls), maxFailedCalls)]
 		traces = append(traces, *trace)
