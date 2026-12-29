@@ -43,8 +43,9 @@ describe("history responses", () => {
 });
 
 describe("createHistory", () => {
-  it("has no history in the demo", () => {
-    expect(createHistory({ MODE: "production" }, LOCATION)).toBeUndefined();
+  it("records in the browser in the demo", () => {
+    expect(createHistory({ MODE: "production" }, LOCATION).record).toBeDefined();
+    expect(createHistory({ MODE: "server" }, LOCATION).record).toBeUndefined();
   });
 
   it("asks the server and rejects when it fails", async () => {
@@ -56,12 +57,12 @@ describe("createHistory", () => {
     vi.stubGlobal("fetch", fetchStub);
     const history = createHistory({ MODE: "server" }, LOCATION);
 
-    await expect(history?.findTraceEvents("a/b?c", SIGNAL)).resolves.toHaveLength(1);
-    await history?.fetchEvents(1, 2, SIGNAL);
+    await expect(history.findTraceEvents("a/b?c", SIGNAL)).resolves.toHaveLength(1);
+    await history.fetchEvents(1, 2, SIGNAL);
     expect(fetchStub.mock.calls.map(([url]) => url)).toEqual([
       "http://localhost:8080/api/traces/a%2Fb%3Fc",
       "http://localhost:8080/api/events?from=1&to=2",
     ]);
-    await expect(history?.fetchTimeline(SIGNAL)).rejects.toThrow("502");
+    await expect(history.fetchTimeline(SIGNAL)).rejects.toThrow("502");
   });
 });

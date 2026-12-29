@@ -45,6 +45,9 @@ export function App() {
   useEffect(function recordTraces() {
     return SOURCE.subscribeEvents(TRACES.record);
   }, []);
+  useEffect(function recordHistory() {
+    return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);
+  }, []);
 
   return (
     <main className="app">
@@ -77,10 +80,10 @@ export function App() {
           })}
         </ul>
         <p className="hint">{t.hint}</p>
-        <TraceSearch findInHistory={HISTORY?.findTraceEvents} inspector={inspector} />
+        <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       </header>
       <InspectorPanel inspector={inspector} />
-      {HISTORY !== undefined && <TimeBar history={HISTORY} view={VIEW} />}
+      <TimeBar history={HISTORY} view={VIEW} />
     </main>
   );
 }

@@ -1,13 +1,11 @@
 import { useState } from "react";
 import type { FindTraceEvents } from "../../model/history.ts";
-import { MAX_TRACES } from "../../model/trace-buffer.ts";
 import { useMessages } from "../../stores/locale.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { useTraceSearch } from "./use-trace-search.ts";
 
 type TraceSearchProps = {
-  /** サーバーの履歴を探す関数。サーバーが無いデモでは undefined */
-  findInHistory: FindTraceEvents | undefined;
+  findInHistory: FindTraceEvents;
   inspector: Inspector;
 };
 
@@ -19,7 +17,7 @@ export function TraceSearch({ findInHistory, inspector }: TraceSearchProps) {
   const statusText = {
     idle: "",
     searching: t.traces.searching,
-    missing: findInHistory === undefined ? t.traces.notFound(MAX_TRACES) : t.traces.notInHistory,
+    missing: t.traces.notInHistory,
     failed: t.traces.searchFailed,
   }[status];
 
