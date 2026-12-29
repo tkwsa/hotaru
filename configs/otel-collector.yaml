@@ -30,7 +30,7 @@ processors:
 exporters:
   otlp_http/hotaru:
     endpoint: ${env:HOTARU_OTLP_ENDPOINT:-http://localhost:4319}
-    # hotaru accepts binary protobuf, plain or gzip.
+    # hotaru also accepts JSON; protobuf is smaller.
     encoding: proto
     compression: gzip
     sending_queue:

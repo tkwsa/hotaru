@@ -14,7 +14,6 @@ import (
 const TracesPath = "/v1/traces"
 
 const (
-	protobufContentType = "application/x-protobuf"
 	// maxBodyBytes bounds a request body after decompression.
 	maxBodyBytes = 16 << 20
 	expireEvery  = time.Second
@@ -29,9 +28,8 @@ type Options struct {
 	Logger  *slog.Logger
 }
 
-// Receiver serves the OTLP/HTTP traces endpoint. It accepts the binary
-// protobuf encoding, plain or gzip-compressed, which is what the
-// OpenTelemetry Collector's otlp_http exporter sends by default.
+// Receiver serves the OTLP traces endpoints: HTTP with protobuf or JSON, and
+// gRPC, each plain or gzip-compressed.
 //
 // Events beyond DefaultEventsPerSecond are recorded but not published, so that a large batch
 // of spans does not overflow the browsers' buffers and disconnect them.
@@ -60,10 +58,20 @@ func New(opts Options) *Receiver {
 	return r
 }
 
-// Handler serves POST /v1/traces.
+// Protocols are the HTTP versions a server of Handler must speak: gRPC runs
+// over HTTP/2, without TLS here.
+func Protocols() *http.Protocols {
+	p := &http.Protocols{}
+	p.SetHTTP1(true)
+	p.SetUnencryptedHTTP2(true)
+	return p
+}
+
+// Handler serves OTLP/HTTP and OTLP/gRPC.
 func (r *Receiver) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+TracesPath, r.handleTraces)
+	mux.HandleFunc("POST "+grpcExportPath, r.handleGRPC)
 	return mux
 }
 

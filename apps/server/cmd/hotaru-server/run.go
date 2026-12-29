@@ -40,7 +40,9 @@ func run(cfg config, logger *slog.Logger) error {
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
 		recv := receiver.New(receiver.Options{Record: srv.Record, Publish: srv.Publish, Logger: logger})
-		httpServers = append(httpServers, newHTTPServer(cfg.otlpAddr, recv.Handler()))
+		otlpServer := newHTTPServer(cfg.otlpAddr, recv.Handler())
+		otlpServer.Protocols = receiver.Protocols()
+		httpServers = append(httpServers, otlpServer)
 		go recv.Run(ctx)
 	}
 

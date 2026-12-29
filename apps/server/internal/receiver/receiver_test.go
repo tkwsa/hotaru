@@ -114,7 +114,9 @@ func TestReceiverRejectsBadRequests(t *testing.T) {
 		body        []byte
 		want        int
 	}{
-		{"json", "application/json", "", []byte("{}"), http.StatusUnsupportedMediaType},
+		{"text", "text/plain", "", []byte("{}"), http.StatusUnsupportedMediaType},
+		{"broken json", "application/json", "", []byte("{"), http.StatusBadRequest},
+		{"json with an ID that is not hex", "application/json", "", []byte(`{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"zzzz"}]}]}]}`), http.StatusBadRequest},
 		{"unknown encoding", "application/x-protobuf", "br", []byte{}, http.StatusUnsupportedMediaType},
 		{"broken gzip", "application/x-protobuf", "gzip", []byte("not gzip"), http.StatusBadRequest},
 		{"broken protobuf", "application/x-protobuf", "", []byte{0xff, 0xff, 0xff}, http.StatusBadRequest},
