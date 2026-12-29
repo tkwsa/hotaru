@@ -1,6 +1,7 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
 import type { ViewSource } from "../transport/view-source.ts";
 import { useCommunicationStats } from "./communication-stats.ts";
+import { recordRoutes } from "./grouping.ts";
 import { TRACES } from "./traces.ts";
 
 /** グラフ・集計・トレース一覧を、まとめて空の過去に切り替える。過去の別の時刻に飛ぶときも呼ぶ */
@@ -21,6 +22,7 @@ export function playPast(view: ViewSource, events: readonly CommunicationEvent[]
   useCommunicationStats.getState().recordPast(events);
   for (const event of events) {
     TRACES.recordPast(event);
+    recordRoutes(event);
     view.publishPast(event);
   }
 }

@@ -140,7 +140,8 @@ report within about 10 seconds, such as one that was refused, counts as
 `server.address`). Otherwise it goes to a node of its own.
 
 Once a host name arrives, a switch in the top left panel groups the graph by
-host. Select a host to see the calls and error rate of each service on it.
+host. Select a host to see the services on it, with the calls each received and its
+error rate.
 Callers and services whose host is not known share the node "unknown", and
 calls within one host are not drawn.
 

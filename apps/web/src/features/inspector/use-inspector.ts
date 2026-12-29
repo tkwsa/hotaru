@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
-import { endsOf, type Grouping } from "../../model/grouping.ts";
+import { endsOf, type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { edgeKey } from "../../model/topology.ts";
 import { buildTimeline, type Trace, type TraceTimeline } from "../../model/trace.ts";
@@ -44,16 +44,12 @@ export function useInspector(grouping: Grouping): Inspector {
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
       if (focusedCall !== undefined) {
-        return { kind: "edge", ...endsOf(focusedCall, grouping) };
+        return highlightCall(grouping, focusedCall);
       }
       if (timeline !== undefined) {
         return { kind: "trace", edges: edgesOf(timeline, grouping) };
       }
-      // 切り替える前に選んだものは、今のグラフには無い
-      if (grouping === "host") {
-        return selection?.kind === "host" ? { kind: "node", id: selection.id } : undefined;
-      }
-      return selection;
+      return highlightOf(grouping, selection);
     },
     [selection, timeline, focusedCall, grouping],
   );

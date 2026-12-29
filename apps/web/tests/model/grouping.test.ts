@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
 import {
   betweenHosts,
+  highlightCall,
+  highlightOf,
   isCallOf,
   replayBetweenHosts,
   selectionIn,
@@ -10,10 +12,6 @@ import { servicesOn } from "../../src/model/host-stats.ts";
 import { createReplay } from "../../src/model/replay.ts";
 import { addToTrace, buildTimeline, createTrace } from "../../src/model/trace.ts";
 import { type EdgeStats, recordEvent } from "../../src/model/traffic-stats.ts";
-import { hostTopology, useGrouping } from "../../src/stores/grouping.ts";
-import { createHostSource } from "../../src/transport/host-source.ts";
-import { SourceHub } from "../../src/transport/source-hub.ts";
-import { ViewSource } from "../../src/transport/view-source.ts";
 
 function call(overrides: Partial<CommunicationEvent> = {}): CommunicationEvent {
   return {
@@ -81,42 +79,34 @@ describe("servicesOn", () => {
       { service: "mail", count: 1, errorCount: 1 },
       { service: "api", count: 2, errorCount: 0 },
     ]);
+    // 呼び出すだけのサービスも、動いているホストに出す
+    expect(servicesOn(edges.values(), "node-a")).toEqual([
+      { service: "app", count: 0, errorCount: 0 },
+      { service: "web", count: 0, errorCount: 0 },
+    ]);
     expect(servicesOn(edges.values(), "unknown")).toEqual([
       { service: "db", count: 1, errorCount: 0 },
     ]);
   });
 });
 
-describe("host graph", () => {
-  beforeEach(() => {
-    useGrouping.setState({ hostEdges: new Map(), hasHosts: false });
+describe("highlight", () => {
+  it("leaves out what was picked in the other graph", () => {
+    const host = { kind: "host", id: "node-a" } as const;
+    const service = { kind: "node", id: "api" } as const;
+    expect(highlightOf("host", host)).toEqual({ kind: "node", id: "node-a" });
+    expect(highlightOf("service", host)).toBeUndefined();
+    expect(highlightOf("service", service)).toBe(service);
+    expect(highlightOf("host", service)).toBeUndefined();
   });
 
-  it("is offered once a host is known, and keeps every host seen", () => {
-    const { record } = useGrouping.getState();
-    record(call({ sourcePlace: undefined, targetPlace: undefined }));
-    expect(useGrouping.getState().hasHosts).toBe(false);
-    record(call());
-    record(call({ sourcePlace: { host: "node-c" }, targetPlace: { host: "node-c" } }));
-    expect(useGrouping.getState().hasHosts).toBe(true);
-    const { nodes, edges } = hostTopology();
-    expect(nodes.map((node) => node.id)).toEqual(["unknown", "node-a", "node-b", "node-c"]);
-    expect(edges).toEqual([{ source: "node-a", target: "node-b" }]);
-  });
-
-  it("follows the view, live or past", () => {
-    const live = new SourceHub("open", { retain() {}, release() {} });
-    const view = new ViewSource(live);
-    const seen: string[] = [];
-    const stop = createHostSource(view, hostTopology).subscribeEvents(({ source, target }) =>
-      seen.push(`${source}-${target}`),
-    );
-    live.publishEvent(call());
-    view.showPast();
-    live.publishEvent(call());
-    view.publishPast(call({ targetPlace: { host: "node-c" } }));
-    stop();
-    expect(seen).toEqual(["node-a-node-b", "node-a-node-c"]);
-    expect(live.subscriberCount).toBe(0);
+  it("marks the host of a call that stays within it", () => {
+    expect(highlightCall("service", call())).toEqual({
+      kind: "edge",
+      source: "web",
+      target: "api",
+    });
+    const within = call({ targetPlace: { host: "node-a" } });
+    expect(highlightCall("host", within)).toEqual({ kind: "node", id: "node-a" });
   });
 });

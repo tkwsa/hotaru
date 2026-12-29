@@ -1,6 +1,6 @@
 import type { CommunicationEvent, Place } from "./communication-event.ts";
 import type { Replay, ReplayStep } from "./replay.ts";
-import { isEdgeHighlighted, type Selection } from "./selection.ts";
+import { type Highlight, isEdgeHighlighted, type Selection } from "./selection.ts";
 import type { TopologyEdge } from "./topology.ts";
 
 /** グラフのノードを何でまとめるか */
@@ -51,4 +51,21 @@ export function selectionIn(
     return picked;
   }
   return picked.kind === "node" ? { kind: "host", id: picked.id } : undefined;
+}
+
+/** 詳細に出しているものを、グラフで強調する形にする。別のまとめ方で選んだものは、今のグラフには無い */
+export function highlightOf(
+  grouping: Grouping,
+  selection: Selection | undefined,
+): Highlight | undefined {
+  if (selection?.kind === "host") {
+    return grouping === "host" ? { kind: "node", id: selection.id } : undefined;
+  }
+  return grouping === "service" ? selection : undefined;
+}
+
+/** 通信 1 件の経路を強調する。両端が同じなら線が無いので、そのノードを強調する */
+export function highlightCall(grouping: Grouping, event: CommunicationEvent): Highlight {
+  const { source, target } = endsOf(event, grouping);
+  return source === target ? { kind: "node", id: source } : { kind: "edge", source, target };
 }

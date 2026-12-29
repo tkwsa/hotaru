@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Hud } from "./features/hud/hud.tsx";
 import { IncidentBanner } from "./features/incident/incident-banner.tsx";
 import { useIncident } from "./features/incident/use-incident.ts";
@@ -6,16 +6,23 @@ import { InspectorPanel } from "./features/inspector/inspector-panel.tsx";
 import { useInspector } from "./features/inspector/use-inspector.ts";
 import { TimeBar } from "./features/time-travel/time-bar.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
+import { useGroupedReplay } from "./features/topology/use-grouped-replay.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
-import { replayBetweenHosts, selectionIn } from "./model/grouping.ts";
+import { selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
 import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
-import { hostTopology, selectGrouping, useGrouping } from "./stores/grouping.ts";
+import {
+  forgetServiceRoutes,
+  recordRoutes,
+  SEEN,
+  selectGrouping,
+  useGrouping,
+} from "./stores/grouping.ts";
 import { INCIDENTS } from "./stores/incidents.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
+import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
 import { createHistory } from "./transport/history-api.ts";
-import { createHostSource } from "./transport/host-source.ts";
 import { ViewSource } from "./transport/view-source.ts";
 import { parseViewOptions } from "./view-options.ts";
 
@@ -26,20 +33,16 @@ const SOURCE = createCommunicationSource(
   VIEW_OPTIONS.demoEventsPerSecond,
 );
 const VIEW = new ViewSource(SOURCE);
-const HOST_VIEW = createHostSource(VIEW, hostTopology);
+const GRAPHS = {
+  service: createServiceSource(VIEW, SEEN.service),
+  host: createHostSource(VIEW, SEEN.host),
+};
 const HISTORY = createHistory(import.meta.env, window.location);
 
 export function App() {
   const grouping = useGrouping(selectGrouping);
-  const byHost = grouping === "host";
   const inspector = useInspector(grouping);
-  const { replay } = inspector.replayControl;
-  const shownReplay = useMemo(
-    function regroupReplay() {
-      return byHost && replay !== undefined ? replayBetweenHosts(replay) : replay;
-    },
-    [byHost, replay],
-  );
+  const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident();
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats(selectRecord);
@@ -59,8 +62,11 @@ export function App() {
   useEffect(function watchFailures() {
     return SOURCE.subscribeEvents(INCIDENTS.record);
   }, []);
-  useEffect(function recordHosts() {
-    return SOURCE.subscribeEvents(useGrouping.getState().record);
+  useEffect(function followSnapshots() {
+    return SOURCE.subscribeTopology(forgetServiceRoutes);
+  }, []);
+  useEffect(function recordSeenRoutes() {
+    return SOURCE.subscribeEvents(recordRoutes);
   }, []);
   useEffect(function recordHistory() {
     return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);
@@ -73,10 +79,10 @@ export function App() {
   return (
     <main className="app">
       <TopologyCanvas
-        source={byHost ? HOST_VIEW : VIEW}
+        source={GRAPHS[grouping]}
         // 障害の範囲はサービスごとに求めるので、ホストごとのグラフには重ねない
-        selection={inspector.highlight ?? (byHost ? undefined : highlight)}
-        replay={shownReplay}
+        selection={inspector.highlight ?? (grouping === "host" ? undefined : highlight)}
+        replay={replay}
         onSelectionChange={selectOnGraph}
         showStats={VIEW_OPTIONS.showStats}
       />

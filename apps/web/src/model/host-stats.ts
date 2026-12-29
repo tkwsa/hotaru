@@ -4,10 +4,17 @@ import type { EdgeStats } from "./traffic-stats.ts";
 
 export type HostedService = FailureCount & { service: string };
 
-/** ホストで動いているサービスごとの、受けた通信の集計。失敗の割合が高い順 */
+/**
+ * ホストで動いているサービスごとの、受けた通信の集計。失敗の割合が高い順。
+ * 入口のサービスのように呼び出すだけのものは、0 件として最後に並べる。
+ */
 export function servicesOn(edges: Iterable<EdgeStats>, host: string): HostedService[] {
   const services = new Map<string, HostedService>();
-  for (const { target, places } of edges) {
+  const callers = new Set<string>();
+  for (const { source, sourceHosts, target, places } of edges) {
+    if (sourceHosts.has(host)) {
+      callers.add(source);
+    }
     for (const { place, count, errorCount } of places.values()) {
       if (hostOf(place) !== host) {
         continue;
@@ -20,7 +27,13 @@ export function servicesOn(edges: Iterable<EdgeStats>, host: string): HostedServ
       });
     }
   }
-  return [...services].sort(compareFailures).map(function statsOf([, stats]) {
+  const hosted = [...services].sort(compareFailures).map(function statsOf([, stats]) {
     return stats;
   });
+  for (const service of [...callers].sort()) {
+    if (!services.has(service)) {
+      hosted.push({ service, count: 0, errorCount: 0 });
+    }
+  }
+  return hosted;
 }

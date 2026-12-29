@@ -30,7 +30,7 @@ export function FailureTable({ nameLabel, rows }: { nameLabel: string; rows: Fai
                 </th>
                 <td>{count.toLocaleString(locale)}</td>
                 <td className={errorCount > 0 ? "detail-error" : undefined}>
-                  {((errorCount / count) * 100).toFixed(1)}%
+                  {count === 0 ? "–" : `${((errorCount / count) * 100).toFixed(1)}%`}
                 </td>
               </tr>
             );

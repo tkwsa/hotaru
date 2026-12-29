@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
-import type { GraphSource } from "../../transport/host-source.ts";
+import type { GraphSource } from "../../transport/graph-source.ts";
 
 type RendererView = {
   selection: Highlight | undefined;
