@@ -4,6 +4,7 @@ import { edgeKey } from "../../model/topology.ts";
 import { summarizeNode } from "../../model/traffic-stats.ts";
 import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { PlaceTable } from "./place-table.tsx";
 import { PeerList, TrafficTable } from "./traffic-table.tsx";
 
 /** 選択したサービスまたは通信経路の、これまでの通信の集計を表示する。 */
@@ -30,6 +31,7 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
         <TrafficTable summary={stats.incoming} />
         <PeerList label={t.detail.callers} peers={stats.callers} />
       </section>
+      <PlaceTable places={stats.places} />
       <section>
         <h3>{t.detail.outgoing}</h3>
         <TrafficTable summary={stats.outgoing} />

@@ -24,6 +24,7 @@ and failed calls fly in red.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline, each under the call that made it, and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
 - **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
+- **One bad copy stands out**: if your services report where they run, the details of a service list its pods or hosts, each with its own error rate.
 - **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request. The live demo shows made-up ones.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
@@ -113,6 +114,30 @@ in a trace only if the logging library records the trace ID. While you look
 at the past, the logs of a service are hidden, since they are always the latest
 ones. hotaru keeps the first 2 KB of each log. With 20,000 logs that long, the server used about
 95 MB more memory in our measurement.
+
+### Show where services run
+
+Select a service to see the calls and error rate of each pod or host it runs
+on. hotaru reads this from the resource attributes of the traces, so there is
+nothing to turn on, but your services have to set them. Without them, the list
+is not shown.
+
+| Shown as | First of these that is set                              |
+| -------- | ------------------------------------------------------- |
+| Name     | `k8s.pod.name`, `container.name`, `service.instance.id` |
+| Host     | `k8s.node.name`, `host.name`                            |
+
+The Kubernetes attributes processor of the Collector and the OpenTelemetry
+Operator add them for you. Otherwise, set them yourself:
+
+```sh
+export OTEL_RESOURCE_ATTRIBUTES=host.name=$(hostname)
+```
+
+Anyone who can open hotaru can see these names. A call that the service did not
+report within about 10 seconds, such as one that was refused, counts as
+"Unknown" if the caller knows the service by the same name (`peer.service` or
+`server.address`). Otherwise it goes to a node of its own.
 
 ## How it works
 

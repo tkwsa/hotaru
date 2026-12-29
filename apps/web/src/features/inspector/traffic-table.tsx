@@ -1,4 +1,4 @@
-import type { TrafficSummary } from "../../model/traffic-stats.ts";
+import type { TrafficSummary } from "../../model/traffic-summary.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 
 /** 件数・エラー率・レイテンシの表。まだ通信が無ければその旨を出す */

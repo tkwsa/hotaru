@@ -1,4 +1,4 @@
-import type { CommunicationEvent } from "../model/communication-event.ts";
+import type { CommunicationEvent, Place } from "../model/communication-event.ts";
 import {
   field,
   isInteger,
@@ -24,10 +24,24 @@ export function parseEvent(value: unknown): CommunicationEvent {
     calleeSpanId: field(value, "calleeSpanId", isOptionalString, "a string"),
     source: field(value, "source", isNonEmptyString, "a non-empty string"),
     target: field(value, "target", isNonEmptyString, "a non-empty string"),
+    targetPlace: parsePlace(value.targetPlace),
     protocol: field(value, "protocol", isString, "a string"),
     operation: field(value, "operation", isString, "a string"),
     startedAt: field(value, "startedAt", isInteger, "an integer"),
     durationMs: field(value, "durationMs", isNonNegativeNumber, "a non-negative number"),
     status: field(value, "status", isStatus, '"ok" or "error"'),
+  };
+}
+
+function parsePlace(value: unknown): Place | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!isObject(value)) {
+    throw new ServerMessageError('"targetPlace" must be an object');
+  }
+  return {
+    instance: field(value, "instance", isOptionalString, "a string"),
+    host: field(value, "host", isOptionalString, "a string"),
   };
 }

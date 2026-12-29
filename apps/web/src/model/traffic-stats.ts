@@ -1,18 +1,21 @@
 import type { CommunicationEvent } from "./communication-event.ts";
+import {
+  mergePlaces,
+  NO_PLACES,
+  type PlaceStats,
+  type Places,
+  recordPlace,
+} from "./place-stats.ts";
 import { edgeKey } from "./topology.ts";
-
-export type TrafficSummary = {
-  count: number;
-  errorCount: number;
-  totalDurationMs: number;
-  maxDurationMs: number;
-};
+import { addTraffic, EMPTY_SUMMARY, type TrafficSummary } from "./traffic-summary.ts";
 
 export type EdgeStats = TrafficSummary & {
   source: string;
   target: string;
   protocol: string;
   lastOperation: string;
+  /** 受けた側が動いている場所ごとの集計 */
+  places: Places;
 };
 
 export type NodeStats = {
@@ -20,23 +23,9 @@ export type NodeStats = {
   outgoing: TrafficSummary;
   callers: readonly string[];
   callees: readonly string[];
+  /** このサービスが動いている場所。失敗の割合が高い順 */
+  places: readonly PlaceStats[];
 };
-
-const EMPTY_SUMMARY: TrafficSummary = {
-  count: 0,
-  errorCount: 0,
-  totalDurationMs: 0,
-  maxDurationMs: 0,
-};
-
-function addTraffic(summary: TrafficSummary, other: TrafficSummary): TrafficSummary {
-  return {
-    count: summary.count + other.count,
-    errorCount: summary.errorCount + other.errorCount,
-    totalDurationMs: summary.totalDurationMs + other.totalDurationMs,
-    maxDurationMs: Math.max(summary.maxDurationMs, other.maxDurationMs),
-  };
-}
 
 /** 通信 1 件を経路ごとの集計に足し込む。React が変化を検知できるよう新しい Map を返す。 */
 export function recordEvent(
@@ -58,6 +47,7 @@ export function recordEvent(
     target: event.target,
     protocol: event.protocol,
     lastOperation: event.operation,
+    places: recordPlace(current?.places ?? NO_PLACES, event),
   });
   return next;
 }
@@ -68,15 +58,23 @@ export function summarizeNode(edges: Iterable<EdgeStats>, nodeId: string): NodeS
   let outgoing = EMPTY_SUMMARY;
   const callers: string[] = [];
   const callees: string[] = [];
+  const places: Places[] = [];
   for (const edge of edges) {
     if (edge.target === nodeId) {
       incoming = addTraffic(incoming, edge);
       callers.push(edge.source);
+      places.push(edge.places);
     }
     if (edge.source === nodeId) {
       outgoing = addTraffic(outgoing, edge);
       callees.push(edge.target);
     }
   }
-  return { incoming, outgoing, callers: callers.sort(), callees: callees.sort() };
+  return {
+    incoming,
+    outgoing,
+    callers: callers.sort(),
+    callees: callees.sort(),
+    places: mergePlaces(places),
+  };
 }
