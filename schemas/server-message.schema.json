@@ -74,11 +74,12 @@
     "LogsResponse": {
       "description": "The latest log records of a service or a trace, newest first.",
       "type": "object",
-      "required": ["enabled", "logs"],
+      "required": ["enabled", "logs", "truncated"],
       "additionalProperties": false,
       "properties": {
         "enabled": { "description": "False if the server does not keep logs.", "type": "boolean" },
-        "logs": { "type": "array", "items": { "$ref": "#/$defs/LogRecord" } }
+        "logs": { "type": "array", "items": { "$ref": "#/$defs/LogRecord" } },
+        "truncated": { "description": "True if older records were left out.", "type": "boolean" }
       }
     },
     "LogRecord": {

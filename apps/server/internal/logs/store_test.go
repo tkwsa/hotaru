@@ -26,19 +26,23 @@ func TestStoreFindsNewestFirst(t *testing.T) {
 		"late":       {Service: "a", TraceID: "t1"},
 		"":           {Service: "c"},
 	} {
-		if got := bodies(s.Find(q)); got != want {
-			t.Errorf("Find(%+v) = %q, want %q", q, got, want)
+		found, truncated := s.Find(q)
+		if got := bodies(found); got != want || truncated {
+			t.Errorf("Find(%+v) = %q, %v, want %q", q, got, truncated, want)
 		}
 	}
 }
 
 func TestStoreLimitsWhatItReturnsAndKeeps(t *testing.T) {
-	s := NewStore(500)
-	for range 300 {
-		s.Add(Record{Body: strings.Repeat("あ", MaxBodyBytes)})
+	s := NewStore(1000)
+	for range maxOfTrace {
+		s.Add(Record{TraceID: "t1", Body: strings.Repeat("あ", MaxBodyBytes)})
 	}
-	found := s.Find(Query{})
-	if len(found) != maxFound || found[0].ID == found[1].ID {
+	if all, truncated := s.Find(Query{TraceID: "t1"}); len(all) != maxOfTrace || truncated {
+		t.Errorf("found %d records of the trace, truncated %v", len(all), truncated)
+	}
+	found, truncated := s.Find(Query{})
+	if len(found) != maxOfService || !truncated || found[0].ID == found[1].ID {
 		t.Errorf("found %d records with IDs %q, %q", len(found), found[0].ID, found[1].ID)
 	}
 	if body := found[0].Body; !utf8.ValidString(body) || len(body) > MaxBodyBytes+len("…") || !strings.HasSuffix(body, "あ…") {
@@ -49,7 +53,7 @@ func TestStoreLimitsWhatItReturnsAndKeeps(t *testing.T) {
 func TestStoreOfNoCapacityKeepsNothing(t *testing.T) {
 	s := NewStore(0)
 	s.Add(Record{Body: "x"})
-	if s.Enabled() || len(s.Find(Query{})) != 0 {
+	if found, _ := s.Find(Query{}); s.Enabled() || len(found) != 0 {
 		t.Error("a store of capacity 0 kept a record")
 	}
 }

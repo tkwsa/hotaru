@@ -108,8 +108,9 @@ docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru -logs 20000
 
 Then send OTLP logs to the same port as traces, or uncomment the logs pipeline
 in [`configs/otel-collector.yaml`](configs/otel-collector.yaml). A log shows up
-in a trace only if the logging library records the trace ID. hotaru keeps the
-first 2 KB of each log. With 20,000 logs that long, the server used about
+in a trace only if the logging library records the trace ID. While you look
+at the past, the logs of a service are hidden, since they are always the latest
+ones. hotaru keeps the first 2 KB of each log. With 20,000 logs that long, the server used about
 95 MB more memory in our measurement.
 
 ## How it works

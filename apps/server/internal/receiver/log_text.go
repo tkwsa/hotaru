@@ -2,6 +2,8 @@ package receiver
 
 import (
 	"encoding/json"
+	"fmt"
+	"math"
 	"strings"
 
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
@@ -28,11 +30,13 @@ func textOf(value *commonpb.AnyValue) string {
 	case string:
 		return plain
 	default:
-		text, err := json.Marshal(plain)
-		if err != nil {
-			return err.Error() // NaN and infinity have no JSON form
+		var text strings.Builder
+		encoder := json.NewEncoder(&text)
+		encoder.SetEscapeHTML(false) // the text is not put in HTML as it is
+		if err := encoder.Encode(plain); err != nil {
+			return err.Error()
 		}
-		return string(text)
+		return strings.TrimSpace(text.String())
 	}
 }
 
@@ -45,6 +49,9 @@ func plainValue(value *commonpb.AnyValue) any {
 	case *commonpb.AnyValue_IntValue:
 		return v.IntValue
 	case *commonpb.AnyValue_DoubleValue:
+		if math.IsNaN(v.DoubleValue) || math.IsInf(v.DoubleValue, 0) {
+			return fmt.Sprint(v.DoubleValue) // JSON has no such numbers
+		}
 		return v.DoubleValue
 	case *commonpb.AnyValue_BytesValue:
 		return v.BytesValue

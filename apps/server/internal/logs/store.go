@@ -11,35 +11,11 @@ import (
 const (
 	// MaxBodyBytes is how much of a record's text is kept.
 	MaxBodyBytes = 2048
-	// maxFound bounds the answer to one query.
-	maxFound = 100
+	// The most records found for a service, whose latest are of interest, and
+	// for a trace, which should be whole.
+	maxOfService = 20
+	maxOfTrace   = 500
 )
-
-// Severity is how serious a record is, without the steps within a level that
-// OpenTelemetry has.
-type Severity string
-
-// Severities from the least to the most serious.
-const (
-	SeverityDebug Severity = "debug"
-	SeverityInfo  Severity = "info"
-	SeverityWarn  Severity = "warn"
-	SeverityError Severity = "error"
-)
-
-// Record is one log record. Its JSON form is the LogRecord in
-// schemas/server-message.schema.json.
-type Record struct {
-	// ID is unique within the store, which sets it.
-	ID string `json:"id"`
-	// Time is Unix time in milliseconds.
-	Time     int64    `json:"time"`
-	Service  string   `json:"service"`
-	Severity Severity `json:"severity"`
-	Body     string   `json:"body"`
-	// TraceID is empty if the record was not written during a request.
-	TraceID string `json:"traceId"`
-}
 
 // Query selects records by the fields that are not empty.
 type Query struct{ Service, TraceID string }
@@ -79,17 +55,24 @@ func (s *Store) Add(r Record) {
 	s.added++
 }
 
-// Find returns the latest records that match q, newest first.
-func (s *Store) Find(q Query) []Record {
+// Find returns the latest records that match q, newest first, and whether it
+// left out older ones.
+func (s *Store) Find(q Query) (found []Record, truncated bool) {
+	limit := maxOfService
+	if q.TraceID != "" {
+		limit = maxOfTrace
+	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	found := []Record{}
-	for i := 1; i <= len(s.records) && len(found) < maxFound; i++ {
+	found = []Record{}
+	for i := 1; i <= len(s.records) && !truncated; i++ {
 		r := &s.records[(s.added-i)%s.capacity]
 		if (q.Service == "" || r.Service == q.Service) && (q.TraceID == "" || r.TraceID == q.TraceID) {
-			found = append(found, *r)
+			if truncated = len(found) == limit; !truncated {
+				found = append(found, *r)
+			}
 		}
 	}
 	slices.SortStableFunc(found, newestFirst)
-	return found
+	return found, truncated
 }

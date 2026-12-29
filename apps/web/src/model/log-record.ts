@@ -14,7 +14,7 @@ export type LogRecord = {
 /** サービスかトレースのどちらかで探す */
 export type LogQuery = { service: string } | { traceId: string };
 
-/** enabled は、サーバーがログを残す設定か。logs は新しい順 */
-export type LogsResult = { enabled: boolean; logs: readonly LogRecord[] };
+/** enabled は、サーバーがログを残す設定か。logs は新しい順で、truncated なら古いものを省いている */
+export type LogsResult = { enabled: boolean; logs: readonly LogRecord[]; truncated: boolean };
 
 export type FetchLogs = (query: LogQuery, signal: AbortSignal) => Promise<LogsResult>;

@@ -27,6 +27,6 @@ func TestEncodeLogsMatchesFixtureAndSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertSameJSON(t, disabled, []byte(`{"enabled":false,"logs":[]}`))
+	assertSameJSON(t, disabled, []byte(`{"enabled":false,"logs":[],"truncated":false}`))
 	validate(t, schema, disabled)
 }

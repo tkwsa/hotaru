@@ -5,7 +5,6 @@ import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { formatDuration } from "./format-duration.ts";
 import { useFocusOnMount } from "./use-focus-on-mount.ts";
-import { useHeld } from "./use-held.ts";
 import { usePolled } from "./use-polled.ts";
 
 const LIST_LIMIT = 10;
@@ -21,7 +20,9 @@ type TraceListProps = {
 export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
   const t = useMessages();
   const [errorsOnly, setErrorsOnly] = useState(false);
-  const { isHeld, handlers } = useHeld();
+  // 押そうとした行が入れ替わらないよう、ポインターかフォーカスがあるあいだは更新を止める
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const headingRef = useFocusOnMount<HTMLHeadingElement>(focusOnMount);
   const read = useCallback(
     function findTraces() {
@@ -29,7 +30,7 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
     },
     [selection, errorsOnly],
   );
-  const traces = usePolled(read, isHeld);
+  const traces = usePolled(read, hovered || focused);
 
   return (
     <section>
@@ -51,7 +52,16 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
       {traces.length === 0 ? (
         <p className="detail-empty">{t.traces.empty}</p>
       ) : (
-        <ul className="trace-list" {...handlers}>
+        <ul
+          className="trace-list"
+          onPointerEnter={setHovered.bind(undefined, true)}
+          onPointerLeave={setHovered.bind(undefined, false)}
+          onFocus={setFocused.bind(undefined, true)}
+          onBlur={function leaveList(event) {
+            // 行から行への移動でも発火する
+            setFocused(event.currentTarget.contains(event.relatedTarget));
+          }}
+        >
           {traces.map(function renderTrace(trace) {
             return (
               <li key={trace.id}>

@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
 import type { FetchLogs, LogRecord } from "../../model/log-record.ts";
-import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
-import { useHeld } from "../traces/use-held.ts";
+import { selectIsPast, useCommunicationStats } from "../../stores/communication-stats.ts";
+import { useMessages } from "../../stores/locale.ts";
+import { LogRow } from "./log-row.tsx";
 import { useLogs } from "./use-logs.ts";
-
-const SERVICE_LIMIT = 20;
 
 type LogListProps = { fetchLogs: FetchLogs };
 
-/** サービスの最近のログを、新しい順に出す */
+/** サービスの最近のログを、新しい順に出す。読めるのは今のログだけなので、過去を見ているあいだは出さない */
 export function ServiceLogs({ fetchLogs, service }: LogListProps & { service: string }) {
   const t = useMessages();
   const query = useMemo(
@@ -17,16 +16,17 @@ export function ServiceLogs({ fetchLogs, service }: LogListProps & { service: st
     },
     [service],
   );
-  const { isHeld, handlers } = useHeld();
-  const { result, hasFailed } = useLogs(fetchLogs, query, isHeld);
-  if (result?.enabled === false) {
+  const [isHovered, setIsHovered] = useState(false);
+  const { result, hasFailed } = useLogs(fetchLogs, query, isHovered);
+  const isPast = useCommunicationStats(selectIsPast);
+  if (isPast || result?.enabled === false || (result === undefined && !hasFailed)) {
     return null;
   }
   return (
-    <section {...handlers}>
+    <section>
       <h3>{t.logs.recent}</h3>
-      {hasFailed && <p className="detail-empty">{t.logs.failed}</p>}
-      <LogRows logs={result?.logs.slice(0, SERVICE_LIMIT)} showsService={false} />
+      {hasFailed && !isHovered && <p className="detail-empty">{t.logs.failed}</p>}
+      <LogRows logs={result?.logs} showsService={false} onHover={setIsHovered} />
     </section>
   );
 }
@@ -40,23 +40,29 @@ export function TraceLogs({ fetchLogs, traceId }: LogListProps & { traceId: stri
     },
     [traceId],
   );
-  const { isHeld, handlers } = useHeld();
-  const { result, hasFailed } = useLogs(fetchLogs, query, isHeld);
-  if (result?.enabled === false) {
+  const [isHovered, setIsHovered] = useState(false);
+  const { result, hasFailed } = useLogs(fetchLogs, query, isHovered);
+  if (result?.enabled === false || (result === undefined && !hasFailed)) {
     return null;
   }
   return (
-    <section {...handlers}>
+    <section>
       <h3>{t.logs.ofTrace}</h3>
-      {hasFailed && <p className="detail-empty">{t.logs.failed}</p>}
-      <LogRows logs={result?.logs.toReversed()} showsService />
+      {hasFailed && !isHovered && <p className="detail-empty">{t.logs.failed}</p>}
+      {result?.truncated && <p className="detail-empty">{t.logs.truncated}</p>}
+      <LogRows logs={result?.logs.toReversed()} showsService onHover={setIsHovered} />
     </section>
   );
 }
 
-type LogRowsProps = { logs: readonly LogRecord[] | undefined; showsService: boolean };
+type LogRowsProps = {
+  logs: readonly LogRecord[] | undefined;
+  showsService: boolean;
+  /** 押そうとした行が動かないよう、ポインターがあるあいだは更新を止める */
+  onHover: (isHovered: boolean) => void;
+};
 
-function LogRows({ logs, showsService }: LogRowsProps) {
+function LogRows({ logs, showsService, onHover }: LogRowsProps) {
   const t = useMessages();
   if (logs === undefined) {
     return null;
@@ -65,7 +71,11 @@ function LogRows({ logs, showsService }: LogRowsProps) {
     return <p className="detail-empty">{t.logs.empty}</p>;
   }
   return (
-    <ul className="log-list">
+    <ul
+      className="log-list"
+      onPointerEnter={onHover.bind(undefined, true)}
+      onPointerLeave={onHover.bind(undefined, false)}
+    >
       {logs.map(function renderLog(log) {
         return (
           <li key={log.id}>
@@ -74,26 +84,5 @@ function LogRows({ logs, showsService }: LogRowsProps) {
         );
       })}
     </ul>
-  );
-}
-
-/** 長いログは数行で切り、押すと全部出す */
-function LogRow({ log, showsService }: { log: LogRecord; showsService: boolean }) {
-  const locale = useLocale(selectLocale);
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <button
-      type="button"
-      className="log-row"
-      aria-expanded={isOpen}
-      onClick={setIsOpen.bind(undefined, !isOpen)}
-    >
-      <span className="log-meta">
-        {new Date(log.time).toLocaleTimeString(locale)}{" "}
-        <span className={`log-${log.severity}`}>{log.severity.toUpperCase()}</span>
-        {showsService && ` ${log.service}`}
-      </span>
-      <span className="log-body">{log.body}</span>
-    </button>
   );
 }

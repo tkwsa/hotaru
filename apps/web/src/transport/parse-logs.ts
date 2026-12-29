@@ -23,5 +23,6 @@ export function parseLogs(value: unknown): LogsResult {
   return {
     enabled: field(response, "enabled", isBoolean, "a boolean"),
     logs: arrayField(response, "logs").map(parseLog),
+    truncated: field(response, "truncated", isBoolean, "a boolean"),
   };
 }

@@ -19,7 +19,7 @@ describe("parseLogs", () => {
   it.each([
     [null],
     [{ logs: [] }],
-    [{ enabled: true, logs: [{ ...logsFixture.logs[0], severity: "fatal" }] }],
+    [{ ...logsFixture, logs: [{ ...logsFixture.logs[0], severity: "fatal" }] }],
   ])("rejects %j", (value) => {
     expect(() => parseLogs(value)).toThrow(ServerMessageError);
   });

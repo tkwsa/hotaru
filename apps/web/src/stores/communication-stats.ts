@@ -43,6 +43,10 @@ export function selectEdges(state: CommunicationStatsState): Edges {
   return state.past ?? state.live;
 }
 
+export function selectIsPast(state: CommunicationStatsState): boolean {
+  return state.past !== undefined;
+}
+
 export function selectRecord(state: CommunicationStatsState): (event: CommunicationEvent) => void {
   return state.record;
 }

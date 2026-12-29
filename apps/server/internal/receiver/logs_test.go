@@ -1,6 +1,7 @@
 package receiver
 
 import (
+	"math"
 	"net/http"
 	"testing"
 
@@ -64,8 +65,9 @@ func TestSeverityOf(t *testing.T) {
 func TestTextOf(t *testing.T) {
 	list := &commonpb.AnyValue{Value: &commonpb.AnyValue_ArrayValue{ArrayValue: &commonpb.ArrayValue{Values: []*commonpb.AnyValue{
 		{Value: &commonpb.AnyValue_BoolValue{BoolValue: true}}, {Value: &commonpb.AnyValue_DoubleValue{DoubleValue: 1.5}}, {},
+		{Value: &commonpb.AnyValue_StringValue{StringValue: "/a?x=1&y=<2>"}}, {Value: &commonpb.AnyValue_DoubleValue{DoubleValue: math.NaN()}},
 	}}}}
-	if got := textOf(list); got != "[true,1.5,null]" {
+	if got := textOf(list); got != `[true,1.5,null,"/a?x=1&y=<2>","NaN"]` {
 		t.Errorf("textOf(list) = %q", got)
 	}
 	if got := textOf(nil); got != "" {

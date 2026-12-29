@@ -4,6 +4,7 @@ export type LogMessages = {
   ofTrace: string;
   empty: string;
   failed: string;
+  truncated: string;
 };
 
 export const EN_LOGS: LogMessages = {
@@ -11,6 +12,7 @@ export const EN_LOGS: LogMessages = {
   ofTrace: "Logs of this trace",
   empty: "No logs",
   failed: "Could not read the logs. Retrying…",
+  truncated: "Older logs are not shown",
 };
 
 export const JA_LOGS: LogMessages = {
@@ -18,4 +20,5 @@ export const JA_LOGS: LogMessages = {
   ofTrace: "このトレースのログ",
   empty: "ログがない",
   failed: "ログを読めなかった。再試行中…",
+  truncated: "これより古いログは省略",
 };
