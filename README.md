@@ -209,19 +209,26 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 
 ### Server options
 
-| Flag               | Default          |                                                                                                                     |
-| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                |
-| `-otlp-addr`       | `localhost:4319` | OTLP receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                                     |
-| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                 |
-| `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
-| `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |
-| `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                   |
-| `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                          |
-| `-demo`            | `false`          | Generate fake traffic                                                                                               |
+| Flag               | Default          |                                                                                                                                                   |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                                              |
+| `-otlp-addr`       | `localhost:4319` | OTLP receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                                                                   |
+| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                                               |
+| `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed)                               |
+| `-allowed-hosts`   |                  | Comma-separated host names to serve besides `localhost` and IP addresses, such as `hotaru.example.com` or `*.example.com`. `*` allows every name. |
+| `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.                                       |
+| `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                                                 |
+| `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                                                        |
+| `-demo`            | `false`          | Generate fake traffic                                                                                                                             |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are counted in the server log and not drawn, but still kept in the history.
+
+If you open hotaru by a name, such as `http://hotaru.example.com` or the name of
+a machine or container, it answers "403 Forbidden" until you add that name to
+`-allowed-hosts`, without the port. Behind a proxy that changes the Host header,
+add the name the proxy sends; the answer shows it. This keeps web pages you visit from reading your data by
+pointing their own domain at hotaru (DNS rebinding). It is not authentication.
 
 The history and the logs are lost when the server restarts. Anyone who can
 open the web UI can read them.

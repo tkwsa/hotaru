@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,21 +17,15 @@ import (
 const shutdownTimeout = 5 * time.Second
 
 func run(cfg config, logger *slog.Logger) error {
-	if cfg.webDir != "" {
-		// Fail at startup rather than serve 404s for a mistyped path.
-		info, err := os.Stat(cfg.webDir)
-		if err != nil {
-			return fmt.Errorf("-web-dir: %w", err)
-		}
-		if !info.IsDir() {
-			return fmt.Errorf("-web-dir %q is not a directory", cfg.webDir)
-		}
+	if err := cfg.check(); err != nil {
+		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	srv := server.New(server.Options{
 		AllowedOrigins: cfg.origins,
+		AllowedHosts:   cfg.hosts,
 		WebDir:         cfg.webDir,
 		HistorySize:    cfg.history,
 		LogsSize:       cfg.logs,

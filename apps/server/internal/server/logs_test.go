@@ -1,8 +1,6 @@
 package server
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -18,8 +16,7 @@ func TestServerServesLogs(t *testing.T) {
 		"/api/logs?trace=t2":    `"logs":[]`,
 		"/api/logs":             "required",
 	} {
-		rec := httptest.NewRecorder()
-		s.Handler().ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, http.NoBody))
+		rec := get(t, s, path, "")
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("GET %s = %d %s, want %s", path, rec.Code, rec.Body.String(), want)
 		}

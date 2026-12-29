@@ -26,6 +26,8 @@ func main() {
 		"let AI agents read the calls and logs at /mcp (Model Context Protocol). Anyone who can open the web UI can use it")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
+	hosts := flag.String("allowed-hosts", "",
+		"comma-separated host names to serve besides localhost and IP addresses, such as hotaru.example.com or *.example.com; * allows every name")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -38,6 +40,7 @@ func main() {
 		logs:     *logsSize,
 		mcp:      *mcpMode,
 		origins:  splitList(*origins),
+		hosts:    splitList(*hosts),
 	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
 		os.Exit(1)
@@ -53,6 +56,7 @@ type config struct {
 	logs     int
 	mcp      bool
 	origins  []string
+	hosts    []string
 }
 
 func splitList(value string) []string {
