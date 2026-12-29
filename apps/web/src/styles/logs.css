@@ -1,0 +1,50 @@
+.log-list {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.log-row {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.log-row:hover {
+  background: var(--wanoiro-surface);
+}
+
+.log-meta {
+  display: block;
+  color: var(--wanoiro-muted);
+}
+
+.log-error {
+  color: var(--error-text);
+}
+
+.log-warn {
+  color: var(--wanoiro-warning);
+}
+
+.log-body {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.log-row[aria-expanded="true"] .log-body {
+  display: block;
+  user-select: text;
+}

@@ -2,6 +2,7 @@ import { createEventHistory } from "../model/event-history.ts";
 import type { History } from "../model/history.ts";
 import { defaultServerUrl, type SourceEnv } from "./create-source.ts";
 import { parseTimeline, parseTraceResponse, parseWindow } from "./parse-history.ts";
+import { parseLogs } from "./parse-logs.ts";
 
 const TIMEOUT_MS = 10_000;
 
@@ -45,6 +46,11 @@ export function createHistory(
     },
     fetchEvents(from, to, signal) {
       return get(`/api/events?from=${from}&to=${to}`, parseWindow, signal);
+    },
+    fetchLogs(query, signal) {
+      const [key, value] =
+        "service" in query ? ["service", query.service] : ["trace", query.traceId];
+      return get(`/api/logs?${key}=${encodeURIComponent(value)}`, parseLogs, signal);
     },
   };
 }

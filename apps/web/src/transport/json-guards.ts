@@ -46,6 +46,10 @@ export function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+export function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
 export function isStatus(value: unknown): value is CommunicationEvent["status"] {
   return value === "ok" || value === "error";
 }

@@ -1,8 +1,6 @@
 package receiver
 
 import (
-	"mime"
-	"net/http"
 	"time"
 
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
@@ -10,38 +8,16 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
-func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
-	mediaType, _, err := mime.ParseMediaType(req.Header.Get("Content-Type"))
-	decode, supported := decoders[mediaType]
-	if err != nil || !supported {
-		http.Error(w, "only "+protobufContentType+" and "+jsonContentType+" are supported",
-			http.StatusUnsupportedMediaType)
-		return
+func (r *Receiver) ingestTraces(decode decoder, body []byte) error {
+	data := &tracepb.TracesData{}
+	if err := decode(body, data); err != nil {
+		return err
 	}
-	body, err := readBody(w, req)
-	if err != nil {
-		http.Error(w, err.Error(), bodyStatus(err))
-		return
-	}
-	data, err := decode(body)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	r.ingest(data)
-	w.Header().Set("Content-Type", mediaType)
-	w.WriteHeader(http.StatusOK)
-	// An empty ExportTraceServiceResponse is zero bytes in protobuf.
-	if mediaType == jsonContentType {
-		_, _ = w.Write([]byte("{}")) // the exporter retries if the connection broke
-	}
-}
-
-func (r *Receiver) ingest(data *tracepb.TracesData) {
 	now := time.Now()
 	for _, e := range r.assembler.Add(now, SpansFromTraces(data)...) {
 		r.send(e, now)
 	}
+	return nil
 }
 
 func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {

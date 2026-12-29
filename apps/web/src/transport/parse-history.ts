@@ -10,14 +10,14 @@ import {
 } from "./json-guards.ts";
 import { parseEvent } from "./parse-event.ts";
 
-function asObject(value: unknown): JsonObject {
+export function asObject(value: unknown): JsonObject {
   if (!isObject(value)) {
     throw new ServerMessageError("a response must be an object");
   }
   return value;
 }
 
-function arrayField(object: JsonObject, key: string): unknown[] {
+export function arrayField(object: JsonObject, key: string): unknown[] {
   const value = object[key];
   if (!Array.isArray(value)) {
     throw new ServerMessageError(`"${key}" must be an array`);

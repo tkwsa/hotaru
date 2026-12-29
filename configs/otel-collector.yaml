@@ -2,8 +2,8 @@
 #
 # Services export OTLP to the Collector (gRPC 4317, HTTP 4318); the Collector
 # batches the spans and sends them to the hotaru server's OTLP/HTTP receiver
-# (4319 by default). hotaru reads only traces, so metrics and logs are not
-# wired here.
+# (4319 by default). hotaru does not read metrics, and takes logs only if
+# started with -logs, so neither is wired here.
 #
 # Environment variables:
 #   OTELCOL_HOST          interface to listen on (default localhost; 0.0.0.0 in containers)
@@ -45,3 +45,8 @@ service:
       receivers: [otlp]
       processors: [memory_limiter]
       exporters: [otlp_http/hotaru]
+    # Uncomment if hotaru runs with -logs. Without it, hotaru rejects logs.
+    # logs:
+    #   receivers: [otlp]
+    #   processors: [memory_limiter]
+    #   exporters: [otlp_http/hotaru]
