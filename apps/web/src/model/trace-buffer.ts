@@ -1,6 +1,6 @@
 import type { CommunicationEvent } from "./communication-event.ts";
 import { isEdgeHighlighted, type Selection } from "./selection.ts";
-import { addToTrace, createTrace, type Trace } from "./trace.ts";
+import { addToTrace, createTrace, normalizeTraceId, type Trace } from "./trace.ts";
 
 export const MAX_TRACES = 200;
 
@@ -53,9 +53,9 @@ export class TraceBuffer {
     this.evict();
   }
 
-  /** 貼り付けた ID で探す。ID は小文字の 16 進数で届くので、大文字と前後の空白を許す */
+  /** 貼り付けた ID で探す */
   findById(id: string): Trace | undefined {
-    return this.traces.get(id.trim().toLowerCase());
+    return this.traces.get(normalizeTraceId(id));
   }
 
   /** 選択したサービスか経路を通ったトレースを、新しい順に返す */

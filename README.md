@@ -21,7 +21,7 @@ and failed calls fly in red.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
-- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces.
+- **Follow one request**: open a recent trace from the details to see its calls on a timeline and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
@@ -113,16 +113,20 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 
 ### Server options
 
-| Flag               | Default          |                                                                                                                                |
-| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                           |
-| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.                                                        |
-| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                            |
-| `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to open the WebSocket, such as `localhost:5173` (same-origin is always allowed) |
-| `-demo`            | `false`          | Generate fake traffic                                                                                                          |
+| Flag               | Default          |                                                                                                                     |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                |
+| `-otlp-addr`       | `localhost:4319` | OTLP/HTTP traces receiver (protobuf, plain or gzip). Empty disables it.                                             |
+| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                 |
+| `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
+| `-history`         | `100000`         | Number of latest calls to keep in memory, for finding past traces by ID. 0 keeps none.                              |
+| `-demo`            | `false`          | Generate fake traffic                                                                                               |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
-that are dropped and counted in the server log.
+that are counted in the server log and not drawn, but still kept in the history.
+
+The history is lost when the server restarts. Anyone who can open the web UI
+can read it.
 
 ## Performance
 
@@ -197,9 +201,9 @@ Repository layout:
 | Path                     |                                                                                      |
 | ------------------------ | ------------------------------------------------------------------------------------ |
 | `apps/web`               | Web UI: React for the UI, PixiJS for drawing, ELK for layout, Zustand for statistics |
-| `apps/server`            | Go server: OTLP receiver, span pairing, topology, WebSocket hub                      |
+| `apps/server`            | Go server: OTLP receiver, span pairing, topology, history, WebSocket hub             |
 | `apps/site`              | The website, with the demo at `/demo/`                                               |
-| `schemas`                | WebSocket message schema and fixtures shared by the Go and TypeScript tests          |
+| `schemas`                | Message schema and fixtures shared by the Go and TypeScript tests                    |
 | `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
 | `configs`                | OpenTelemetry Collector configuration                                                |
 | `tools/nofunclit`        | Check that reports anonymous functions in Go (`pnpm lint:go-funclit`)                |

@@ -17,9 +17,9 @@ import (
 // tests pin the Go encoding to the same wire format.
 var schemasDir = filepath.Join("..", "..", "..", "..", "schemas")
 
-func compileSchema(t *testing.T) *jsonschema.Schema {
+func compileSchema(t *testing.T, fragment string) *jsonschema.Schema {
 	t.Helper()
-	schema, err := jsonschema.NewCompiler().Compile(filepath.Join(schemasDir, "server-message.schema.json"))
+	schema, err := jsonschema.NewCompiler().Compile(filepath.Join(schemasDir, "server-message.schema.json") + fragment)
 	if err != nil {
 		t.Fatalf("compile schema: %v", err)
 	}
@@ -74,27 +74,45 @@ func TestEncodeSnapshotMatchesFixtureAndSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertSameJSON(t, got, readFixture(t, "snapshot-message.json"))
-	validate(t, compileSchema(t), got)
+	validate(t, compileSchema(t, ""), got)
+}
+
+var failedOrder = event.CommunicationEvent{
+	ID:         "event-1",
+	TraceID:    "4bf92f3577b34da6a3ce929d0e0e4736",
+	SpanID:     "00f067aa0ba902b7",
+	Source:     "api-gateway",
+	Target:     "order-service",
+	Protocol:   "http",
+	Operation:  "POST /orders",
+	StartedAt:  1765713600000,
+	DurationMs: 12.5,
+	Status:     event.StatusError,
 }
 
 func TestEncodeEventMatchesFixtureAndSchema(t *testing.T) {
-	got, err := EncodeEvent(event.CommunicationEvent{
-		ID:         "event-1",
-		TraceID:    "4bf92f3577b34da6a3ce929d0e0e4736",
-		SpanID:     "00f067aa0ba902b7",
-		Source:     "api-gateway",
-		Target:     "order-service",
-		Protocol:   "http",
-		Operation:  "POST /orders",
-		StartedAt:  1765713600000,
-		DurationMs: 12.5,
-		Status:     event.StatusError,
-	})
+	got, err := EncodeEvent(failedOrder)
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertSameJSON(t, got, readFixture(t, "event-message.json"))
-	validate(t, compileSchema(t), got)
+	validate(t, compileSchema(t, ""), got)
+}
+
+func TestEncodeTraceMatchesFixtureAndSchema(t *testing.T) {
+	schema := compileSchema(t, "#/$defs/TraceResponse")
+	got, err := EncodeTrace([]event.CommunicationEvent{failedOrder})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertSameJSON(t, got, readFixture(t, "trace-response.json"))
+	validate(t, schema, got)
+
+	empty, err := EncodeTrace(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	validate(t, schema, empty)
 }
 
 func TestEmptySnapshotMatchesSchema(t *testing.T) {
@@ -102,11 +120,11 @@ func TestEmptySnapshotMatchesSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	validate(t, compileSchema(t), got)
+	validate(t, compileSchema(t, ""), got)
 }
 
 func TestSchemaRejectsMalformedMessages(t *testing.T) {
-	schema := compileSchema(t)
+	schema := compileSchema(t, "")
 	for name, raw := range map[string]string{
 		"unknown type":       `{"type":"hello"}`,
 		"event w/o status":   `{"type":"event","event":{"id":"1","traceId":"","spanId":"","source":"a","target":"b","protocol":"","operation":"","startedAt":0,"durationMs":0}}`,

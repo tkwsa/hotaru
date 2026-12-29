@@ -50,6 +50,9 @@ export const JA_MESSAGES: Messages = {
     notFound(limit) {
       return `直近 ${limit.toLocaleString("ja")} 件のトレースにない`;
     },
+    notInHistory: "サーバーの履歴にない",
+    searching: "サーバーの履歴を検索中…",
+    searchFailed: "サーバーの履歴を検索できなかった",
     callCount(count) {
       return `通信 ${count.toLocaleString("ja")} 件`;
     },

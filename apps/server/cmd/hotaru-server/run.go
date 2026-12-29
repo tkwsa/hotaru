@@ -11,8 +11,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tkwsa/hotaru/apps/server/internal/demo"
-	"github.com/tkwsa/hotaru/apps/server/internal/event"
 	"github.com/tkwsa/hotaru/apps/server/internal/receiver"
 	"github.com/tkwsa/hotaru/apps/server/internal/server"
 )
@@ -33,10 +31,15 @@ func run(cfg config, logger *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	srv := server.New(server.Options{AllowedOrigins: cfg.origins, WebDir: cfg.webDir, Logger: logger})
+	srv := server.New(server.Options{
+		AllowedOrigins: cfg.origins,
+		WebDir:         cfg.webDir,
+		HistorySize:    cfg.history,
+		Logger:         logger,
+	})
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
-		recv := receiver.New(receiver.Options{Publish: srv.Publish, Logger: logger})
+		recv := receiver.New(receiver.Options{Record: srv.Record, Publish: srv.Publish, Logger: logger})
 		httpServers = append(httpServers, newHTTPServer(cfg.otlpAddr, recv.Handler()))
 		go recv.Run(ctx)
 	}
@@ -47,7 +50,7 @@ func run(cfg config, logger *slog.Logger) error {
 	}
 	logger.Info("listening", "addr", cfg.addr, "otlpAddr", cfg.otlpAddr, "demo", cfg.demo)
 	if cfg.demo {
-		go runDemo(ctx, srv.Publish, errs)
+		go runDemo(ctx, srv, errs)
 	}
 
 	select {
@@ -70,12 +73,6 @@ func serve(s *http.Server, errs chan<- error) {
 	if err := s.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		errs <- err
 	}
-}
-
-// runDemo publishes fake events until ctx ends.
-func runDemo(ctx context.Context, publish func(event.CommunicationEvent) error, errs chan<- error) {
-	generator := demo.NewGenerator(demo.GeneratorOptions{ErrorRate: demo.DefaultErrorRate})
-	errs <- demo.Run(ctx, generator, demo.DefaultInterval, publish)
 }
 
 // shutdown stops every server, waiting up to shutdownTimeout.

@@ -56,6 +56,10 @@ export type Messages = {
     searchById: string;
     /** limit は探した範囲（覚えているトレースの上限） */
     notFound: (limit: number) => string;
+    /** サーバーの履歴まで探しても無かった */
+    notInHistory: string;
+    searching: string;
+    searchFailed: string;
     callCount: (count: number) => string;
     omitted: (count: number) => string;
   };

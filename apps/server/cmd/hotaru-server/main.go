@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+
+	"github.com/tkwsa/hotaru/apps/server/internal/history"
 )
 
 func main() {
@@ -16,6 +18,8 @@ func main() {
 	webDir := flag.String("web-dir", "",
 		"directory of the built web UI (apps/web/dist, built with --mode server) to serve at /")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")
+	historySize := flag.Int("history", history.DefaultCapacity,
+		"number of latest calls to keep in memory for looking up past traces; 0 keeps none")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
 	flag.Parse()
@@ -26,6 +30,7 @@ func main() {
 		otlpAddr: *otlpAddr,
 		webDir:   *webDir,
 		demo:     *demoMode,
+		history:  *historySize,
 		origins:  splitList(*origins),
 	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
@@ -38,6 +43,7 @@ type config struct {
 	otlpAddr string
 	webDir   string
 	demo     bool
+	history  int
 	origins  []string
 }
 

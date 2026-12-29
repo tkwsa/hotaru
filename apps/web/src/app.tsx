@@ -11,6 +11,7 @@ import { selectRecord, useCommunicationStats } from "./stores/communication-stat
 import { useMessages } from "./stores/locale.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
+import { createTraceHistory } from "./transport/trace-history.ts";
 import { parseViewOptions } from "./view-options.ts";
 
 const VIEW_OPTIONS = parseViewOptions(window.location.search);
@@ -19,6 +20,7 @@ const SOURCE = createCommunicationSource(
   window.location,
   VIEW_OPTIONS.demoEventsPerSecond,
 );
+const FIND_IN_HISTORY = createTraceHistory(import.meta.env, window.location);
 
 const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
@@ -72,7 +74,7 @@ export function App() {
           })}
         </ul>
         <p className="hint">{t.hint}</p>
-        <TraceSearch onOpen={inspector.openTrace} />
+        <TraceSearch findInHistory={FIND_IN_HISTORY} inspector={inspector} />
       </header>
       <InspectorPanel inspector={inspector} />
     </main>

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tkwsa/hotaru/schemas/server-message.schema.json",
   "title": "ServerMessage",
-  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement.",
+  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse is not a WebSocket message but the body of GET /api/traces/{id}.",
   "oneOf": [{ "$ref": "#/$defs/SnapshotMessage" }, { "$ref": "#/$defs/EventMessage" }],
   "$defs": {
     "SnapshotMessage": {
@@ -21,6 +21,15 @@
       "properties": {
         "type": { "const": "event" },
         "event": { "$ref": "#/$defs/CommunicationEvent" }
+      }
+    },
+    "TraceResponse": {
+      "description": "The recorded calls of one trace, in the order the server received them. Empty if the server has none.",
+      "type": "object",
+      "required": ["events"],
+      "additionalProperties": false,
+      "properties": {
+        "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } }
       }
     },
     "Topology": {
