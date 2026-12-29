@@ -79,7 +79,7 @@ describe("summarizeNode places", () => {
   const A = { instance: "api-1", host: "node-a" };
   const B = { instance: "api-2", host: "node-b" };
 
-  it("adds up each place over the routes, the one with most errors first", () => {
+  it("adds up each place over the routes, the most failing one first", () => {
     const edges = record([
       event({ source: "web", targetPlace: A }),
       event({ source: "web", targetPlace: B, status: "error" }),
@@ -99,13 +99,33 @@ describe("summarizeNode places", () => {
     expect(summarizeNode(record([event({})]).values(), "a").places).toEqual([]);
   });
 
+  it("puts a new broken pod above busy ones with more errors, and above a single failure", () => {
+    const calls = (instance: string, ok: number, failed: number) =>
+      Array.from({ length: ok + failed }, (_, i) =>
+        event({ targetPlace: { instance }, status: i < failed ? "error" : "ok" }),
+      );
+    const busy = Array.from({ length: 11 }, (_, i) => calls(`busy-${i}`, 98, 20)).flat();
+    const edges = record([...busy, ...calls("once", 0, 1), ...calls("broken", 0, 15)]);
+    const names = summarizeNode(edges.values(), "b").places.map(({ place }) => place?.instance);
+    expect(names.slice(0, 2)).toEqual(["broken", "once"]);
+  });
+
+  it("keeps counting when a service runs in many places", () => {
+    const pods = Array.from({ length: 360 }, (_, i) =>
+      event({ targetPlace: { instance: `p${i % 120}` } }),
+    );
+    const { places } = summarizeNode(record(pods).values(), "b");
+    expect(places).toHaveLength(120);
+    expect(places.every(({ count }) => count === 3)).toBe(true);
+  });
+
   it("forgets the places not used for the longest time", () => {
-    const pods = Array.from({ length: 100 }, (_, i) =>
+    const pods = Array.from({ length: 1000 }, (_, i) =>
       event({ targetPlace: { instance: `p${i}` } }),
     );
     const edges = record([...pods, event({ targetPlace: { instance: "p0" } }), event({})]);
     const names = summarizeNode(edges.values(), "b").places.map(({ place }) => place?.instance);
-    expect(names).toHaveLength(100);
+    expect(names).toHaveLength(1000);
     expect(names).toContain("p0");
     expect(names).not.toContain("p1");
   });

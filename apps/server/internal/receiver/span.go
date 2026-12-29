@@ -7,7 +7,6 @@ import (
 	"time"
 
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
-	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
@@ -67,8 +66,8 @@ type Span struct {
 func SpansFromTraces(data *tracepb.TracesData) []Span {
 	var spans []Span
 	for _, resourceSpans := range data.GetResourceSpans() {
-		service := serviceOf(resourceSpans.GetResource())
-		place := placeOf(stringAttributes(resourceSpans.GetResource().GetAttributes()))
+		attrs := stringAttributes(resourceSpans.GetResource().GetAttributes())
+		service, place := serviceOf(attrs), placeOf(attrs)
 		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
 			for _, span := range scopeSpans.GetSpans() {
 				if s, ok := convertSpan(span, service); ok {
@@ -81,8 +80,8 @@ func SpansFromTraces(data *tracepb.TracesData) []Span {
 	return spans
 }
 
-func serviceOf(resource *resourcepb.Resource) string {
-	return cmp.Or(stringAttributes(resource.GetAttributes())["service.name"], unknownService)
+func serviceOf(attrs map[string]string) string {
+	return cmp.Or(attrs["service.name"], unknownService)
 }
 
 // stringAttributes keeps the string-valued attributes; the conversion reads

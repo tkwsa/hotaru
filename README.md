@@ -135,7 +135,9 @@ export OTEL_RESOURCE_ATTRIBUTES=host.name=$(hostname)
 ```
 
 Anyone who can open hotaru can see these names. A call that the service did not
-report itself, such as one that was refused, counts as "Unknown".
+report within about 10 seconds, such as one that was refused, counts as
+"Unknown" if the caller knows the service by the same name (`peer.service` or
+`server.address`). Otherwise it goes to a node of its own.
 
 ## How it works
 

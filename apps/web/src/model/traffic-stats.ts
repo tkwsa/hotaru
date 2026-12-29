@@ -23,7 +23,7 @@ export type NodeStats = {
   outgoing: TrafficSummary;
   callers: readonly string[];
   callees: readonly string[];
-  /** このサービスが動いている場所。失敗の多い順 */
+  /** このサービスが動いている場所。失敗の割合が高い順 */
   places: readonly PlaceStats[];
 };
 
