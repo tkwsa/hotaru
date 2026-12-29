@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
+import { createDummyLogs } from "./dummy-logs.ts";
 import type { History, TimelineBucket } from "./history.ts";
 import { normalizeTraceId } from "./trace.ts";
 
@@ -69,6 +70,11 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
         })
         .sort(compareStart);
       return { events: found, to: end };
+    },
+
+    async fetchLogs(query) {
+      // 呼び出し先の通信が届ききる前に作ると、失敗の原因が後から変わる
+      return createDummyLogs(events, query, now() - SETTLE_MS);
     },
   } satisfies History;
 }

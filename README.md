@@ -23,7 +23,7 @@ and failed calls fly in red.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline, each under the call that made it, and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
 - **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
-- **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request.
+- **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request. The live demo shows made-up ones.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 

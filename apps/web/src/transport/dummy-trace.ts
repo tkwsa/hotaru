@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
+import { ASYNC_PROTOCOL } from "../model/dummy-logs.ts";
 import type { DemoRoute } from "./demo-topology.ts";
 
 export type DummyTraceConfig = {
@@ -13,8 +14,6 @@ export type DummyTraceConfig = {
 const CALL_PROBABILITY = 0.7;
 const MIN_WORK_MS = 2;
 const MAX_WORK_MS = 60;
-/** 受け取り側の処理を待たない通信。所要時間も失敗も呼び出し元に響かない */
-const ASYNC_PROTOCOL = "kafka";
 
 function pick<T>(items: readonly T[], random: () => number): T {
   const item = items[Math.floor(random() * items.length)];

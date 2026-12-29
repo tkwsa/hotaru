@@ -90,10 +90,17 @@ describe("createEventHistory", () => {
   });
 
   it("works when its functions are passed on by themselves, as the app does", async () => {
-    const { record, findTraceEvents, fetchTimeline, fetchEvents } = createEventHistory();
+    const { record, findTraceEvents, fetchTimeline, fetchEvents, fetchLogs } = createEventHistory();
     record(call("a1", 0));
     expect(await findTraceEvents("trace-a")).toHaveLength(1);
     expect((await fetchTimeline()).buckets[0]?.count).toBe(1);
     expect((await fetchEvents(0, 1)).events).toHaveLength(1);
+    expect((await fetchLogs({ service: "b" })).logs).toHaveLength(1);
+  });
+
+  it("holds back the logs of requests whose calls may still arrive", async () => {
+    const history = historyOf([call("a1", NOW - 3001), call("a2", NOW - 3000)]);
+    const { logs } = await history.fetchLogs({ service: "b" });
+    expect(logs.map((log) => log.id)).toEqual(["a1"]);
   });
 });
