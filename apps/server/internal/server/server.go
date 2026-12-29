@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/tkwsa/hotaru/apps/server/internal/agent"
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 	"github.com/tkwsa/hotaru/apps/server/internal/history"
 	"github.com/tkwsa/hotaru/apps/server/internal/logs"
@@ -13,21 +14,6 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
 )
-
-// Options configures a Server.
-type Options struct {
-	// AllowedOrigins lists the cross-origin hosts browsers may connect from,
-	// such as "localhost:5173".
-	AllowedOrigins []string
-	// WebDir, if set, is a built web UI (apps/web/dist) served at /, so
-	// the browser reaches /ws on the same origin.
-	WebDir string
-	// HistorySize is how many events Record keeps; 0 keeps none.
-	HistorySize int
-	// LogsSize is how many log records RecordLog keeps; 0 keeps none.
-	LogsSize int
-	Logger   *slog.Logger
-}
 
 // Server receives communication events from producers and streams them to
 // browsers.
@@ -64,6 +50,10 @@ func New(opts Options) *Server {
 	mux.HandleFunc("GET /api/events", s.handleEvents)
 	mux.HandleFunc("GET /api/logs", s.handleLogs)
 	mux.HandleFunc("GET /healthz", healthz)
+	if opts.MCP {
+		tools := agent.Handler(agent.Options{History: s.history, Logs: s.logs, Logger: logger})
+		mux.Handle("/mcp", s.rejectOtherOrigins(tools))
+	}
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
 	}
@@ -75,7 +65,8 @@ func healthz(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Handler serves /ws, /api, /healthz and, with Options.WebDir, the web UI.
+// Handler serves /ws, /api, /healthz and, if turned on in Options, /mcp and
+// the web UI.
 func (s *Server) Handler() http.Handler { return s.handler }
 
 // Publish normalizes e, records its route and sends it to every browser.
