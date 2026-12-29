@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	logspb "go.opentelemetry.io/proto/otlp/logs/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -16,41 +17,60 @@ const (
 	jsonContentType     = "application/json"
 )
 
-// decoders read the body of an export request by its media type. An
-// ExportTraceServiceRequest has the same wire format as TracesData, which
-// spares the receiver the gRPC packages its generated type needs.
-var decoders = map[string]func([]byte) (*tracepb.TracesData, error){
+// decoder reads the body of an export request into data. The request types,
+// such as ExportTraceServiceRequest, have the same wire format as TracesData
+// and LogsData, which spares the receiver the gRPC packages they need.
+type decoder func(body []byte, data proto.Message) error
+
+// decoders are keyed by media type.
+var decoders = map[string]decoder{
 	protobufContentType: decodeProtobuf,
 	jsonContentType:     decodeJSON,
 }
 
-func decodeProtobuf(body []byte) (*tracepb.TracesData, error) {
-	data := &tracepb.TracesData{}
+func decodeProtobuf(body []byte, data proto.Message) error {
 	if err := proto.Unmarshal(body, data); err != nil {
-		return nil, fmt.Errorf("invalid OTLP traces: %w", err)
+		return fmt.Errorf("invalid OTLP data: %w", err)
 	}
-	return data, nil
+	return nil
 }
 
 // decodeJSON reads OTLP/JSON, which is the protobuf JSON mapping except that
 // trace and span IDs are hex, not base64.
-func decodeJSON(body []byte) (*tracepb.TracesData, error) {
-	data := &tracepb.TracesData{}
+func decodeJSON(body []byte, data proto.Message) error {
 	if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(body, data); err != nil {
-		return nil, fmt.Errorf("invalid OTLP traces: %w", err)
+		return fmt.Errorf("invalid OTLP data: %w", err)
 	}
-	for _, resourceSpans := range data.GetResourceSpans() {
-		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
-			for _, span := range scopeSpans.GetSpans() {
-				for _, id := range []*[]byte{&span.TraceId, &span.SpanId, &span.ParentSpanId} {
-					if err := restoreHexID(id); err != nil {
-						return nil, err
-					}
+	for _, id := range idsOf(data) {
+		if err := restoreHexID(id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// idsOf returns the IDs in data that the receiver reads.
+func idsOf(data proto.Message) []*[]byte {
+	var ids []*[]byte
+	switch data := data.(type) {
+	case *tracepb.TracesData:
+		for _, resourceSpans := range data.GetResourceSpans() {
+			for _, scopeSpans := range resourceSpans.GetScopeSpans() {
+				for _, span := range scopeSpans.GetSpans() {
+					ids = append(ids, &span.TraceId, &span.SpanId, &span.ParentSpanId)
+				}
+			}
+		}
+	case *logspb.LogsData:
+		for _, resourceLogs := range data.GetResourceLogs() {
+			for _, scopeLogs := range resourceLogs.GetScopeLogs() {
+				for _, record := range scopeLogs.GetLogRecords() {
+					ids = append(ids, &record.TraceId)
 				}
 			}
 		}
 	}
-	return data, nil
+	return ids
 }
 
 // restoreHexID undoes the base64 decoding that protojson applied to a hex ID.
@@ -58,7 +78,7 @@ func decodeJSON(body []byte) (*tracepb.TracesData, error) {
 func restoreHexID(id *[]byte) error {
 	decoded, err := hex.DecodeString(base64.StdEncoding.EncodeToString(*id))
 	if err != nil {
-		return errors.New("invalid OTLP traces: a trace or span ID is not hex")
+		return errors.New("invalid OTLP data: a trace or span ID is not hex")
 	}
 	*id = decoded
 	return nil

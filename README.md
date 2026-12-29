@@ -23,6 +23,7 @@ and failed calls fly in red.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline, each under the call that made it, and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
 - **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
+- **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request.
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
@@ -94,6 +95,24 @@ docker build -t hotaru .
 docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
 ```
 
+### Show logs
+
+hotaru can also show the logs of a service, and those written during a
+request when you open its trace. This is off by default: logs often hold
+personal data or secrets, and hotaru has no authentication. Turn it on with
+`-logs`:
+
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru -logs 20000
+```
+
+Then send OTLP logs to the same port as traces, or uncomment the logs pipeline
+in [`configs/otel-collector.yaml`](configs/otel-collector.yaml). A log shows up
+in a trace only if the logging library records the trace ID. While you look
+at the past, the logs of a service are hidden, since they are always the latest
+ones. hotaru keeps the first 2 KB of each log. With 20,000 logs that long, the server used about
+95 MB more memory in our measurement.
+
 ## How it works
 
 ```mermaid
@@ -136,17 +155,18 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | Flag               | Default          |                                                                                                                     |
 | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                |
-| `-otlp-addr`       | `localhost:4319` | OTLP traces receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                              |
+| `-otlp-addr`       | `localhost:4319` | OTLP receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                                     |
 | `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                 |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed) |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.         |
+| `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                   |
 | `-demo`            | `false`          | Generate fake traffic                                                                                               |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are counted in the server log and not drawn, but still kept in the history.
 
-The history is lost when the server restarts. Anyone who can open the web UI
-can read it.
+The history and the logs are lost when the server restarts. Anyone who can
+open the web UI can read them.
 
 ## Performance
 

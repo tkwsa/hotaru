@@ -1,0 +1,78 @@
+// Package logs keeps the latest log records of the services in memory.
+package logs
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+)
+
+const (
+	// MaxBodyBytes is how much of a record's text is kept.
+	MaxBodyBytes = 2048
+	// The most records found for a service, whose latest are of interest, and
+	// for a trace, which should be whole.
+	maxOfService = 20
+	maxOfTrace   = 500
+)
+
+// Query selects records by the fields that are not empty.
+type Query struct{ Service, TraceID string }
+
+// Store is a ring buffer of records: once full, each new record replaces the
+// oldest. It is safe for concurrent use.
+type Store struct {
+	capacity int
+
+	mu      sync.RWMutex
+	records []Record
+	added   int
+}
+
+// NewStore returns a Store that keeps the latest capacity records. It keeps
+// none if capacity is 0 or less.
+func NewStore(capacity int) *Store { return &Store{capacity: capacity} }
+
+// Enabled reports whether the store keeps anything.
+func (s *Store) Enabled() bool { return s.capacity > 0 }
+
+// Add keeps r, with its body cut to MaxBodyBytes.
+func (s *Store) Add(r Record) {
+	if !s.Enabled() {
+		return
+	}
+	r.Service = strings.TrimSpace(r.Service)
+	r.Body = shorten(r.Body)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r.ID = strconv.Itoa(s.added)
+	if len(s.records) < s.capacity {
+		s.records = append(s.records, r)
+	} else {
+		s.records[s.added%s.capacity] = r
+	}
+	s.added++
+}
+
+// Find returns the latest records that match q, newest first, and whether it
+// left out older ones.
+func (s *Store) Find(q Query) (found []Record, truncated bool) {
+	limit := maxOfService
+	if q.TraceID != "" {
+		limit = maxOfTrace
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	found = []Record{}
+	for i := 1; i <= len(s.records) && !truncated; i++ {
+		r := &s.records[(s.added-i)%s.capacity]
+		if (q.Service == "" || r.Service == q.Service) && (q.TraceID == "" || r.TraceID == q.TraceID) {
+			if truncated = len(found) == limit; !truncated {
+				found = append(found, *r)
+			}
+		}
+	}
+	slices.SortStableFunc(found, newestFirst)
+	return found, truncated
+}

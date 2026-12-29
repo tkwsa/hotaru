@@ -8,6 +8,7 @@ import (
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 	"github.com/tkwsa/hotaru/apps/server/internal/history"
+	"github.com/tkwsa/hotaru/apps/server/internal/logs"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
@@ -23,7 +24,9 @@ type Options struct {
 	WebDir string
 	// HistorySize is how many events Record keeps; 0 keeps none.
 	HistorySize int
-	Logger      *slog.Logger
+	// LogsSize is how many log records RecordLog keeps; 0 keeps none.
+	LogsSize int
+	Logger   *slog.Logger
 }
 
 // Server receives communication events from producers and streams them to
@@ -32,6 +35,7 @@ type Server struct {
 	topology *topology.Manager
 	hub      *websocket.Hub
 	history  *history.Store
+	logs     *logs.Store
 	handler  http.Handler
 	logger   *slog.Logger
 
@@ -48,6 +52,7 @@ func New(opts Options) *Server {
 		topology:       topology.NewManager(),
 		hub:            websocket.NewHub(websocket.DefaultBufferSize),
 		history:        history.NewStore(opts.HistorySize),
+		logs:           logs.NewStore(opts.LogsSize),
 		logger:         logger,
 		allowedOrigins: opts.AllowedOrigins,
 	}
@@ -57,6 +62,7 @@ func New(opts Options) *Server {
 	mux.HandleFunc("GET /api/traces/{id}", s.handleTrace)
 	mux.HandleFunc("GET /api/timeline", s.handleTimeline)
 	mux.HandleFunc("GET /api/events", s.handleEvents)
+	mux.HandleFunc("GET /api/logs", s.handleLogs)
 	mux.HandleFunc("GET /healthz", healthz)
 	if opts.WebDir != "" {
 		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))

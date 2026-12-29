@@ -1,5 +1,7 @@
+import type { FetchLogs } from "../../model/log-record.ts";
 import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { ServiceLogs, TraceLogs } from "../logs/log-list.tsx";
 import { TraceDetail } from "../traces/trace-detail.tsx";
 import { TraceList } from "../traces/trace-list.tsx";
 import { CommunicationDetail } from "./communication-detail.tsx";
@@ -9,8 +11,14 @@ function titleOf(selection: Selection): string {
   return selection.kind === "node" ? selection.id : `${selection.source} → ${selection.target}`;
 }
 
+type InspectorPanelProps = {
+  inspector: Inspector;
+  /** ログを読めないときは undefined */
+  fetchLogs: FetchLogs | undefined;
+};
+
 /** 選択したサービスか経路の詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
-export function InspectorPanel({ inspector }: { inspector: Inspector }) {
+export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   const t = useMessages();
   const {
     selection,
@@ -51,6 +59,9 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
           onBack={selection === undefined ? undefined : openTrace.bind(undefined, undefined)}
         />
       )}
+      {isTraceOpen && fetchLogs !== undefined && (
+        <TraceLogs key={`logs-${timeline.id}`} fetchLogs={fetchLogs} traceId={timeline.id} />
+      )}
       {!isTraceOpen && selection !== undefined && (
         <>
           <CommunicationDetail selection={selection} />
@@ -60,6 +71,9 @@ export function InspectorPanel({ inspector }: { inspector: Inspector }) {
             onOpen={openTrace}
             focusOnMount={hasReturned}
           />
+          {selection.kind === "node" && fetchLogs !== undefined && (
+            <ServiceLogs key={`logs-${title}`} fetchLogs={fetchLogs} service={selection.id} />
+          )}
         </>
       )}
     </aside>

@@ -5,6 +5,7 @@
 @import "./styles/traces.css";
 @import "./styles/trace-replay.css";
 @import "./styles/trace-search.css";
+@import "./styles/logs.css";
 @import "./styles/time-bar.css";
 @import "./styles/time-track.css";
 @import "./styles/compact.css";

@@ -62,9 +62,9 @@ func gzipped(t *testing.T, body []byte) []byte {
 	return buf.Bytes()
 }
 
-func postTraces(t *testing.T, handler http.Handler, contentType, encoding string, body []byte) *httptest.ResponseRecorder {
+func postTraces(t *testing.T, handler http.Handler, contentType, encoding string, body []byte, path ...string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, TracesPath, bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, append(path, TracesPath)[0], bytes.NewReader(body))
 	req.Header.Set("Content-Type", contentType)
 	if encoding != "" {
 		req.Header.Set("Content-Encoding", encoding)

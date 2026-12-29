@@ -1,11 +1,13 @@
-// Package receiver accepts OpenTelemetry traces over OTLP and turns
+// Package receiver accepts OpenTelemetry data over OTLP and turns
 // pairs of spans into communication events.
 package receiver
 
 import (
+	"cmp"
 	"time"
 
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
+	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
@@ -60,10 +62,7 @@ type Span struct {
 func SpansFromTraces(data *tracepb.TracesData) []Span {
 	var spans []Span
 	for _, resourceSpans := range data.GetResourceSpans() {
-		service := stringAttributes(resourceSpans.GetResource().GetAttributes())["service.name"]
-		if service == "" {
-			service = unknownService
-		}
+		service := serviceOf(resourceSpans.GetResource())
 		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
 			for _, span := range scopeSpans.GetSpans() {
 				if s, ok := convertSpan(span, service); ok {
@@ -73,6 +72,10 @@ func SpansFromTraces(data *tracepb.TracesData) []Span {
 		}
 	}
 	return spans
+}
+
+func serviceOf(resource *resourcepb.Resource) string {
+	return cmp.Or(stringAttributes(resource.GetAttributes())["service.name"], unknownService)
 }
 
 // stringAttributes keeps the string-valued attributes; the conversion reads

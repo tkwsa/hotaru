@@ -35,11 +35,16 @@ func run(cfg config, logger *slog.Logger) error {
 		AllowedOrigins: cfg.origins,
 		WebDir:         cfg.webDir,
 		HistorySize:    cfg.history,
+		LogsSize:       cfg.logs,
 		Logger:         logger,
 	})
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
-		recv := receiver.New(receiver.Options{Record: srv.Record, Publish: srv.Publish, Logger: logger})
+		opts := receiver.Options{Record: srv.Record, Publish: srv.Publish, Logger: logger}
+		if cfg.logs > 0 {
+			opts.RecordLog = srv.RecordLog
+		}
+		recv := receiver.New(opts)
 		otlpServer := newHTTPServer(cfg.otlpAddr, recv.Handler())
 		otlpServer.Protocols = receiver.Protocols()
 		httpServers = append(httpServers, otlpServer)

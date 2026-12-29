@@ -14,12 +14,14 @@ func main() {
 	addr := flag.String("addr", "localhost:8080",
 		"address to listen on; use :8080 to accept connections from other hosts")
 	otlpAddr := flag.String("otlp-addr", "localhost:4319",
-		"address for the OTLP traces receiver (HTTP and gRPC); empty disables it. 4319 leaves 4317 and 4318 to an OpenTelemetry Collector")
+		"address for the OTLP receiver (HTTP and gRPC); empty disables it. 4319 leaves 4317 and 4318 to an OpenTelemetry Collector")
 	webDir := flag.String("web-dir", "",
 		"directory of the built web UI (apps/web/dist, built with --mode server) to serve at /")
 	demoMode := flag.Bool("demo", false, "generate fake communication events")
 	historySize := flag.Int("history", history.DefaultCapacity,
 		"number of latest calls to keep in memory for looking up past traces; 0 keeps none")
+	logsSize := flag.Int("logs", 0,
+		"number of latest log records to keep in memory, such as 20000; 0 takes no logs. Anyone who can open the web UI can read them")
 	origins := flag.String("allowed-origins", "",
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
 	flag.Parse()
@@ -31,6 +33,7 @@ func main() {
 		webDir:   *webDir,
 		demo:     *demoMode,
 		history:  *historySize,
+		logs:     *logsSize,
 		origins:  splitList(*origins),
 	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
@@ -44,6 +47,7 @@ type config struct {
 	webDir   string
 	demo     bool
 	history  int
+	logs     int
 	origins  []string
 }
 

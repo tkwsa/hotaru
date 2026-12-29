@@ -83,7 +83,7 @@ export function App() {
         <p className="hint hint-touch">{t.touchHint}</p>
         <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       </header>
-      <InspectorPanel inspector={inspector} />
+      <InspectorPanel inspector={inspector} fetchLogs={HISTORY.fetchLogs} />
       <TimeBar history={HISTORY} view={VIEW} />
     </main>
   );

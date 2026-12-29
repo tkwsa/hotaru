@@ -28,7 +28,7 @@ func export(t *testing.T, r *Receiver, encoding string, body []byte) (status str
 	transport := &http.Transport{Protocols: h2}
 	t.Cleanup(transport.CloseIdleConnections)
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+grpcExportPath, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+grpcTracesPath, bytes.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}

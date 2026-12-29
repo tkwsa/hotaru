@@ -1,0 +1,45 @@
+.log-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-meta {
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--wanoiro-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.log-meta:hover {
+  background: var(--wanoiro-surface);
+}
+
+.log-error {
+  color: var(--error-text);
+}
+
+.log-warn {
+  color: var(--wanoiro-warning);
+}
+
+.log-body {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.log-body-short {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
