@@ -1,4 +1,5 @@
 import type { Point, TopologyEdge } from "../model/topology.ts";
+import type { LayoutDirection } from "./layout-direction.ts";
 
 const NEW_NODE_OFFSET = 200;
 
@@ -38,22 +39,22 @@ export function planLayout(
   return { targets, moves };
 }
 
-/** 通信から初めて見えたノードの仮置き位置。呼び出し元なら相手の左、呼ばれ側なら右に置く */
+/** 通信から初めて見えたノードの仮置き位置。呼び出し元なら相手の手前、呼ばれ側なら先に置く */
 export function startNextTo(
   positions: ReadonlyMap<string, Point>,
   route: TopologyEdge,
   id: string,
+  direction: LayoutDirection,
 ): Point {
   const isSource = id === route.source;
   const neighbor = positions.get(isSource ? route.target : route.source);
   if (neighbor === undefined) {
     return { x: 0, y: 0 };
   }
-  return { x: neighbor.x + (isSource ? -NEW_NODE_OFFSET : NEW_NODE_OFFSET), y: neighbor.y };
-}
-
-export function reportLayoutError(error: Error): void {
-  console.error("Failed to lay out the topology", error);
+  const offset = isSource ? -NEW_NODE_OFFSET : NEW_NODE_OFFSET;
+  return direction === "RIGHT"
+    ? { x: neighbor.x + offset, y: neighbor.y }
+    : { x: neighbor.x, y: neighbor.y + offset };
 }
 
 /**

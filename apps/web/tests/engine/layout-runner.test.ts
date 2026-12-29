@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LayoutResult } from "../../src/engine/layout.ts";
+import { LayoutRunner } from "../../src/engine/layout-runner.ts";
+
+function result(): LayoutResult {
+  return { positions: new Map(), routes: new Map() };
+}
+
+describe("LayoutRunner", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("passes on only the latest result, even when an older one arrives later", async () => {
+    const first = Promise.withResolvers<LayoutResult>();
+    const second = Promise.withResolvers<LayoutResult>();
+    const compute = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const apply = vi.fn();
+    const runner = new LayoutRunner(compute, apply);
+    runner.run();
+    runner.run();
+    const latest = result();
+    second.resolve(latest);
+    first.resolve(result());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(apply.mock.calls).toEqual([[latest]]);
+  });
+
+  it("computes once for calls in quick succession, and never after dispose", async () => {
+    const compute = vi.fn(async () => result());
+    const apply = vi.fn();
+    const runner = new LayoutRunner(compute, apply);
+    runner.runSoon();
+    runner.runSoon();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(compute).toHaveBeenCalledTimes(1);
+    runner.run();
+    runner.dispose();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+});

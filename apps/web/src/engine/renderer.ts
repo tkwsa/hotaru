@@ -31,9 +31,9 @@ export class TopologyRenderer {
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;
     this.camera = new ViewCamera(this.scene.world, app.screen);
-    this.layout = new LayoutScheduler(this.scene, this.camera.follow.bind(this.camera));
+    this.layout = new LayoutScheduler(this.scene, app.screen, this.camera.follow.bind(this.camera));
     this.traffic = new Traffic(this.scene, this.layout);
-    this.canvasHost = new CanvasHost(app, host, this.camera, this.fitToView.bind(this));
+    this.canvasHost = new CanvasHost(app, host, this.camera, this.layout);
     app.stage.addChild(this.scene.world);
     const { scene, camera, layout } = this;
     new PointerInput(app.stage, app.screen, { scene, camera, layout, onSelect: options.onSelect });

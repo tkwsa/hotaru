@@ -1,8 +1,9 @@
 import type { Container } from "pixi.js";
 import type { Point } from "../model/topology.ts";
 import { type Bounds, Camera, type Viewport } from "./camera.ts";
+import { fitPadding } from "./layout-direction.ts";
+import type { PinchChange } from "./pinch-gesture.ts";
 
-const FIT_PADDING = 48;
 const FIT_MAX_SCALE = 1.25;
 const WHEEL_ZOOM_SENSITIVITY = 0.0015;
 const WHEEL_LINE_HEIGHT = 16;
@@ -36,7 +37,7 @@ export class ViewCamera {
     if (bounds === undefined) {
       return;
     }
-    this.camera.fit(bounds, this.screen, FIT_PADDING, FIT_MAX_SCALE);
+    this.camera.fit(bounds, this.screen, fitPadding(this.screen), FIT_MAX_SCALE);
     this.apply();
   }
 
@@ -62,6 +63,13 @@ export class ViewCamera {
       { x: event.offsetX, y: event.offsetY },
       Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY),
     );
+    this.apply();
+    this.movedByUser = true;
+  }
+
+  zoomByPinch({ center, move, factor }: PinchChange): void {
+    this.camera.panBy(move.x, move.y);
+    this.camera.zoomAt(center, factor);
     this.apply();
     this.movedByUser = true;
   }

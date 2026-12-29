@@ -1,0 +1,76 @@
+/* 操作の説明は、マウスと指のどちらで操作するかに合わせる */
+.hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hint-mouse {
+    display: none;
+  }
+
+  .hint-touch {
+    display: block;
+  }
+}
+
+/*
+ * スマホなどの小さい画面。図が HUD の下に隠れないよう、重ねずに並べる。
+ * 縦長なら HUD の下、横長で低ければ HUD の右を、図の領域にする。
+ * 640px は engine/layout-direction.ts の NARROW_WIDTH と合わせる。
+ */
+@media (width <= 640px) or (height <= 480px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hud {
+    position: relative;
+    inset: auto;
+    order: -1;
+    margin: 16px 16px 0;
+  }
+
+  .app .topology-canvas {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* 下の余白は time-bar.css の帯の高さと合わせる */
+  .app:has(.time-bar) .topology-canvas {
+    bottom: auto;
+    margin-bottom: 112px;
+  }
+
+  /* 図が領域いっぱいになるので、上から下に並ぶ図で空きやすい右上に置く */
+  .fit-button {
+    top: 16px;
+    bottom: auto;
+  }
+}
+
+@media (width > 640px) and (height <= 480px) {
+  .app {
+    flex-direction: row;
+  }
+
+  .hud {
+    align-self: flex-start;
+    margin-right: 0;
+  }
+
+  /* 左から右に並ぶ図では、左下が空きやすい */
+  .fit-button {
+    inset: auto auto 16px 16px;
+  }
+}
+
+/* 図の高さを残すため、操作の説明は省く */
+@media (height <= 480px) {
+  .hud .hint {
+    display: none;
+  }
+}

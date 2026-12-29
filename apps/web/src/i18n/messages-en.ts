@@ -10,6 +10,7 @@ export const EN_MESSAGES: Messages = {
     reconnecting: "Lost the connection to the server. Reconnecting…",
   },
   hint: "Scroll to zoom / drag to move / click for details",
+  touchHint: "Pinch to zoom / drag to move / tap for details",
   languageSwitch: "Language",
   canvas: {
     initError(message) {

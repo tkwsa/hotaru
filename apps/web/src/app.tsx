@@ -79,7 +79,8 @@ export function App() {
             );
           })}
         </ul>
-        <p className="hint">{t.hint}</p>
+        <p className="hint hint-mouse">{t.hint}</p>
+        <p className="hint hint-touch">{t.touchHint}</p>
         <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       </header>
       <InspectorPanel inspector={inspector} />

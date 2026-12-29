@@ -2,6 +2,7 @@ import type { ELK } from "elkjs/lib/elk.bundled.js";
 import type { Point, TopologyEdge } from "../model/topology.ts";
 import type { EdgeRoute } from "./edge-path.ts";
 import { routesOf } from "./elk-routes.ts";
+import type { LayoutDirection } from "./layout-direction.ts";
 
 export type LayoutNode = { id: string; width: number; height: number };
 
@@ -17,11 +18,21 @@ function loadElk(): Promise<ELK> {
 
 const LAYOUT_OPTIONS = {
   "elk.algorithm": "layered",
-  "elk.direction": "RIGHT",
   "elk.edgeRouting": "POLYLINE",
-  "elk.spacing.nodeNode": "48",
-  "elk.layered.spacing.nodeNodeBetweenLayers": "140",
   "elk.spacing.componentComponent": "80",
+};
+/** 上から下に並べるのは狭い画面なので、幅を取る間隔を詰めて、そのぶん大きく見せる */
+const DIRECTION_OPTIONS: Record<LayoutDirection, Record<string, string>> = {
+  RIGHT: {
+    "elk.direction": "RIGHT",
+    "elk.spacing.nodeNode": "48",
+    "elk.layered.spacing.nodeNodeBetweenLayers": "140",
+  },
+  DOWN: {
+    "elk.direction": "DOWN",
+    "elk.spacing.nodeNode": "24",
+    "elk.layered.spacing.nodeNodeBetweenLayers": "90",
+  },
 };
 
 /** ノード中心のワールド座標と、接続線の折れ点（キーは edgeKey） */
@@ -31,12 +42,13 @@ export type LayoutResult = {
 };
 
 /**
- * ELK の layered アルゴリズムで、呼び出し元（左）から呼び出し先（右）へ流れる向きに配置する。
- * 列をまたぐ線は、途中のノードを避ける折れ点も受け取る。
+ * ELK の layered アルゴリズムで、呼び出し元から呼び出し先へ direction の向きに配置する。
+ * 層をまたぐ線は、途中のノードを避ける折れ点も受け取る。
  */
 export async function layeredLayout(
   nodes: readonly LayoutNode[],
   edges: readonly TopologyEdge[],
+  direction: LayoutDirection,
 ): Promise<LayoutResult> {
   // ELK は渡したノードに座標を書き込むので、呼び出し元のオブジェクトは渡さない
   const children: LayoutNode[] = [];
@@ -54,7 +66,7 @@ export async function layeredLayout(
   const elk = await loadElk();
   const result = await elk.layout({
     id: "root",
-    layoutOptions: LAYOUT_OPTIONS,
+    layoutOptions: { ...LAYOUT_OPTIONS, ...DIRECTION_OPTIONS[direction] },
     children,
     edges: elkEdges,
   });
@@ -65,7 +77,7 @@ export async function layeredLayout(
     const height = child.height ?? 0;
     positions.set(child.id, { x: (child.x ?? 0) + width / 2, y: (child.y ?? 0) + height / 2 });
   }
-  return { positions, routes: routesOf(result.edges ?? [], positions, children) };
+  return { positions, routes: routesOf(result.edges ?? [], positions, children, direction) };
 }
 
 /** ELK に渡すノード（ID と描画上の大きさ） */

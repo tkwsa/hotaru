@@ -1,4 +1,5 @@
 import { Application } from "pixi.js";
+import type { LayoutScheduler } from "./layout-scheduler.ts";
 import { watchResolution } from "./resolution-watcher.ts";
 import { themeColor } from "./theme.ts";
 import type { ViewCamera } from "./view-camera.ts";
@@ -26,16 +27,16 @@ export class CanvasHost {
   private readonly app: Application;
   private readonly host: HTMLElement;
   private readonly camera: ViewCamera;
-  private readonly fitToView: () => void;
+  private readonly layout: LayoutScheduler;
   private readonly resizeObserver: ResizeObserver;
   private readonly stopWatchingResolution: () => void;
   private readonly onWheel = this.zoomByWheel.bind(this);
 
-  constructor(app: Application, host: HTMLElement, camera: ViewCamera, fitToView: () => void) {
+  constructor(app: Application, host: HTMLElement, camera: ViewCamera, layout: LayoutScheduler) {
     this.app = app;
     this.host = host;
     this.camera = camera;
-    this.fitToView = fitToView;
+    this.layout = layout;
     app.canvas.addEventListener("wheel", this.onWheel, { passive: false });
     this.resizeObserver = new ResizeObserver(this.resize.bind(this));
     this.resizeObserver.observe(host);
@@ -65,9 +66,8 @@ export class CanvasHost {
     if (this.camera.movedByUser) {
       // 利用者が見ていた場所を画面中央に保つ
       this.camera.keepCenter(oldSize, { width, height });
-    } else {
-      this.fitToView();
     }
+    this.layout.adaptToScreen();
   }
 
   private changeResolution(resolution: number): void {

@@ -45,3 +45,13 @@ export function grabNodeAt(scene: Scene, world: Point, target: unknown): NodeGra
   }
   return { nodeId, offset: { x: world.x - point.x, y: world.y - point.y } };
 }
+
+/** 掴んだノードを、掴んだ位置が world に来るように動かす */
+export function dragNodeTo(scene: Scene, { nodeId, offset }: NodeGrab, world: Point): void {
+  const point = scene.positions.get(nodeId);
+  if (point !== undefined) {
+    point.x = world.x - offset.x;
+    point.y = world.y - offset.y;
+    scene.syncNodes();
+  }
+}
