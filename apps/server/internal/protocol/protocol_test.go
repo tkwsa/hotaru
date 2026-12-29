@@ -78,16 +78,18 @@ func TestEncodeSnapshotMatchesFixtureAndSchema(t *testing.T) {
 }
 
 var failedOrder = event.CommunicationEvent{
-	ID:         "event-1",
-	TraceID:    "4bf92f3577b34da6a3ce929d0e0e4736",
-	SpanID:     "00f067aa0ba902b7",
-	Source:     "api-gateway",
-	Target:     "order-service",
-	Protocol:   "http",
-	Operation:  "POST /orders",
-	StartedAt:  1765713600000,
-	DurationMs: 12.5,
-	Status:     event.StatusError,
+	ID:           "event-1",
+	TraceID:      "4bf92f3577b34da6a3ce929d0e0e4736",
+	SpanID:       "00f067aa0ba902b7",
+	ParentSpanID: "b7ad6b7169203331",
+	CalleeSpanID: "53995c3f42cd8ad8",
+	Source:       "api-gateway",
+	Target:       "order-service",
+	Protocol:     "http",
+	Operation:    "POST /orders",
+	StartedAt:    1765713600000,
+	DurationMs:   12.5,
+	Status:       event.StatusError,
 }
 
 func TestEncodeEventMatchesFixtureAndSchema(t *testing.T) {

@@ -39,16 +39,17 @@ func calleeSpan() Span {
 
 func TestAssemblerPairsCallerAndCallee(t *testing.T) {
 	want := event.CommunicationEvent{
-		ID:         "t1-c1-s1",
-		TraceID:    "t1",
-		SpanID:     "c1",
-		Source:     "orders",
-		Target:     "payments",
-		Protocol:   "http",
-		Operation:  "POST /charge",
-		StartedAt:  arrival.Add(-time.Second).UnixMilli(),
-		DurationMs: 12.5,
-		Status:     event.StatusOK,
+		ID:           "t1-c1-s1",
+		TraceID:      "t1",
+		SpanID:       "c1",
+		CalleeSpanID: "s1",
+		Source:       "orders",
+		Target:       "payments",
+		Protocol:     "http",
+		Operation:    "POST /charge",
+		StartedAt:    arrival.Add(-time.Second).UnixMilli(),
+		DurationMs:   12.5,
+		Status:       event.StatusOK,
 	}
 
 	// Either end may arrive first.
@@ -59,10 +60,10 @@ func TestAssemblerPairsCallerAndCallee(t *testing.T) {
 	for name, spans := range orders {
 		t.Run(name, func(t *testing.T) {
 			a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
-			if got := a.Add(spans[0], arrival); len(got) != 0 {
+			if got := a.Add(arrival, spans[0]); len(got) != 0 {
 				t.Fatal("one end alone made an event")
 			}
-			got := a.Add(spans[1], arrival)
+			got := a.Add(arrival, spans[1])
 			if len(got) != 1 {
 				t.Fatalf("the pair made %d events, want 1", len(got))
 			}
@@ -82,8 +83,8 @@ func TestAssemblerMarksErrorFromEitherEnd(t *testing.T) {
 		caller, callee := callerSpan(), calleeSpan()
 		caller.Error = failCaller
 		callee.Error = !failCaller
-		a.Add(caller, arrival)
-		got := a.Add(callee, arrival)
+		a.Add(arrival, caller)
+		got := a.Add(arrival, callee)
 		if len(got) != 1 || got[0].Status != event.StatusError {
 			t.Errorf("failCaller=%v: events = %+v, want one error", failCaller, got)
 		}
@@ -97,7 +98,7 @@ func TestAssemblerDrawsTerminalCallerAtOnce(t *testing.T) {
 	caller.Peer = "postgresql"
 	caller.Protocol = "postgresql"
 
-	got := a.Add(caller, arrival)
+	got := a.Add(arrival, caller)
 	if len(got) != 1 || got[0].Target != "postgresql" || got[0].Protocol != "postgresql" {
 		t.Errorf("Add = %+v, want one event to postgresql", got)
 	}
@@ -114,7 +115,7 @@ func TestAssemblerExpire(t *testing.T) {
 	orphan := calleeSpan()
 	orphan.ParentSpanID = "never-reported"
 	for _, s := range []Span{named, unnamed, orphan} {
-		a.Add(s, arrival)
+		a.Add(arrival, s)
 	}
 
 	if got := a.Expire(arrival.Add(9 * time.Second)); len(got) != 0 || a.Pending() != 3 {
@@ -134,14 +135,14 @@ func TestAssemblerSkipsRootCalleeAndSelfCalls(t *testing.T) {
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
 	root := calleeSpan()
 	root.ParentSpanID = ""
-	if got := a.Add(root, arrival); len(got) != 0 || a.Pending() != 0 {
+	if got := a.Add(arrival, root); len(got) != 0 || a.Pending() != 0 {
 		t.Error("a root callee span was used or held")
 	}
 
 	caller, callee := callerSpan(), calleeSpan()
 	callee.Service = caller.Service
-	a.Add(caller, arrival)
-	if got := a.Add(callee, arrival); len(got) != 0 {
+	a.Add(arrival, caller)
+	if got := a.Add(arrival, callee); len(got) != 0 {
 		t.Errorf("a call within one service made an event: %+v", got)
 	}
 }
@@ -151,7 +152,7 @@ func TestAssemblerHoldsAtMostMaxPending(t *testing.T) {
 	for _, id := range []string{"a", "b", "c"} {
 		s := callerSpan()
 		s.SpanID = id
-		a.Add(s, arrival)
+		a.Add(arrival, s)
 	}
 	if a.Pending() != 2 {
 		t.Errorf("pending = %d, want the limit 2", a.Pending())

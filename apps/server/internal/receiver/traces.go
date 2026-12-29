@@ -41,10 +41,8 @@ func (r *Receiver) handleTraces(w http.ResponseWriter, req *http.Request) {
 	}
 
 	now := time.Now()
-	for _, span := range SpansFromTraces(&data) {
-		for _, e := range r.assembler.Add(span, now) {
-			r.send(e, now)
-		}
+	for _, e := range r.assembler.Add(now, SpansFromTraces(&data)...) {
+		r.send(e, now)
 	}
 
 	// An empty ExportTraceServiceResponse encodes to zero bytes.

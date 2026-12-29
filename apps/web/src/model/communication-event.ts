@@ -5,6 +5,10 @@ export type CommunicationEvent = {
   id: string;
   traceId: string;
   spanId: string;
+  /** この通信が呼ばれた span。同じトレースで、これを calleeSpanId（か spanId）に持つ通信が呼び出し元 */
+  parentSpanId?: string;
+  /** この通信を受けて処理した span。受け側が記録を送らないとき（データベースなど）は無い */
+  calleeSpanId?: string;
 
   source: string;
   target: string;

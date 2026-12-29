@@ -5,19 +5,23 @@ package receiver
 import (
 	"time"
 
+	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
 // Side tells which end of a call a span describes.
 type Side int
 
-// The two ends of a call. Spans of other kinds (internal, unspecified) do
-// not cross a service boundary and are not converted.
+// The two ends of a call, and the work between calls.
 const (
 	// SideCaller is a CLIENT or PRODUCER span.
 	SideCaller Side = iota + 1
 	// SideCallee is a SERVER or CONSUMER span.
 	SideCallee
+	// SideInternal is a span of any other kind. It does not cross a service
+	// boundary, so it is not drawn, but it can sit between a call and the
+	// calls made to serve it.
+	SideInternal
 )
 
 // unknownService is the service.name the OpenTelemetry SDKs report when a
@@ -52,8 +56,7 @@ type Span struct {
 	Error    bool
 }
 
-// SpansFromTraces returns the caller and callee spans in data, skipping
-// spans of other kinds and spans without IDs.
+// SpansFromTraces returns the spans in data, skipping spans without IDs.
 func SpansFromTraces(data *tracepb.TracesData) []Span {
 	var spans []Span
 	for _, resourceSpans := range data.GetResourceSpans() {
@@ -70,4 +73,16 @@ func SpansFromTraces(data *tracepb.TracesData) []Span {
 		}
 	}
 	return spans
+}
+
+// stringAttributes keeps the string-valued attributes; the conversion reads
+// no others.
+func stringAttributes(kvs []*commonpb.KeyValue) map[string]string {
+	attrs := make(map[string]string, len(kvs))
+	for _, kv := range kvs {
+		if v, ok := kv.GetValue().GetValue().(*commonpb.AnyValue_StringValue); ok {
+			attrs[kv.GetKey()] = v.StringValue
+		}
+	}
+	return attrs
 }

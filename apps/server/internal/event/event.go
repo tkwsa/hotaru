@@ -24,6 +24,11 @@ type CommunicationEvent struct {
 	ID      string `json:"id"`
 	TraceID string `json:"traceId"`
 	SpanID  string `json:"spanId"`
+	// ParentSpanID is the span the call was made in, and CalleeSpanID the one
+	// that handled it. A call was made by another when its ParentSpanID is the
+	// other's CalleeSpanID (or SpanID). Empty if unknown.
+	ParentSpanID string `json:"parentSpanId,omitempty"`
+	CalleeSpanID string `json:"calleeSpanId,omitempty"`
 
 	Source string `json:"source"`
 	Target string `json:"target"`

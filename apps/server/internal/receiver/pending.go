@@ -43,10 +43,12 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 			a.callees[key] = waiting[expired:]
 		}
 	}
+	events = a.internal.skipInternal(events)
+	a.internal.expire(deadline)
 	return events
 }
 
-// Pending returns the number of spans held.
+// Pending returns the number of spans waiting for the other end of their call.
 func (a *Assembler) Pending() int {
 	a.mu.Lock()
 	defer a.mu.Unlock()

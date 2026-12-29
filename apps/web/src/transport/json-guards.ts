@@ -29,6 +29,11 @@ export function isString(value: unknown): value is string {
   return typeof value === "string";
 }
 
+/** 無くてもよい項目 */
+export function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || isString(value);
+}
+
 export function isNonEmptyString(value: unknown): value is string {
   return isString(value) && value !== "";
 }
