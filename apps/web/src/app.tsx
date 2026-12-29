@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { STATUS_COLORS } from "./engine/status-colors.ts";
+import { IncidentBanner } from "./features/incident/incident-banner.tsx";
+import { useIncident } from "./features/incident/use-incident.ts";
 import { InspectorPanel } from "./features/inspector/inspector-panel.tsx";
 import { useInspector } from "./features/inspector/use-inspector.ts";
 import { LanguageSwitch } from "./features/locale/language-switch.tsx";
@@ -9,6 +11,7 @@ import { TraceSearch } from "./features/traces/trace-search.tsx";
 import type { CommunicationStatus } from "./model/communication-event.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
+import { INCIDENTS } from "./stores/incidents.ts";
 import { useMessages } from "./stores/locale.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
@@ -29,6 +32,7 @@ const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
 export function App() {
   const inspector = useInspector();
+  const { incident, highlight, dismiss } = useIncident();
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats(selectRecord);
   const t = useMessages();
@@ -45,6 +49,9 @@ export function App() {
   useEffect(function recordTraces() {
     return SOURCE.subscribeEvents(TRACES.record);
   }, []);
+  useEffect(function watchFailures() {
+    return SOURCE.subscribeEvents(INCIDENTS.record);
+  }, []);
   useEffect(function recordHistory() {
     return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);
   }, []);
@@ -53,7 +60,7 @@ export function App() {
     <main className="app">
       <TopologyCanvas
         source={VIEW}
-        selection={inspector.highlight}
+        selection={inspector.highlight ?? highlight}
         replay={inspector.replayControl.replay}
         onSelectionChange={inspector.select}
         showStats={VIEW_OPTIONS.showStats}
@@ -83,6 +90,15 @@ export function App() {
         <p className="hint hint-touch">{t.touchHint}</p>
         <TraceSearch findInHistory={HISTORY.findTraceEvents} inspector={inspector} />
       </header>
+      {incident !== undefined && (
+        <IncidentBanner
+          key={incident.cause}
+          incident={incident}
+          findInHistory={HISTORY.findTraceEvents}
+          inspector={inspector}
+          onDismiss={dismiss}
+        />
+      )}
       <InspectorPanel inspector={inspector} fetchLogs={HISTORY.fetchLogs} />
       <TimeBar history={HISTORY} view={VIEW} />
     </main>

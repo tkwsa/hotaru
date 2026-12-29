@@ -6,12 +6,16 @@ export type DummyTraceConfig = {
   routes: readonly DemoRoute[];
   /** 通信ごとに、それ自体が失敗する確率。失敗は呼び出し元へも伝わる */
   errorRate: number;
+  /** 今、障害を起こしているサービス */
+  faultyService?: () => string | undefined;
   random: () => number;
   now: () => number;
 };
 
 /** 呼び出し先がさらに呼ぶ経路を、それぞれ選ぶ確率 */
 const CALL_PROBABILITY = 0.7;
+/** 障害を起こしているサービスへの通信が失敗する確率 */
+const FAULT_ERROR_RATE = 0.6;
 const MIN_WORK_MS = 2;
 const MAX_WORK_MS = 60;
 
@@ -38,6 +42,7 @@ function entryRoutes(routes: readonly DemoRoute[]): DemoRoute[] {
 export function createDummyTrace(sequence: number, config: DummyTraceConfig): CommunicationEvent[] {
   const { routes, errorRate, random, now } = config;
   const events: CommunicationEvent[] = [];
+  const faulty = config.faultyService?.();
 
   function work(): number {
     return Math.round(MIN_WORK_MS + random() * (MAX_WORK_MS - MIN_WORK_MS));
@@ -67,7 +72,7 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
       operation: pick(route.operations, random),
       startedAt,
       durationMs: work(),
-      status: random() < errorRate ? "error" : "ok",
+      status: random() < (route.target === faulty ? FAULT_ERROR_RATE : errorRate) ? "error" : "ok",
     };
     events.push(event);
     for (const next of nextRoutes(route.target)) {

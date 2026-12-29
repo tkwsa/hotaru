@@ -1,4 +1,5 @@
 import type { SourceStatus } from "../model/communication-source.ts";
+import type { IncidentMessages } from "./incident-messages.ts";
 import type { LogMessages } from "./log-messages.ts";
 import { EN_MESSAGES } from "./messages-en.ts";
 import { JA_MESSAGES } from "./messages-ja.ts";
@@ -48,6 +49,7 @@ export type Messages = {
     averageLatency: string;
     maxLatency: string;
   };
+  incident: IncidentMessages;
   logs: LogMessages;
   timeBar: TimeBarMessages;
   traces: {

@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle, Text } from "pixi.js";
+import type { NodeEmphasis } from "../model/selection.ts";
 import type { Point, TopologyNode } from "../model/topology.ts";
-import { SELECTION_COLOR } from "./status-colors.ts";
+import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
 import { themeColor } from "./theme.ts";
 
 const MIN_NODE_WIDTH = 140;
@@ -9,6 +10,13 @@ const NODE_HEIGHT = 44;
 const NODE_RADIUS = 10;
 const NODE_FILL = themeColor("surface");
 const NODE_STROKE = themeColor("secondary");
+const STROKES: Record<NodeEmphasis, string> = {
+  normal: NODE_STROKE,
+  selected: SELECTION_COLOR,
+  cause: STATUS_COLORS.error,
+  dimmed: NODE_STROKE,
+};
+const DIMMED_ALPHA = 0.35;
 const LABEL_COLOR = themeColor("foreground");
 // ズームしてもラベルがぼやけないよう、画面解像度より高めに描いておく
 const LABEL_RESOLUTION_SCALE = 2;
@@ -19,6 +27,7 @@ export class NodeView {
   readonly width: number;
   readonly height = NODE_HEIGHT;
   private readonly box = new Graphics();
+  private readonly label: Text;
 
   constructor(node: TopologyNode) {
     this.container.label = node.id;
@@ -26,14 +35,14 @@ export class NodeView {
     this.container.cursor = "pointer";
     this.container.interactiveChildren = false;
 
-    const label = new Text({
+    this.label = new Text({
       text: node.label,
       style: { fill: LABEL_COLOR, fontSize: 14, fontFamily: "ui-monospace, monospace" },
       resolution: window.devicePixelRatio * LABEL_RESOLUTION_SCALE,
     });
-    label.anchor.set(0.5);
+    this.label.anchor.set(0.5);
 
-    this.width = Math.max(MIN_NODE_WIDTH, label.width + NODE_PADDING_X * 2);
+    this.width = Math.max(MIN_NODE_WIDTH, this.label.width + NODE_PADDING_X * 2);
     // 子要素の当たり判定を切っているので、ノード全体をクリック・ドラッグの対象にする
     this.container.hitArea = new Rectangle(
       -this.width / 2,
@@ -41,8 +50,8 @@ export class NodeView {
       this.width,
       this.height,
     );
-    this.setSelected(false);
-    this.container.addChild(this.box, label);
+    this.setEmphasis("normal");
+    this.container.addChild(this.box, this.label);
   }
 
   moveTo(position: Point): void {
@@ -53,11 +62,14 @@ export class NodeView {
     this.container.destroy({ children: true });
   }
 
-  setSelected(selected: boolean): void {
+  setEmphasis(emphasis: NodeEmphasis): void {
+    // 下の線が透けないよう、塗りは薄くしない
+    const alpha = emphasis === "dimmed" ? DIMMED_ALPHA : 1;
+    this.label.alpha = alpha;
     this.box
       .clear()
       .roundRect(-this.width / 2, -this.height / 2, this.width, this.height, NODE_RADIUS)
       .fill({ color: NODE_FILL })
-      .stroke({ width: 2, color: selected ? SELECTION_COLOR : NODE_STROKE });
+      .stroke({ width: 2, color: STROKES[emphasis], alpha });
   }
 }

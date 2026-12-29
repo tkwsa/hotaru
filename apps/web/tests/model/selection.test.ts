@@ -1,15 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { isEdgeHighlighted, isNodeSelected } from "../../src/model/selection.ts";
+import { isEdgeHighlighted, nodeEmphasis } from "../../src/model/selection.ts";
 import { edgeKey } from "../../src/model/topology.ts";
 
 const EDGE = { source: "a", target: "b" };
 
-describe("isNodeSelected", () => {
+describe("nodeEmphasis", () => {
   it("matches only the selected node", () => {
-    expect(isNodeSelected({ kind: "node", id: "a" }, "a")).toBe(true);
-    expect(isNodeSelected({ kind: "node", id: "a" }, "b")).toBe(false);
-    expect(isNodeSelected({ kind: "edge", source: "a", target: "b" }, "a")).toBe(false);
-    expect(isNodeSelected(undefined, "a")).toBe(false);
+    expect(nodeEmphasis({ kind: "node", id: "a" }, "a")).toBe("selected");
+    expect(nodeEmphasis({ kind: "node", id: "a" }, "b")).toBe("normal");
+    expect(nodeEmphasis({ kind: "edge", source: "a", target: "b" }, "a")).toBe("normal");
+    expect(nodeEmphasis(undefined, "a")).toBe("normal");
+  });
+
+  it("dims what an incident does not reach", () => {
+    const incident = {
+      kind: "incident",
+      cause: "b",
+      edges: new Set([edgeKey("a", "b")]),
+      services: new Set(["a", "b"]),
+    } as const;
+    expect(["a", "b", "c"].map((id) => nodeEmphasis(incident, id))).toEqual([
+      "normal",
+      "cause",
+      "dimmed",
+    ]);
+    expect(isEdgeHighlighted(incident, EDGE)).toBe(true);
+    expect(isEdgeHighlighted(incident, { source: "b", target: "c" })).toBe(false);
   });
 });
 
@@ -29,7 +45,7 @@ describe("isEdgeHighlighted", () => {
     const edges = new Set([edgeKey("a", "b")]);
     expect(isEdgeHighlighted({ kind: "trace", edges }, EDGE)).toBe(true);
     expect(isEdgeHighlighted({ kind: "trace", edges }, { source: "b", target: "a" })).toBe(false);
-    expect(isNodeSelected({ kind: "trace", edges }, "a")).toBe(false);
+    expect(nodeEmphasis({ kind: "trace", edges }, "a")).toBe("normal");
   });
 
   it("highlights nothing without a selection", () => {

@@ -1,0 +1,57 @@
+/* HUD の右、上端の中央に出す。詳細パネルを開くと、狭い画面ではその下に隠れる */
+.incident {
+  position: absolute;
+  top: 16px;
+  left: max(50% - 180px, 362px);
+  box-sizing: border-box;
+  width: min(360px, 100% - 378px);
+  padding: 8px 16px 12px;
+  border: 1px solid var(--error-text);
+  border-radius: 8px;
+  background: var(--panel-background);
+  font-size: 12px;
+}
+
+.incident h2 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--error-text);
+  overflow-wrap: anywhere;
+}
+
+.incident p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.incident-since {
+  white-space: nowrap;
+}
+
+.incident-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.incident-actions button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--wanoiro-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* HUD と同じく、縦長の小さい画面では重ねずに並べる（compact.css） */
+@media (width <= 640px) {
+  .incident {
+    position: relative;
+    inset: auto;
+    order: -1;
+    width: auto;
+    margin: 8px 16px 0;
+  }
+}
