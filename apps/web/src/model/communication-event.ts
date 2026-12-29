@@ -19,6 +19,8 @@ export type CommunicationEvent = {
   calleeSpanId?: string;
 
   source: string;
+  /** 呼び出した側が動いている場所。分からなければ無い */
+  sourcePlace?: Place;
   target: string;
   /** 受けた側が動いている場所。分からなければ無い */
   targetPlace?: Place;

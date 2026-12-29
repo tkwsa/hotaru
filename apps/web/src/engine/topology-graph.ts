@@ -42,7 +42,8 @@ export class TopologyGraph {
       addedNodes.push(id);
     }
     const key = edgeKey(edge.source, edge.target);
-    const addedEdge = !this.edgeMap.has(key);
+    // 同じホストの中の通信は、ノードだけ足して線にはしない
+    const addedEdge = edge.source !== edge.target && !this.edgeMap.has(key);
     if (addedEdge) {
       this.edgeMap.set(key, { source: edge.source, target: edge.target });
     }

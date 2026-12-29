@@ -1,11 +1,10 @@
 import type { CommunicationEvent, Place } from "./communication-event.ts";
+import { compareFailures, type FailureCount } from "./failure-ranking.ts";
 
 /** 1 つの場所で受けた通信の集計 */
-export type PlaceStats = {
+export type PlaceStats = FailureCount & {
   /** 受けた側が場所を送ってこなかった分は undefined */
   place: Place | undefined;
-  count: number;
-  errorCount: number;
 };
 
 export type Places = ReadonlyMap<string, PlaceStats>;
@@ -15,9 +14,6 @@ export type Places = ReadonlyMap<string, PlaceStats>;
  * 同時に動く台数より小さいと、動いている場所まで捨てて数え直しになる。
  */
 const MAX_PLACES = 1000;
-/** 95% 信頼区間 */
-const Z = 1.96;
-
 export const NO_PLACES: Places = new Map();
 
 function keyOf(place: Place | undefined): string {
@@ -45,25 +41,6 @@ export function recordPlace(places: Places, { targetPlace, status }: Communicati
   return next;
 }
 
-/**
- * 失敗の割合が、少なくともどれくらいと言えるか（Wilson の信頼区間の下限）。
- * 1 件中 1 件の失敗より、15 件中 15 件の失敗を上に出すために使う。
- */
-function certainErrorRate({ count, errorCount }: PlaceStats): number {
-  const rate = errorCount / count;
-  const z2 = Z * Z;
-  const margin = Z * Math.sqrt((rate * (1 - rate) + z2 / (4 * count)) / count);
-  return Math.max(0, (rate + z2 / (2 * count) - margin) / (1 + z2 / count));
-}
-
-/** 失敗の割合が高い順。同じなら名前順にして、通信のたびに並びが変わらないようにする */
-function compare([keyA, a]: [string, PlaceStats], [keyB, b]: [string, PlaceStats]): number {
-  if (a.errorCount === 0 && b.errorCount === 0) {
-    return keyA < keyB ? -1 : 1;
-  }
-  return certainErrorRate(b) - certainErrorRate(a) || (keyA < keyB ? -1 : 1);
-}
-
 /** 経路ごとの集計を、サービス全体にまとめる。場所が 1 つも分からなければ空 */
 export function mergePlaces(all: readonly Places[]): PlaceStats[] {
   const merged = new Map<string, PlaceStats>();
@@ -80,7 +57,7 @@ export function mergePlaces(all: readonly Places[]): PlaceStats[] {
   if (merged.size === 0 || (merged.size === 1 && merged.has(keyOf(undefined)))) {
     return [];
   }
-  return [...merged].sort(compare).map(function statsOf([, stats]) {
+  return [...merged].sort(compareFailures).map(function statsOf([, stats]) {
     return stats;
   });
 }

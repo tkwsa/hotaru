@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
+import { endsOf, type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { edgeKey } from "../../model/topology.ts";
 import { buildTimeline, type Trace, type TraceTimeline } from "../../model/trace.ts";
@@ -22,7 +23,7 @@ export type Inspector = {
 };
 
 /** 右のパネルで見ているもの（サービス・経路 → トレース → 通信）と、それに合わせたグラフの強調を持つ */
-export function useInspector(): Inspector {
+export function useInspector(grouping: Grouping): Inspector {
   const [selection, setSelection] = useState<Selection>();
   const [trace, setTrace] = useState<Trace>();
   const [hasReturned, setHasReturned] = useState(false);
@@ -43,11 +44,14 @@ export function useInspector(): Inspector {
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
       if (focusedCall !== undefined) {
-        return { kind: "edge", source: focusedCall.source, target: focusedCall.target };
+        return highlightCall(grouping, focusedCall);
       }
-      return timeline === undefined ? selection : { kind: "trace", edges: edgesOf(timeline) };
+      if (timeline !== undefined) {
+        return { kind: "trace", edges: edgesOf(timeline, grouping) };
+      }
+      return highlightOf(grouping, selection);
     },
-    [selection, timeline, focusedCall],
+    [selection, timeline, focusedCall, grouping],
   );
 
   function openTrace(next: Trace | undefined): void {
@@ -76,9 +80,10 @@ export function useInspector(): Inspector {
   };
 }
 
-function edgesOf(timeline: TraceTimeline): ReadonlySet<string> {
+function edgesOf(timeline: TraceTimeline, grouping: Grouping): ReadonlySet<string> {
   const edges = new Set<string>();
-  for (const { source, target } of timeline.events) {
+  for (const event of timeline.events) {
+    const { source, target } = endsOf(event, grouping);
     edges.add(edgeKey(source, target));
   }
   return edges;

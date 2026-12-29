@@ -1,9 +1,10 @@
 import { edgeKey, type TopologyEdge } from "./topology.ts";
 
-/** 詳細表示の対象。サービス（ノード）か、サービス間の通信経路（エッジ）のどちらか。 */
+/** 詳細表示の対象。サービス、サービス間の通信経路、サービスが動いているホストのどれか。 */
 export type Selection =
   | { kind: "node"; id: string }
-  | { kind: "edge"; source: string; target: string };
+  | { kind: "edge"; source: string; target: string }
+  | { kind: "host"; id: string };
 
 /** 障害の原因と、失敗が伝わった経路（キーは edgeKey）。それ以外は暗くする */
 type IncidentHighlight = {
@@ -33,7 +34,8 @@ export function nodeEmphasis(selection: Highlight | undefined, nodeId: string): 
 
 /** 選択中の経路そのもの、または選択中のサービスにつながる経路、トレースや障害の失敗が通った経路なら true。 */
 export function isEdgeHighlighted(selection: Highlight | undefined, edge: TopologyEdge): boolean {
-  if (selection === undefined) {
+  // ホストは、ホストごとにまとめたグラフで node として渡される
+  if (selection === undefined || selection.kind === "host") {
     return false;
   }
   if (selection.kind === "trace" || selection.kind === "incident") {

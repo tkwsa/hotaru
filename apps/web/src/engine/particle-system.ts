@@ -33,8 +33,11 @@ export class ParticleSystem {
     return this.active.size;
   }
 
-  /** 通信 1 件を流す。両端のノードがまだ無いときと、上限に達しているときは出さない */
+  /** 通信 1 件を流す。両端のノードがまだ無いとき、両端が同じとき、上限に達しているときは出さない */
   launchCall(scene: Scene, event: CommunicationEvent, durationMs: number, elapsedMs = 0): void {
+    if (event.source === event.target) {
+      return;
+    }
     const from = scene.positions.get(event.source);
     const to = scene.positions.get(event.target);
     if (from === undefined || to === undefined || this.active.size >= MAX_ACTIVE_PARTICLES) {

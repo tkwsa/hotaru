@@ -39,6 +39,7 @@ describe("recordEvent", () => {
       totalDurationMs: 40,
       maxDurationMs: 30,
       places: new Map([["\u0000", { place: undefined, count: 2, errorCount: 1 }]]),
+      sourceHosts: new Set(["unknown"]),
     });
   });
 

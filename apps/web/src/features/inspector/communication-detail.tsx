@@ -4,13 +4,17 @@ import { edgeKey } from "../../model/topology.ts";
 import { summarizeNode } from "../../model/traffic-stats.ts";
 import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { HostDetail } from "./host-detail.tsx";
 import { PlaceTable } from "./place-table.tsx";
 import { PeerList, TrafficTable } from "./traffic-table.tsx";
 
-/** 選択したサービスまたは通信経路の、これまでの通信の集計を表示する。 */
+/** 選択したサービス・通信経路・ホストの、これまでの通信の集計を表示する。 */
 export function CommunicationDetail({ selection }: { selection: Selection }) {
   if (selection.kind === "node") {
     return <NodeDetail nodeId={selection.id} />;
+  }
+  if (selection.kind === "host") {
+    return <HostDetail host={selection.id} />;
   }
   return <EdgeDetail source={selection.source} target={selection.target} />;
 }

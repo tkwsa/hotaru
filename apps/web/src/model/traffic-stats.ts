@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
+import { hostOf } from "./grouping.ts";
 import {
   mergePlaces,
   NO_PLACES,
@@ -6,6 +7,7 @@ import {
   type Places,
   recordPlace,
 } from "./place-stats.ts";
+import { addSourceHost } from "./source-hosts.ts";
 import { edgeKey } from "./topology.ts";
 import { addTraffic, EMPTY_SUMMARY, type TrafficSummary } from "./traffic-summary.ts";
 
@@ -16,6 +18,8 @@ export type EdgeStats = TrafficSummary & {
   lastOperation: string;
   /** 受けた側が動いている場所ごとの集計 */
   places: Places;
+  /** 呼び出した側が動いているホスト */
+  sourceHosts: ReadonlySet<string>;
 };
 
 export type NodeStats = {
@@ -48,6 +52,7 @@ export function recordEvent(
     protocol: event.protocol,
     lastOperation: event.operation,
     places: recordPlace(current?.places ?? NO_PLACES, event),
+    sourceHosts: addSourceHost(current?.sourceHosts ?? new Set(), hostOf(event.sourcePlace)),
   });
   return next;
 }

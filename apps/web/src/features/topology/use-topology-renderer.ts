@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
-import type { ViewSource } from "../../transport/view-source.ts";
+import type { GraphSource } from "../../transport/graph-source.ts";
 
 type RendererView = {
   selection: Highlight | undefined;
@@ -17,7 +17,7 @@ type RendererState = { renderer: TopologyRenderer | undefined; initError: string
  */
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
-  source: ViewSource,
+  source: GraphSource,
   { selection, replay, onSelectionChange }: RendererView,
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);

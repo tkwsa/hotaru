@@ -1,5 +1,6 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import { isEdgeHighlighted, type Selection } from "./selection.ts";
+import { isCallOf } from "./grouping.ts";
+import type { Selection } from "./selection.ts";
 import { addToTrace, createTrace, normalizeTraceId, type Trace } from "./trace.ts";
 
 const MAX_TRACES = 200;
@@ -58,10 +59,10 @@ export class TraceBuffer {
     return this.traces.get(normalizeTraceId(id));
   }
 
-  /** 選択したサービスか経路を通ったトレースを、新しい順に返す */
+  /** 選択したものを通ったトレースを、新しい順に返す */
   find({ selection, errorsOnly, limit }: TraceQuery): Trace[] {
     function matches(event: CommunicationEvent): boolean {
-      return isEdgeHighlighted(selection, event);
+      return isCallOf(selection, event);
     }
     const found: Trace[] = [];
     for (const trace of [...this.traces.values()].reverse()) {

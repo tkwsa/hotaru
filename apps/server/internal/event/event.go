@@ -32,7 +32,9 @@ type CommunicationEvent struct {
 
 	Source string `json:"source"`
 	Target string `json:"target"`
-	// TargetPlace is where the target handled the call, or nil if unknown.
+	// SourcePlace is where the source made the call, and TargetPlace where the
+	// target handled it. Nil if unknown.
+	SourcePlace *Place `json:"sourcePlace,omitempty"`
 	TargetPlace *Place `json:"targetPlace,omitempty"`
 
 	Protocol  string `json:"protocol"`

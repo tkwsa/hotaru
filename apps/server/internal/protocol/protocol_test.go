@@ -85,6 +85,7 @@ var failedOrder = event.CommunicationEvent{
 	CalleeSpanID: "53995c3f42cd8ad8",
 	Source:       "api-gateway",
 	Target:       "order-service",
+	SourcePlace:  &event.Place{Instance: "gateway-5c4b-def34", Host: "node-b"},
 	TargetPlace:  &event.Place{Instance: "order-7d9f-abc12", Host: "node-a"},
 	Protocol:     "http",
 	Operation:    "POST /orders",

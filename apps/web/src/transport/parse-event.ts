@@ -8,6 +8,7 @@ import {
   isOptionalString,
   isStatus,
   isString,
+  type JsonObject,
   ServerMessageError,
 } from "./json-guards.ts";
 
@@ -23,8 +24,9 @@ export function parseEvent(value: unknown): CommunicationEvent {
     parentSpanId: field(value, "parentSpanId", isOptionalString, "a string"),
     calleeSpanId: field(value, "calleeSpanId", isOptionalString, "a string"),
     source: field(value, "source", isNonEmptyString, "a non-empty string"),
+    sourcePlace: parsePlace(value, "sourcePlace"),
     target: field(value, "target", isNonEmptyString, "a non-empty string"),
-    targetPlace: parsePlace(value.targetPlace),
+    targetPlace: parsePlace(value, "targetPlace"),
     protocol: field(value, "protocol", isString, "a string"),
     operation: field(value, "operation", isString, "a string"),
     startedAt: field(value, "startedAt", isInteger, "an integer"),
@@ -33,12 +35,13 @@ export function parseEvent(value: unknown): CommunicationEvent {
   };
 }
 
-function parsePlace(value: unknown): Place | undefined {
+function parsePlace(event: JsonObject, key: string): Place | undefined {
+  const value = event[key];
   if (value === undefined) {
     return undefined;
   }
   if (!isObject(value)) {
-    throw new ServerMessageError('"targetPlace" must be an object');
+    throw new ServerMessageError(`"${key}" must be an object`);
   }
   return {
     instance: field(value, "instance", isOptionalString, "a string"),

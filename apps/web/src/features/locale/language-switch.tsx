@@ -9,7 +9,7 @@ export function LanguageSwitch() {
   const locale = useLocale(selectLocale);
   const setLocale = useLocale(selectSetLocale);
   return (
-    <fieldset className="language-switch" aria-label={t.languageSwitch}>
+    <fieldset className="segmented" aria-label={t.languageSwitch}>
       {LOCALES.map(function renderOption(option) {
         return (
           <button

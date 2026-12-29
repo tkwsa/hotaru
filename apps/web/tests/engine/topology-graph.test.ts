@@ -47,4 +47,13 @@ describe("TopologyGraph", () => {
       addedEdge: true,
     });
   });
+
+  it("adds the node of a call to itself, but no route", () => {
+    const graph = new TopologyGraph();
+    graph.reset(BASE);
+    expect(graph.include({ source: "c", target: "c" })).toEqual({
+      addedNodes: ["c"],
+      addedEdge: false,
+    });
+  });
 });

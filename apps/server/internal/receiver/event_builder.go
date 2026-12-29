@@ -44,6 +44,7 @@ func newEvent(caller Span, id, target, protocol, operation string, failed bool) 
 		SpanID:       caller.SpanID,
 		ParentSpanID: caller.ParentSpanID,
 		Source:       caller.Service,
+		SourcePlace:  caller.Place,
 		Target:       target,
 		Protocol:     protocol,
 		Operation:    operation,
