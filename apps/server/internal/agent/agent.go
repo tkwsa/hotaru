@@ -38,8 +38,8 @@ type tools struct {
 }
 
 // Handler serves the tools over MCP's Streamable HTTP transport. It does not
-// check the Origin header: the caller must, or any web page the user opens
-// could read the data.
+// check the Host and Origin headers: the caller must, or any web page the user
+// opens could read the data.
 func Handler(opts Options) http.Handler {
 	t := &tools{
 		history: opts.History,
@@ -57,7 +57,13 @@ func Handler(opts Options) http.Handler {
 		"Get the latest logs of a service, or the logs of one request, newest first. If there are too many, the least severe are left out."), t.getLogs)
 	// Stateless: no tool needs a session, and clients survive a restart.
 	return mcp.NewStreamableHTTPHandler(t.serverFor,
-		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true, Logger: opts.Logger})
+		&mcp.StreamableHTTPOptions{
+			Stateless:    true,
+			JSONResponse: true,
+			// It would refuse the names the user allowed.
+			DisableLocalhostProtection: true,
+			Logger:                     opts.Logger,
+		})
 }
 
 func (t *tools) serverFor(*http.Request) *mcp.Server { return t.server }

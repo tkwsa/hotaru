@@ -36,7 +36,7 @@ func TestMCPRefusesWebPages(t *testing.T) {
 		"http://localhost:5173": http.StatusOK,
 		"http://evil.test":      http.StatusForbidden,
 		"null":                  http.StatusForbidden,
-		// The Host of the test request, as after DNS rebinding.
+		// The same as the Host, which is not to be trusted either.
 		"http://localhost": http.StatusForbidden,
 	} {
 		rec := postMCP(t, s, origin)

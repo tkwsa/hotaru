@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net"
 	"net/http"
 	"net/netip"
@@ -21,10 +22,20 @@ type hostGuard struct {
 func (g hostGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Health checks reveal nothing, and may use any name.
 	if r.URL.Path != healthPath && !g.isAllowed(r.Host) {
-		http.Error(w, "hotaru does not know this host name. To use it, add it to -allowed-hosts.", http.StatusForbidden)
+		http.Error(w, fmt.Sprintf("hotaru was reached as %q, a name it does not know. To use it, add the name to -allowed-hosts, without a port.", r.Host), http.StatusForbidden)
 		return
 	}
 	g.next.ServeHTTP(w, r)
+}
+
+// CheckAllowedHosts returns an error if a pattern could never match a name.
+func CheckAllowedHosts(patterns []string) error {
+	for _, pattern := range patterns {
+		if _, err := path.Match(pattern, ""); err != nil || strings.ContainsAny(pattern, ":/") || strings.HasSuffix(pattern, ".") {
+			return fmt.Errorf("%q is not a host name: leave out the scheme and the port, as in hotaru.example.com", pattern)
+		}
+	}
+	return nil
 }
 
 // isAllowed checks the value of a Host header, which may have a port.

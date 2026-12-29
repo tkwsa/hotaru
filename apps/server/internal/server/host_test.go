@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -60,12 +61,49 @@ func TestWebSocketRefusesReboundHost(t *testing.T) {
 	srv := httptest.NewServer(New(Options{}).Handler())
 	defer srv.Close()
 	// The origin equals the host, so the WebSocket's own check would pass.
-	conn, err := dial(ctx, srv, &websocket.DialOptions{
+	conn, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+"/ws", &websocket.DialOptions{ //nolint:bodyclose // the library closes it
 		Host:       "evil.test",
 		HTTPHeader: http.Header{"Origin": []string{"http://evil.test"}},
 	})
 	if err == nil {
 		_ = conn.CloseNow()
-		t.Error("connected from a page whose domain points at the server")
+		t.Fatal("connected from a page whose domain points at the server")
+	}
+	if resp == nil || resp.StatusCode != http.StatusForbidden {
+		t.Errorf("response = %v (%v), want 403", resp, err)
+	}
+}
+
+func TestAllowedHostReachesMCPBehindProxy(t *testing.T) {
+	// A real connection, since the MCP library treats those to localhost differently.
+	srv := httptest.NewServer(New(Options{MCP: true, AllowedHosts: []string{"hotaru.example.com"}}).Handler())
+	defer srv.Close()
+	for host, want := range map[string]int{"hotaru.example.com": http.StatusOK, "evil.test": http.StatusForbidden} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/mcp", strings.NewReader(listTools))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "application/json, text/event-stream")
+		resp, err := srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("host %q: POST /mcp = %d, want %d", host, resp.StatusCode, want)
+		}
+	}
+}
+
+func TestCheckAllowedHosts(t *testing.T) {
+	if err := CheckAllowedHosts([]string{"hotaru", "hotaru.example.com", "*.example.com", "*"}); err != nil {
+		t.Error(err)
+	}
+	for _, pattern := range []string{"hotaru.example.com:8443", "https://hotaru.example.com", "hotaru.example.com.", "["} {
+		if CheckAllowedHosts([]string{pattern}) == nil {
+			t.Errorf("%q passed, but would never match", pattern)
+		}
 	}
 }

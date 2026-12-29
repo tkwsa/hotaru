@@ -225,8 +225,9 @@ The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are counted in the server log and not drawn, but still kept in the history.
 
 If you open hotaru by a name, such as `http://hotaru.example.com` or the name of
-another machine, it answers "403 Forbidden" until you add that name to
-`-allowed-hosts`. This keeps web pages you visit from reading your data by
+a machine or container, it answers "403 Forbidden" until you add that name to
+`-allowed-hosts`, without the port. Behind a proxy that changes the Host header,
+add the name the proxy sends; the answer shows it. This keeps web pages you visit from reading your data by
 pointing their own domain at hotaru (DNS rebinding). It is not authentication.
 
 The history and the logs are lost when the server restarts. Anyone who can
