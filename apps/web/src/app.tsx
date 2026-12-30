@@ -7,13 +7,14 @@ import { useInspector } from "./features/inspector/use-inspector.ts";
 import { TimeBar } from "./features/time-travel/time-bar.tsx";
 import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
 import { useGroupedReplay } from "./features/topology/use-grouped-replay.ts";
+import { useReplayKinds } from "./features/topology/use-replay-kinds.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import { selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
 import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
 import { DEMO_FAILURES, recordDemoCall } from "./stores/incidents.ts";
 import { forgetReports, recordLiveTraffic } from "./stores/live-traffic.ts";
-import { resetKinds } from "./stores/node-kinds.ts";
+import { recordKinds, resetKinds } from "./stores/node-kinds.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
@@ -37,6 +38,7 @@ const HISTORY = createHistory(import.meta.env, window.location);
 export function App() {
   const grouping = useGrouping(selectGrouping);
   const inspector = useInspector(grouping, HISTORY.findTraceEvents);
+  useReplayKinds(inspector.replayControl.replay);
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident(inspector.highlight, grouping);
   const [status, setStatus] = useState<SourceStatus>();
@@ -58,6 +60,9 @@ export function App() {
   }, []);
   useEffect(function followSnapshots() {
     return SOURCE.subscribeTopology(forgetServiceRoutes);
+  }, []);
+  useEffect(function recordEventKinds() {
+    return SOURCE.subscribeEvents(recordKinds);
   }, []);
   useEffect(function followKinds() {
     return SOURCE.subscribeTopology(resetKinds);

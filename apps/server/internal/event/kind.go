@@ -18,18 +18,17 @@ const (
 	KindUnreported Kind = "unreported"
 )
 
-// Outranks reports whether k is better evidence than other for the same node.
-// One span of its own proves a service, while a missing one may just be lost.
-// NodeKind in apps/web follows the same order.
-func (k Kind) Outranks(other Kind) bool { return k.rank() > other.rank() }
-
-func (k Kind) rank() int {
-	switch k {
-	case KindService:
-		return 2
-	case KindUnreported:
-		return 0
-	default:
-		return 1
-	}
+// kindRanks orders the kinds by how well they are proven. One span of its own
+// proves a service, while a missing one may just be lost. The order of the
+// others is arbitrary, but it must be one: the server and the browsers see the
+// calls in different orders. NodeKind in apps/web has the same.
+var kindRanks = map[Kind]int{
+	KindUnreported: 0,
+	KindMessaging:  1,
+	KindDatabase:   2,
+	KindCache:      3,
+	KindService:    4,
 }
+
+// Outranks reports whether k is better evidence than other for the same node.
+func (k Kind) Outranks(other Kind) bool { return kindRanks[k] > kindRanks[other] }

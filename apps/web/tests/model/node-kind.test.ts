@@ -35,6 +35,15 @@ describe("addKinds", () => {
     expect(kinds.get("smtp")).toBe("unreported");
   });
 
+  it("does not depend on the order of the calls", () => {
+    const calls: [string, string, PeerKind][] = [
+      ["a", "store", "cache"],
+      ["b", "store", "database"],
+    ];
+    expect(after(...calls).get("store")).toBe("cache");
+    expect(after(...calls.toReversed()).get("store")).toBe("cache");
+  });
+
   it("returns the same map when nothing is new", () => {
     const kinds = after(["api", "db", "database"]);
     expect(addKinds(kinds, { source: "api", target: "db", targetKind: "database" })).toBe(kinds);

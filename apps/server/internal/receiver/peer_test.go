@@ -37,3 +37,16 @@ func TestOnlyACalleeWithoutSpansHasAKind(t *testing.T) {
 		t.Errorf("pairEvent() = %+v, want one service", got)
 	}
 }
+
+func TestAServiceThatReportsIsNeverUnreported(t *testing.T) {
+	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
+	caller := callerSpan()
+	caller.Peer, caller.PeerKind = "payments", event.KindUnreported
+	a.Add(arrival, caller)
+	// Its span lost the parent on the way, so it cannot be paired.
+	a.Add(arrival, Span{TraceID: "t2", SpanID: "s2", Side: SideCallee, Service: "payments"})
+	got := a.Expire(arrival.Add(DefaultPairTimeout))
+	if len(got) != 1 || got[0].Target != "payments" || got[0].TargetKind != event.KindService {
+		t.Errorf("Expire() = %+v, want one call to a service", got)
+	}
+}

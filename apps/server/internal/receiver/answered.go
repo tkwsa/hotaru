@@ -78,6 +78,10 @@ func (a *Assembler) drawPeer(caller Span, now time.Time) []event.CommunicationEv
 	if a.answered.has(id) {
 		return nil
 	}
+	if _, ok := a.reporters[caller.Peer]; ok {
+		// It reports, though not the span of this call.
+		caller.PeerKind = event.KindService
+	}
 	events := peerEvent(caller)
 	if len(events) > 0 {
 		a.answered.add(id, now)

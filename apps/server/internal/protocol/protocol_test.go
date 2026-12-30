@@ -110,6 +110,18 @@ func TestEncodeEventMatchesFixtureAndSchema(t *testing.T) {
 	validate(t, compileSchema(t, ""), got)
 }
 
+func TestEncodeEventWithKindMatchesSchema(t *testing.T) {
+	for _, kind := range []event.Kind{event.KindDatabase, event.KindCache, event.KindMessaging, event.KindUnreported} {
+		call := failedOrder
+		call.TargetKind = kind
+		got, err := EncodeEvent(call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		validate(t, compileSchema(t, ""), got)
+	}
+}
+
 func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 	counter := traffic.NewCounter()
 	ok := failedOrder

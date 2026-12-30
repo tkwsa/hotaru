@@ -19,7 +19,7 @@ and failed calls fly in red.
 
 - **Real traffic, live**: calls appear within about a second of happening, streamed to the browser over WebSocket.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
-- **Points at the likely cause**: when a service starts failing (at least 5 calls and 10% of them in 30 seconds), hotaru names it, lights up the services the failure reached, and links to a failed trace. It only judges what is traced: if the real cause sends no telemetry, its caller may be named instead. The live demo breaks a service now and then to show this.
+- **Points at the likely cause**: when a service starts failing (at least 5 calls and 10% of them in 30 seconds), hotaru names it, lights up the services the failure reached, and links to a failed trace. It only judges what is traced: if the real cause sends no telemetry, its caller may be named instead, and it can be off while the server is dropping calls to keep up. The live demo breaks a service now and then to show this.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Shows what each node is**: databases, caches and message destinations get a mark, told by the attributes of the calls and never guessed from names. So does anything that sends no telemetry of its own, which may be a third party or a service you have not instrumented.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency.

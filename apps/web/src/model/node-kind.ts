@@ -8,15 +8,23 @@ export type PeerKind = (typeof PEER_KINDS)[number];
 /** サービスごとの種類。普通のサービスは undefined で入れ、まだ見ていないものと区別する */
 export type NodeKinds = ReadonlyMap<string, PeerKind | undefined>;
 
-/** 確かさの順。記録が 1 件でも届けばサービスだと言えるが、届かないのは途中で欠けただけかもしれない */
+/**
+ * 確かさの順。記録が 1 件でも届けばサービスだと言えるが、届かないのは途中で欠けただけかもしれない。
+ * ほかの 3 つの順に意味は無いが、通信を見る順で結果が変わらないよう、サーバーの event.Kind と揃えて決めておく。
+ */
+const RANKS: Record<PeerKind | "service", number> = {
+  unreported: 0,
+  messaging: 1,
+  database: 2,
+  cache: 3,
+  service: 4,
+};
+
 function rankOf(kind: PeerKind | undefined): number {
-  if (kind === undefined) {
-    return 2;
-  }
-  return kind === "unreported" ? 0 : 1;
+  return RANKS[kind ?? "service"];
 }
 
-/** 通信の両端から分かった種類を足す。サーバーの event.Kind.Outranks と同じ決め方。変わらなければ同じ Map を返す */
+/** 通信の両端から分かった種類を足す。変わらなければ同じ Map を返す */
 export function addKinds(kinds: NodeKinds, { source, target, targetKind }: CallEnds): NodeKinds {
   let next = kinds;
   const found = [
