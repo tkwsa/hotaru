@@ -19,3 +19,8 @@
   cursor: pointer;
   pointer-events: auto;
 }
+
+.scenario select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

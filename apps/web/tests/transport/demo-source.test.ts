@@ -33,6 +33,17 @@ describe("createDemoSource", () => {
     expect(traffic).toHaveBeenCalledWith(expect.objectContaining({ calls: 1, heldBack: 0 }));
   });
 
+  it("applies the trouble, but not at a steady rate", () => {
+    const trouble = vi.fn(() => undefined);
+    const stopSteady = createDemoSource({ eventsPerSecond: 20, trouble }).subscribeEvents(vi.fn());
+    vi.advanceTimersByTime(1000);
+    stopSteady();
+    expect(trouble).not.toHaveBeenCalled();
+    createDemoSource({ trouble }).subscribeEvents(vi.fn());
+    vi.advanceTimersByTime(1000);
+    expect(trouble).toHaveBeenCalled();
+  });
+
   it("streams dummy events until unsubscribed", () => {
     const source = createDemoSource();
     const events = vi.fn();

@@ -6,11 +6,11 @@ export type DemoTrouble = { service: string; kind: "failing" | "slow" };
 /** 順番に失敗させるサービス */
 const FAULTY_SERVICES = ["payment-service", "postgres", "inventory-service"] as const;
 const CYCLE_MS = 180_000;
-/** ページを開いてから、最初に失敗し始めるまで */
+/** 「おまかせ」を始めてから、最初に失敗し始めるまで */
 const FAULT_START_MS = 45_000;
 const FAULT_DURATION_MS = 40_000;
 
-/** デモを始めてからの時間で、わざと失敗させるサービスを決める。障害の知らせを見せるために使う */
+/** 「おまかせ」を始めてからの時間で、わざと失敗させるサービスを決める。障害の知らせを見せるために使う */
 export function faultyServiceAt(elapsedMs: number): string | undefined {
   const inCycle = elapsedMs % CYCLE_MS;
   if (inCycle < FAULT_START_MS || inCycle >= FAULT_START_MS + FAULT_DURATION_MS) {

@@ -212,4 +212,18 @@ describe("IncidentDetector", () => {
     expect(incident).toMatchObject({ cause: "payment-service" });
     expect(incident?.affected).toEqual(["order-service", "api-gateway", "web"]);
   });
+
+  it("starts over after the failures are cleared, even for a dismissed cause", () => {
+    const fail = () =>
+      record(Array.from({ length: 6 }, () => call({ target: "db", status: "error" })));
+    fail();
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+    detector.dismiss();
+    calls.clear();
+    expect(detector.check()).toBeUndefined();
+    fail();
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+  });
 });

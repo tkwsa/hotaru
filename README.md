@@ -276,7 +276,7 @@ open the web UI can read them.
 ## Performance
 
 Open the demo with `?stats` to see the frame rate and particle count, and
-with `?rate=N` to generate a steady N calls per second. For example,
+with `?rate=N` to generate a steady N calls per second, without scenarios. For example,
 [`/demo/?stats&rate=300`](https://hotaru.tkwsa.dev/demo/?stats&rate=300).
 
 Measured in headless Chromium with **software rendering (SwiftShader, no

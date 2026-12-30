@@ -27,7 +27,7 @@ export type RecentFailures = ReadonlyMap<string, ServiceFailures>;
  */
 export class FailureWindow {
   private readonly failures = new Map<string, Failure>();
-  private readonly calls = new RecentCalls();
+  private calls = new RecentCalls();
   private readonly settleSeconds: number;
 
   /**
@@ -45,6 +45,11 @@ export class FailureWindow {
     if (event.status === "error" && !this.failures.has(event.id)) {
       this.failures.set(event.id, { event, second });
     }
+  }
+
+  clear(): void {
+    this.failures.clear();
+    this.calls = new RecentCalls();
   }
 
   /** 起点になったサービスごとに、失敗をまとめる */

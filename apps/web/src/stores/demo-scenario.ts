@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { DemoScenario } from "../model/demo-scenario.ts";
+import { forgetDemoFailures } from "./incidents.ts";
 
 type DemoScenarioState = {
   scenario: DemoScenario;
@@ -14,6 +15,7 @@ export const useDemoScenario = create<DemoScenarioState>()(function initDemoScen
     scenario: "auto",
     chosenAt: Date.now(),
     choose(scenario) {
+      forgetDemoFailures();
       set({ scenario, chosenAt: Date.now() });
     },
   };
