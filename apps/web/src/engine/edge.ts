@@ -1,5 +1,10 @@
 import type { Graphics, StrokeStyle } from "pixi.js";
-import { type Highlight, isEdgeFailed, isEdgeHighlighted } from "../model/selection.ts";
+import {
+  dimsOtherEdges,
+  type Highlight,
+  isEdgeFailed,
+  isEdgeHighlighted,
+} from "../model/selection.ts";
 import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
 import { type EdgeRoute, STRAIGHT, vertexAt } from "./edge-path.ts";
 import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
@@ -54,8 +59,7 @@ export function drawEdges(
 ): void {
   edgeLayer.clear();
   highlightLayer.clear();
-  const isFocused = selection?.kind === "incident" || selection?.kind === "trace";
-  edgeLayer.alpha = isFocused ? DIMMED_ALPHA : 1;
+  edgeLayer.alpha = dimsOtherEdges(selection) ? DIMMED_ALPHA : 1;
   for (const edge of graph.edges) {
     const from = positions.get(edge.source);
     const to = positions.get(edge.target);

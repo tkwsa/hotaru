@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
-import { isEdgeFailed, isEdgeHighlighted, nodeEmphasis } from "../../src/model/selection.ts";
+import {
+  dimsOtherEdges,
+  isEdgeFailed,
+  isEdgeHighlighted,
+  nodeEmphasis,
+} from "../../src/model/selection.ts";
 import { addToTrace, createTrace } from "../../src/model/trace.ts";
 import { traceHighlight, withIncident } from "../../src/model/trace-highlight.ts";
 import { buildTimeline } from "../../src/model/trace-timeline.ts";
@@ -47,6 +52,12 @@ describe("traceHighlight", () => {
     expect([QUERY, FAILED].map((edge) => isEdgeFailed(highlight, edge))).toEqual([false, true]);
     expect(isEdgeHighlighted(highlight, { source: "api", target: "web" })).toBe(false);
     expect(["web", "other"].map((id) => nodeEmphasis(highlight, id))).toEqual(["normal", "dimmed"]);
+  });
+
+  it("does not dim anything when some calls were left out", () => {
+    const highlight = traceHighlight({ ...TIMELINE, omittedCount: 1 }, undefined, "service");
+    expect(nodeEmphasis(highlight, "other")).toBe("normal");
+    expect(dimsOtherEdges(highlight)).toBe(false);
   });
 
   it("narrows the routes to the selected call but keeps the services of the trace", () => {

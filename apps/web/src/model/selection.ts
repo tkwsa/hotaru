@@ -14,12 +14,14 @@ type IncidentHighlight = {
   services: ReadonlySet<string>;
 };
 
-/** 開いているトレース。通っていないものは暗くする（経路のキーは edgeKey） */
+/** 開いているトレース（経路のキーは edgeKey） */
 export type TraceHighlight = {
   kind: "trace";
   nodes: ReadonlySet<string>;
   edges: ReadonlySet<string>;
   failedEdges: ReadonlySet<string>;
+  /** 通っていないものを暗くする。省略した通信があると、通っていないとは言えないので false */
+  dimsOthers: boolean;
   /** 線の無い通信を選んだとき、そのノード */
   selected?: string | undefined;
   /** 起きている障害の、原因の疑いがあるサービス */
@@ -45,7 +47,7 @@ export function nodeEmphasis(selection: Highlight | undefined, nodeId: string): 
     if (selection.cause === nodeId) {
       return "cause";
     }
-    return selection.nodes.has(nodeId) ? "normal" : "dimmed";
+    return selection.nodes.has(nodeId) || !selection.dimsOthers ? "normal" : "dimmed";
   }
   return selection?.kind === "node" && selection.id === nodeId ? "selected" : "normal";
 }
@@ -71,4 +73,9 @@ export function isEdgeFailed(selection: Highlight | undefined, edge: TopologyEdg
     return selection.failedEdges.has(edgeKey(edge.source, edge.target));
   }
   return selection?.kind === "incident" && isEdgeHighlighted(selection, edge);
+}
+
+/** 強調しない経路を暗くするか */
+export function dimsOtherEdges(selection: Highlight | undefined): boolean {
+  return selection?.kind === "incident" || (selection?.kind === "trace" && selection.dimsOthers);
 }

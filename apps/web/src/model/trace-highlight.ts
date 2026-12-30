@@ -6,7 +6,7 @@ import type { TraceTimeline } from "./trace-timeline.ts";
 
 /** 開いているトレースの強調。通信を選んでいれば、線はその経路だけにする */
 export function traceHighlight(
-  { events }: TraceTimeline,
+  { events, omittedCount }: TraceTimeline,
   focused: CommunicationEvent | undefined,
   grouping: Grouping,
 ): TraceHighlight {
@@ -24,7 +24,14 @@ export function traceHighlight(
       failedEdges.add(edgeKey(source, target));
     }
   }
-  return { kind: "trace", nodes, edges, failedEdges, selected: innerNodeOf(focused, grouping) };
+  return {
+    kind: "trace",
+    nodes,
+    edges,
+    failedEdges,
+    dimsOthers: omittedCount === 0,
+    selected: innerNodeOf(focused, grouping),
+  };
 }
 
 /** 両端が同じ通信には線が無いので、そのノードを強調する */
