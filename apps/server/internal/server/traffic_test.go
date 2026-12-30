@@ -43,7 +43,7 @@ func TestBrowserGetsTheTrafficThatWasHeldBack(t *testing.T) {
 	if len(got.Routes) != 1 || got.Routes[0].Count != recorded || recorded != calls {
 		t.Errorf("routes = %+v with %d calls in the history, want one route with %d", got.Routes, recorded, calls)
 	}
-	if edges := s.topology.Snapshot().Edges; len(edges) != 1 {
+	if edges := s.topology.Snapshot(time.Now()).Edges; len(edges) != 1 {
 		t.Errorf("edges = %+v, want the route that was never drawn", edges)
 	}
 }

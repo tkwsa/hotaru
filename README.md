@@ -198,6 +198,29 @@ target service:
 A call is shown without its caller if the spans between the two reach hotaru
 after the call was drawn, for example in a later export batch.
 
+These calls are not drawn, because one end is unknown or there is no line to
+draw:
+
+- The caller did not report: requests from browsers and other clients without
+  OpenTelemetry, or a caller dropped by sampling.
+- The callee did not report, and the caller's span has no attribute that names it.
+- The two ends reached hotaru more than 10 seconds apart. If the caller names
+  the callee, the call is drawn to that name instead.
+- The trace context was not passed on, so the callee's span does not have the caller's as its parent.
+- A call within one service.
+
+Services are told apart by `service.name` only. If hotaru gets data from
+several environments or namespaces, `-split-by environment,namespace` draws
+`staging/shop/orders` and `production/shop/orders` as separate nodes. It reads
+`deployment.environment.name` (or `deployment.environment`) and
+`service.namespace` (or `k8s.namespace.name`), and leaves out what a service
+does not report. Databases and callees that do not report are still drawn
+under the name their caller gives, shared by all environments.
+
+The server forgets services and routes without calls for 24 hours, and keeps
+at most 1,000 services, dropping the ones without calls the longest. An open
+page keeps showing them until it is reloaded or reconnects.
+
 A message with several consumers (fan-out) becomes one call per consuming
 service, as long as each consumer reports within 10 seconds of the producer.
 
@@ -217,6 +240,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                                               |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed)                               |
 | `-allowed-hosts`   |                  | Comma-separated host names to serve besides `localhost` and IP addresses, such as `hotaru.example.com` or `*.example.com`. `*` allows every name. |
+| `-split-by`        |                  | Comma-separated attributes that tell apart services of the same name: `environment`, `namespace`                                                  |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.                                       |
 | `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                                                 |
 | `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                                                        |

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +21,10 @@ func run(cfg config, logger *slog.Logger) error {
 	if err := cfg.check(); err != nil {
 		return err
 	}
+	identity, err := receiver.ParseIdentity(cfg.splitBy)
+	if err != nil {
+		return fmt.Errorf("-split-by: %w", err)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -35,7 +40,10 @@ func run(cfg config, logger *slog.Logger) error {
 	go srv.Run(ctx)
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
-		opts := receiver.Options{Record: srv.Record, Publish: srv.Publish, HoldBack: srv.HoldBack, Logger: logger}
+		opts := receiver.Options{
+			Record: srv.Record, Publish: srv.Publish, HoldBack: srv.HoldBack,
+			Identity: identity, Logger: logger,
+		}
 		if cfg.logs > 0 {
 			opts.RecordLog = srv.RecordLog
 		}

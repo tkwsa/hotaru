@@ -70,7 +70,7 @@ func TestSpansFromTraces(t *testing.T) {
 		),
 	}}
 
-	spans := SpansFromTraces(data)
+	spans := SpansFromTraces(data, Identity{})
 	if len(spans) != 2 {
 		t.Fatalf("got %d spans, want 2: %+v", len(spans), spans)
 	}
@@ -82,6 +82,7 @@ func TestSpansFromTraces(t *testing.T) {
 		ParentSpanID: "aa00000000000000",
 		Side:         SideCaller,
 		Service:      "orders",
+		ServiceName:  "orders",
 		Protocol:     "http",
 		Operation:    "POST",
 		Peer:         "payments.internal",
@@ -169,7 +170,7 @@ func TestDatabaseCallerIsTerminal(t *testing.T) {
 			},
 		},
 	)}}
-	spans := SpansFromTraces(data)
+	spans := SpansFromTraces(data, Identity{})
 	if len(spans) != 1 || !spans[0].Terminal || spans[0].Peer != "postgresql" {
 		t.Errorf("spans = %+v, want one terminal span with peer postgresql", spans)
 	}

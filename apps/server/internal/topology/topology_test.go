@@ -4,9 +4,12 @@ import (
 	"reflect"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
+
+var start = time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
 
 func call(source, target string) event.CommunicationEvent {
 	return event.CommunicationEvent{ID: "e", Source: source, Target: target, Status: event.StatusOK}
@@ -14,11 +17,11 @@ func call(source, target string) event.CommunicationEvent {
 
 func TestSnapshotIsSortedAndDeduplicated(t *testing.T) {
 	m := NewManager()
-	m.Observe(call("web", "api"))
-	m.Observe(call("api", "db"))
-	m.Observe(call("api", "cache"))
-	m.Observe(call("web", "api"))
-	m.Observe(call("api", "web"))
+	m.Observe(call("web", "api"), start)
+	m.Observe(call("api", "db"), start)
+	m.Observe(call("api", "cache"), start)
+	m.Observe(call("web", "api"), start)
+	m.Observe(call("api", "web"), start)
 
 	want := Topology{
 		Nodes: []Node{
@@ -34,7 +37,7 @@ func TestSnapshotIsSortedAndDeduplicated(t *testing.T) {
 			{Source: "web", Target: "api"},
 		},
 	}
-	if got := m.Snapshot(); !reflect.DeepEqual(got, want) {
+	if got := m.Snapshot(start); !reflect.DeepEqual(got, want) {
 		t.Errorf("Snapshot() = %+v, want %+v", got, want)
 	}
 }
@@ -44,7 +47,7 @@ func TestSnapshotKeepsTheBestEvidenceOfKind(t *testing.T) {
 	to := func(source, target string, kind event.Kind) {
 		e := call(source, target)
 		e.TargetKind = kind
-		m.Observe(e)
+		m.Observe(e, start)
 	}
 	to("api", "db", event.KindDatabase)
 	to("api", "db", event.KindUnreported)
@@ -57,7 +60,7 @@ func TestSnapshotKeepsTheBestEvidenceOfKind(t *testing.T) {
 	to("mail", "smtp", event.KindUnreported)
 
 	got := map[string]event.Kind{}
-	for _, node := range m.Snapshot().Nodes {
+	for _, node := range m.Snapshot(start).Nodes {
 		got[node.ID] = node.Kind
 	}
 	want := map[string]event.Kind{
@@ -70,7 +73,7 @@ func TestSnapshotKeepsTheBestEvidenceOfKind(t *testing.T) {
 }
 
 func TestSnapshotOfEmptyManagerEncodesEmptyArrays(t *testing.T) {
-	got := NewManager().Snapshot()
+	got := NewManager().Snapshot(start)
 	if got.Nodes == nil || got.Edges == nil {
 		t.Errorf("Snapshot() = %+v, want non-nil empty slices", got)
 	}
@@ -81,12 +84,12 @@ func TestObserveIsSafeForConcurrentUse(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 50 {
 		wg.Go(func() {
-			m.Observe(call("web", "api"))
-			_ = m.Snapshot()
+			m.Observe(call("web", "api"), start)
+			_ = m.Snapshot(start)
 		})
 	}
 	wg.Wait()
-	if got := m.Snapshot(); len(got.Edges) != 1 {
+	if got := m.Snapshot(start); len(got.Edges) != 1 {
 		t.Errorf("edges = %+v, want one route", got.Edges)
 	}
 }

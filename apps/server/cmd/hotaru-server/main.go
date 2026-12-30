@@ -28,6 +28,8 @@ func main() {
 		"comma-separated cross-origin hosts browsers may connect from, such as localhost:5173 (same-origin is always allowed)")
 	hosts := flag.String("allowed-hosts", "",
 		"comma-separated host names to serve besides localhost and IP addresses, such as hotaru.example.com or *.example.com; * allows every name")
+	splitBy := flag.String("split-by", "",
+		"comma-separated attributes that tell apart services of the same name: environment, namespace. Both draw staging/shop/orders instead of orders")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
@@ -41,6 +43,7 @@ func main() {
 		mcp:      *mcpMode,
 		origins:  splitList(*origins),
 		hosts:    splitList(*hosts),
+		splitBy:  splitList(*splitBy),
 	}, logger); err != nil {
 		logger.Error("server stopped", "error", err)
 		os.Exit(1)
@@ -57,6 +60,7 @@ type config struct {
 	mcp      bool
 	origins  []string
 	hosts    []string
+	splitBy  []string
 }
 
 func splitList(value string) []string {

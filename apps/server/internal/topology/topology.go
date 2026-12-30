@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
@@ -30,40 +31,54 @@ type Topology struct {
 	Edges []Edge `json:"edges"`
 }
 
-// Manager builds the topology from communication events. It is safe for
-// concurrent use.
+// Manager builds the topology from communication events. It forgets services
+// and routes without calls for keepFor, and the quietest services beyond
+// maxNodes. It is safe for concurrent use.
 type Manager struct {
 	mu    sync.Mutex
-	nodes map[string]Node
-	edges map[Edge]struct{}
+	nodes map[string]seenNode
+	// edges hold when each route was last seen.
+	edges map[Edge]time.Time
 }
 
 // NewManager returns a Manager with no services.
 func NewManager() *Manager {
-	return &Manager{nodes: map[string]Node{}, edges: map[Edge]struct{}{}}
+	return &Manager{nodes: map[string]seenNode{}, edges: map[Edge]time.Time{}}
 }
 
-// Observe adds the services and the route of e.
-func (m *Manager) Observe(e event.CommunicationEvent) {
+// Observe adds the services and the route of e, which arrived at now.
+func (m *Manager) Observe(e event.CommunicationEvent, now time.Time) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.observe(e.Source, event.KindService)
-	m.observe(e.Target, e.TargetKind)
-	m.edges[Edge{Source: e.Source, Target: e.Target}] = struct{}{}
+	m.observe(e.Source, event.KindService, now)
+	m.observe(e.Target, e.TargetKind, now)
+	m.edges[Edge{Source: e.Source, Target: e.Target}] = now
 }
 
-func (m *Manager) observe(id string, kind event.Kind) {
-	if known, ok := m.nodes[id]; !ok || kind.Outranks(known.Kind) {
-		m.nodes[id] = Node{ID: id, Label: id, Kind: kind}
+func (m *Manager) observe(id string, kind event.Kind, now time.Time) {
+	known, ok := m.nodes[id]
+	if !ok && len(m.nodes) >= maxNodes {
+		m.forgetQuietest()
 	}
+	if !ok || kind.Outranks(known.Kind) {
+		known.Node = Node{ID: id, Label: id, Kind: kind}
+	}
+	known.lastSeen = now
+	m.nodes[id] = known
 }
 
-// Snapshot returns a copy sorted by ID, so equal topologies encode equally.
-func (m *Manager) Snapshot() Topology {
+// Snapshot returns a copy of what is known at now, sorted by ID, so equal
+// topologies encode equally.
+func (m *Manager) Snapshot(now time.Time) Topology {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.forgetBefore(now.Add(-keepFor))
+	nodes := make(map[string]Node, len(m.nodes))
+	for id, node := range m.nodes {
+		nodes[id] = node.Node
+	}
 	return Topology{
-		Nodes: sortedOrEmpty(maps.Values(m.nodes), compareNodes),
+		Nodes: sortedOrEmpty(maps.Values(nodes), compareNodes),
 		Edges: sortedOrEmpty(maps.Keys(m.edges), compareEdges),
 	}
 }

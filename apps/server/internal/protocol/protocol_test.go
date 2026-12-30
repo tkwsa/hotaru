@@ -168,7 +168,7 @@ func TestEncodeTraceMatchesFixtureAndSchema(t *testing.T) {
 }
 
 func TestEmptySnapshotMatchesSchema(t *testing.T) {
-	got, err := EncodeSnapshot(topology.NewManager().Snapshot())
+	got, err := EncodeSnapshot(topology.NewManager().Snapshot(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}

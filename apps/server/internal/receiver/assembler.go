@@ -37,7 +37,8 @@ type Assembler struct {
 	undrawn ancestry
 	// answered outlives the spans of a call, which may be sent again.
 	answered answeredCalls
-	// reporters are the services that sent any span, even one without a caller.
+	// reporters are the services that sent any span, even one without a caller,
+	// by their ID and by their name alone.
 	reporters map[string]struct{}
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
@@ -66,6 +67,7 @@ func (a *Assembler) Add(now time.Time, spans ...Span) []event.CommunicationEvent
 
 	for i := range spans {
 		a.reporters[spans[i].Service] = struct{}{}
+		a.reporters[spans[i].ServiceName] = struct{}{}
 		if spans[i].Side == SideInternal {
 			a.undrawn.add(spans[i], spans[i].ParentSpanID, now)
 		}
