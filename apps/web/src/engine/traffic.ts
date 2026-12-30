@@ -62,11 +62,10 @@ export class Traffic {
 
   private isFilteredOut(event: CommunicationEvent): boolean {
     const { highlight } = this;
-    return (
-      highlight?.kind === "filtered" &&
-      !isEdgeInPart(highlight, event) &&
-      !isEdgeHighlighted(highlight, event)
-    );
+    if (highlight?.kind !== "filtered" || (highlight.part.isFailing && event.status === "error")) {
+      return false;
+    }
+    return !isEdgeInPart(highlight, event) && !isEdgeHighlighted(highlight, event);
   }
 
   /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す。1 つのトレースの再生は続ける */

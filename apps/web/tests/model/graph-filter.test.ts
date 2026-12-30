@@ -13,10 +13,7 @@ import { EMPTY_SUMMARY } from "../../src/model/traffic-summary.ts";
 const WEB_API = { source: "web", target: "api" };
 const API_DB = { source: "api", target: "db" };
 const API_MAIL = { source: "api", target: "mail" };
-const TOPOLOGY = {
-  nodes: ["web", "api", "db", "mail"].map((id) => ({ id, label: id })),
-  edges: [WEB_API, API_DB, API_MAIL],
-};
+const EDGES = [WEB_API, API_DB, API_MAIL];
 
 describe("graph filter", () => {
   it("keeps failed routes and their ends", () => {
@@ -29,19 +26,19 @@ describe("graph filter", () => {
   });
 
   it("keeps a node and what it talks to directly", () => {
-    expect([...nearbyPart(TOPOLOGY, "db").nodes].sort()).toEqual(["api", "db"]);
-    expect(nearbyPart(TOPOLOGY, "api").edges.size).toBe(3);
-    expect([...nearbyPart(TOPOLOGY, "alone").nodes]).toEqual(["alone"]);
+    expect([...nearbyPart(EDGES, "db").nodes].sort()).toEqual(["api", "db"]);
+    expect(nearbyPart(EDGES, "api").edges.size).toBe(3);
+    expect([...nearbyPart(EDGES, "alone").nodes]).toEqual(["alone"]);
   });
 
   it("tells whether the part has changed", () => {
-    expect(isSamePart(nearbyPart(TOPOLOGY, "db"), nearbyPart(TOPOLOGY, "db"))).toBe(true);
-    expect(isSamePart(nearbyPart(TOPOLOGY, "db"), nearbyPart(TOPOLOGY, "web"))).toBe(false);
-    expect(isSamePart(undefined, nearbyPart(TOPOLOGY, "db"))).toBe(false);
+    expect(isSamePart(nearbyPart(EDGES, "db"), nearbyPart(EDGES, "db"))).toBe(true);
+    expect(isSamePart(nearbyPart(EDGES, "db"), nearbyPart(EDGES, "web"))).toBe(false);
+    expect(isSamePart(undefined, nearbyPart(EDGES, "db"))).toBe(false);
   });
 
   it("dims the rest but never what is selected", () => {
-    const highlight = withFilter({ kind: "node", id: "web" }, nearbyPart(TOPOLOGY, "db"));
+    const highlight = withFilter({ kind: "node", id: "web" }, nearbyPart(EDGES, "db"));
     expect(["web", "api", "mail"].map((id) => nodeEmphasis(highlight, id))).toEqual([
       "selected",
       "normal",
@@ -52,6 +49,11 @@ describe("graph filter", () => {
     expect(isEdgeHighlighted(highlight, WEB_API)).toBe(true);
   });
 
+  it("keeps the ends of a selected route readable", () => {
+    const highlight = withFilter({ kind: "edge", ...API_MAIL }, nearbyPart(EDGES, "web"));
+    expect(["mail", "db"].map((id) => nodeEmphasis(highlight, id))).toEqual(["normal", "dimmed"]);
+  });
+
   it("shows an incident only within the part, except its cause", () => {
     const incident = {
       kind: "incident",
@@ -59,7 +61,7 @@ describe("graph filter", () => {
       services: new Set(["api", "web"]),
       edges: new Set([edgeKey("web", "api"), edgeKey("api", "db")]),
     } as const;
-    const highlight = withFilter(incident, nearbyPart(TOPOLOGY, "web"));
+    const highlight = withFilter(incident, nearbyPart(EDGES, "web"));
     expect(["db", "api", "mail"].map((id) => nodeEmphasis(highlight, id))).toEqual([
       "cause",
       "normal",
@@ -76,7 +78,7 @@ describe("graph filter", () => {
       failedEdges: new Set<string>(),
       dimsOthers: true,
     } as const;
-    expect(withFilter(trace, nearbyPart(TOPOLOGY, "db"))).toBe(trace);
+    expect(withFilter(trace, nearbyPart(EDGES, "db"))).toBe(trace);
     expect(withFilter(undefined, undefined)).toBeUndefined();
   });
 });

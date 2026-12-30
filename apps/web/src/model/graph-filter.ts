@@ -1,5 +1,5 @@
 import type { FilteredHighlight, GraphPart, Highlight } from "./highlight.ts";
-import { edgeKey, type Topology, type TopologyEdge } from "./topology.ts";
+import { edgeKey, type TopologyEdge } from "./topology.ts";
 import type { RouteTotals } from "./traffic-window.ts";
 
 /** グラフの絞り込み。nearby は center と、それに直接つながる相手 */
@@ -14,20 +14,19 @@ function partOf(edges: Iterable<TopologyEdge>, nodes = new Set<string>()): Graph
     nodes.add(source).add(target);
     keys.add(edgeKey(source, target));
   }
-  return { nodes, edges: keys };
+  return { nodes, edges: keys, isFailing: false };
 }
 
 /** 失敗した経路と、その両端 */
 export function failingPart(routes: readonly RouteTotals[]): GraphPart {
-  return partOf(
-    routes.filter(function hasFailed(route) {
-      return route.errorCount > 0;
-    }),
-  );
+  const failed = routes.filter(function hasFailed(route) {
+    return route.errorCount > 0;
+  });
+  return { ...partOf(failed), isFailing: true };
 }
 
-export function nearbyPart({ edges }: Topology, center: string): GraphPart {
-  const touching = edges.filter(function touches({ source, target }) {
+export function nearbyPart(edges: Iterable<TopologyEdge>, center: string): GraphPart {
+  const touching = [...edges].filter(function touches({ source, target }) {
     return source === center || target === center;
   });
   return partOf(touching, new Set([center]));
@@ -49,7 +48,7 @@ export function isSamePart(a: GraphPart | undefined, b: GraphPart | undefined): 
   if (a === undefined || b === undefined) {
     return a === b;
   }
-  return isSameSet(a.nodes, b.nodes) && isSameSet(a.edges, b.edges);
+  return a.isFailing === b.isFailing && isSameSet(a.nodes, b.nodes) && isSameSet(a.edges, b.edges);
 }
 
 /** 絞り込みを強調に重ねる。トレースを開いているあいだは、トレースの強調だけにする */

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 import { failingPart, type GraphFilter, isSamePart, nearbyPart } from "../../model/graph-filter.ts";
-import type { Grouping } from "../../model/grouping.ts";
 import type { GraphPart } from "../../model/highlight.ts";
 import type { RouteTotals } from "../../model/traffic-window.ts";
-import { useCommunicationStats } from "../../stores/communication-stats.ts";
+import { selectJumps, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { recenter, selectFilter, useGraphFilter } from "../../stores/graph-filter.ts";
-import { knownTopology } from "../../stores/known-topology.ts";
 import { useRecentTraffic } from "../../stores/recent-traffic.ts";
+import { shownGraph } from "../../stores/shown-graph.ts";
 import { usePolled } from "../traces/use-polled.ts";
 
 export type ShownPart = {
@@ -22,42 +21,48 @@ function readRoutes(): readonly RouteTotals[] | undefined {
   return past === undefined ? useRecentTraffic.getState().recent?.routes : [...past.values()];
 }
 
-function readPart(filter: GraphFilter, grouping: Grouping): ShownPart | undefined {
+function readPart(filter: GraphFilter): ShownPart | undefined {
   if (filter.kind === "all") {
     return undefined;
   }
-  const topology = knownTopology(grouping);
+  const graph = shownGraph();
   const routes = filter.kind === "failing" ? readRoutes() : [];
   if (routes === undefined) {
     return undefined;
   }
   const part =
-    filter.kind === "failing" ? failingPart(routes) : nearbyPart(topology, filter.center);
-  const shown = topology.nodes.filter(function isShown({ id }) {
-    return part.nodes.has(id);
-  });
-  return { part, shown: shown.length, total: topology.nodes.length };
+    filter.kind === "failing" ? failingPart(routes) : nearbyPart(graph.edges, filter.center);
+  let shown = 0;
+  let total = 0;
+  for (const { id } of graph.nodes) {
+    total += 1;
+    shown += part.nodes.has(id) ? 1 : 0;
+  }
+  return { part, shown, total };
 }
 
 /** 絞り込みに残ったもの。絞り込んでいないか、直近の集計がまだ無ければ undefined */
-export function useGraphPart(
-  grouping: Grouping,
-  pickedId: string | undefined,
-): ShownPart | undefined {
+export function useGraphPart(pickedId: string | undefined): ShownPart | undefined {
   const filter = useGraphFilter(selectFilter);
-  const last = useRef<ShownPart>(undefined);
+  const jumps = useCommunicationStats(selectJumps);
+  const last = useRef<{ jumps: number; value: ShownPart | undefined }>(undefined);
   const read = useCallback(
     function read(): ShownPart | undefined {
-      const next = readPart(filter, grouping);
-      const isSame =
-        next?.total === last.current?.total && isSamePart(next?.part, last.current?.part);
-      // 中身が同じなら前の値を返し、線を毎秒描き直さないようにする
-      if (!isSame) {
-        last.current = next;
+      const next = readPart(filter);
+      const known = last.current;
+      // 中身が同じなら前の値を返し、線を毎秒描き直さないようにする。時刻を変えたら、待たずに読み直す
+      if (
+        known?.jumps === jumps &&
+        next?.total === known.value?.total &&
+        next?.shown === known.value?.shown &&
+        isSamePart(next?.part, known.value?.part)
+      ) {
+        return known.value;
       }
-      return last.current;
+      last.current = { jumps, value: next };
+      return next;
     },
-    [filter, grouping],
+    [filter, jumps],
   );
   const shown = usePolled(read, filter.kind === "all");
   useEffect(

@@ -15,7 +15,11 @@ export function nodeEmphasis(selection: Highlight | undefined, nodeId: string): 
     if (picked === "selected" || picked === "cause") {
       return picked;
     }
-    return selection.part.nodes.has(nodeId) ? "normal" : "dimmed";
+    // 選んだ線は明るいままなので、どこからどこへの線か読めるように両端も残す
+    const isEnd =
+      selection.picked?.kind === "edge" &&
+      (selection.picked.source === nodeId || selection.picked.target === nodeId);
+    return isEnd || selection.part.nodes.has(nodeId) ? "normal" : "dimmed";
   }
   if (selection?.kind === "incident") {
     if (selection.cause === nodeId) {

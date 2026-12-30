@@ -32,6 +32,7 @@ export class TopologyRenderer {
   private readonly canvasHost: CanvasHost;
   readonly include: LayoutScheduler["include"];
   readonly setKinds = this.scene.setKinds.bind(this.scene);
+  readonly graph = this.scene.graph;
 
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;

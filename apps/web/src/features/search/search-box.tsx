@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { FindTraceEvents } from "../../model/history.ts";
 import { matchNames } from "../../model/match-names.ts";
 import { selectGrouping, useGrouping } from "../../stores/grouping.ts";
-import { knownTopology } from "../../stores/known-topology.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { shownGraph } from "../../stores/shown-graph.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { useTraceSearch } from "../traces/use-trace-search.ts";
 
@@ -23,7 +23,7 @@ export function SearchBox({ findInHistory, inspector, onFind }: SearchBoxProps) 
   const grouping = useGrouping(selectGrouping);
   const [query, setQuery] = useState("");
   const { status, search, cancel } = useTraceSearch(findInHistory, inspector, inspector.openTrace);
-  const names = query === "" ? [] : matchNames(knownTopology(grouping).nodes.map(nodeId), query);
+  const names = query === "" ? [] : matchNames(Array.from(shownGraph().nodes, nodeId), query);
   const statusText = {
     idle: "",
     searching: t.traces.searching,

@@ -3,6 +3,7 @@ import type { Highlight } from "../../model/highlight.ts";
 import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Selection } from "../../model/selection.ts";
+import { setShownGraph } from "../../stores/shown-graph.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
 import { type RendererState, useRenderer } from "./use-renderer.ts";
 
@@ -27,6 +28,15 @@ export function useTopologyRenderer(
   const state = useRenderer(host, onSelectionChange);
   const { renderer } = state;
 
+  useEffect(
+    function shareGraph() {
+      setShownGraph(renderer?.graph);
+      return function stopSharing() {
+        setShownGraph(undefined);
+      };
+    },
+    [renderer],
+  );
   useEffect(
     function applySelection() {
       renderer?.setSelection(selection);

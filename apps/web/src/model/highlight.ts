@@ -23,7 +23,12 @@ export type TraceHighlight = {
 };
 
 /** グラフの一部（経路のキーは edgeKey） */
-export type GraphPart = { nodes: ReadonlySet<string>; edges: ReadonlySet<string> };
+export type GraphPart = {
+  nodes: ReadonlySet<string>;
+  edges: ReadonlySet<string>;
+  /** 失敗した経路を集めたもの。集計が追いつく前の新しい失敗も、この一部とみなす */
+  isFailing: boolean;
+};
 
 /** 絞り込み。part に無いものを暗くし、選んだものと障害の原因は part に無くても示す */
 export type FilteredHighlight = {

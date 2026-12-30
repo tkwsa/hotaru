@@ -8,14 +8,27 @@ type FilterSwitchProps = {
   /** 選んでいるノード。無ければ、その周辺には絞れない */
   pickedId: string | undefined;
   shown: ShownPart | undefined;
+  /** トレースを開いていて、グラフがそのトレースの強調になっているか */
+  isPaused: boolean;
 };
 
 /** グラフの絞り込み。絞り込んでいるあいだは、全体ではないことと解除のしかたを出す */
-export function FilterSwitch({ pickedId, shown }: FilterSwitchProps) {
+export function FilterSwitch({ pickedId, shown, isPaused }: FilterSwitchProps) {
   const t = useMessages().filter;
   const filter = useGraphFilter(selectFilter);
   const isByService = useGrouping(selectGrouping) === "service";
   const center = filter.kind === "nearby" ? filter.center : pickedId;
+
+  function describe(): string {
+    if (filter.kind === "all") {
+      return "";
+    }
+    if (isPaused) {
+      return t.paused;
+    }
+    const count = shown === undefined ? t.waiting : t.shown(shown.shown, shown.total);
+    return filter.kind === "nearby" ? `${t.around(filter.center)} ${count}` : count;
+  }
 
   function renderOption(option: GraphFilter["kind"], next: GraphFilter | undefined) {
     return (
@@ -42,11 +55,7 @@ export function FilterSwitch({ pickedId, shown }: FilterSwitchProps) {
         {isByService && renderOption("failing", { kind: "failing" })}
         {renderOption("nearby", center === undefined ? undefined : { kind: "nearby", center })}
       </fieldset>
-      <p role="status">
-        {filter.kind === "nearby" && `${t.around(filter.center)} `}
-        {filter.kind !== "all" &&
-          (shown === undefined ? t.waiting : t.shown(shown.shown, shown.total))}
-      </p>
+      <p role="status">{describe()}</p>
       {filter.kind !== "all" && (
         <button type="button" className="filter-clear" onClick={clearFilter}>
           {t.clear}

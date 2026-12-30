@@ -73,7 +73,7 @@ export function Hud({
       <p className="hint hint-mouse">{t.hint}</p>
       <p className="hint hint-touch">{t.touchHint}</p>
       <SearchBox findInHistory={findInHistory} inspector={inspector} onFind={onFind} />
-      <FilterSwitch pickedId={pickedId} shown={shown} />
+      <FilterSwitch pickedId={pickedId} shown={shown} isPaused={inspector.timeline !== undefined} />
     </header>
   );
 }

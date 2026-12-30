@@ -3,7 +3,6 @@ import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { History } from "../../model/history.ts";
 import { forgetServiceRoutes } from "../../stores/grouping.ts";
 import { DEMO_FAILURES, recordDemoCall } from "../../stores/incidents.ts";
-import { rememberTopology } from "../../stores/known-topology.ts";
 import { followConnection, recordLiveTraffic } from "../../stores/live-traffic.ts";
 import { recordKinds, resetKinds } from "../../stores/node-kinds.ts";
 import { startRefreshing } from "../../stores/recent-traffic.ts";
@@ -39,12 +38,6 @@ export function useRecording(source: CommunicationSource, history: History): voi
   useEffect(
     function followSnapshots() {
       return source.subscribeTopology(forgetServiceRoutes);
-    },
-    [source],
-  );
-  useEffect(
-    function followTopology() {
-      return source.subscribeTopology(rememberTopology);
     },
     [source],
   );

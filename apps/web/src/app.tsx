@@ -47,7 +47,7 @@ export function App() {
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident(inspector.highlight, grouping);
   const pickedId = pickedNodeId(grouping, inspector.selection);
-  const { shown, filtered } = useFilteredGraph(grouping, pickedId, highlight);
+  const { shown, filtered } = useFilteredGraph(pickedId, highlight);
   const [target, setTarget] = useState<{ id: string }>();
   const [status, setStatus] = useState<SourceStatus>();
 

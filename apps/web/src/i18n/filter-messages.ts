@@ -8,6 +8,8 @@ export type FilterMessages = {
   around: (center: string) => string;
   /** 残りは消えたのではなく、暗くなっている */
   shown: (shown: number, total: number) => string;
+  /** トレースを開いているあいだは、絞り込みを効かせない */
+  paused: string;
   /** 直近の集計がまだ無い */
   waiting: string;
   clear: string;
@@ -23,6 +25,7 @@ export const EN_FILTER: FilterMessages = {
   shown(shown, total) {
     return `${shown.toLocaleString("en")} of ${total.toLocaleString("en")} shown, the rest dimmed`;
   },
+  paused: "Paused while a trace is open",
   waiting: "Waiting for calls…",
   clear: "Clear",
 };
@@ -37,6 +40,7 @@ export const JA_FILTER: FilterMessages = {
   shown(shown, total) {
     return `${total.toLocaleString("ja")} 個中 ${shown.toLocaleString("ja")} 個を表示、残りは暗く`;
   },
+  paused: "トレースを開いているあいだは休止中",
   waiting: "通信を待っている…",
   clear: "解除",
 };
