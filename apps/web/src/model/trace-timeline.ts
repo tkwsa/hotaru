@@ -1,5 +1,7 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import type { Trace } from "./trace.ts";
+import { endsOf, type Grouping } from "./grouping.ts";
+import { edgeKey } from "./topology.ts";
+import { MAX_OMITTED_CALLS, type Trace } from "./trace.ts";
 
 /** ある時点のトレースを、表示用に開始順へ並べたもの */
 export type TraceTimeline = {
@@ -12,6 +14,8 @@ export type TraceTimeline = {
   callCount: number;
   errorCount: number;
   omittedCount: number;
+  /** 件数が数えられる上限に達した。実際はもっと多いかもしれない */
+  isCountCapped: boolean;
 };
 
 function compareStart(a: CommunicationEvent, b: CommunicationEvent): number {
@@ -30,8 +34,19 @@ export function buildTimeline(trace: Trace): TraceTimeline {
     events,
     startedAt,
     durationMs: endedAt - startedAt,
-    callCount: events.length + trace.omittedCount,
+    callCount: events.length + trace.omitted.size,
     errorCount: trace.errorCount,
-    omittedCount: trace.omittedCount,
+    omittedCount: trace.omitted.size,
+    isCountCapped: trace.omitted.size >= MAX_OMITTED_CALLS,
   };
+}
+
+/** トレースが通った経路（キーは edgeKey） */
+export function edgesOf(timeline: TraceTimeline, grouping: Grouping): ReadonlySet<string> {
+  const edges = new Set<string>();
+  for (const event of timeline.events) {
+    const { source, target } = endsOf(event, grouping);
+    edges.add(edgeKey(source, target));
+  }
+  return edges;
 }

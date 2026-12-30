@@ -28,7 +28,8 @@ export function TraceDetail(props: TraceDetailProps) {
   const backRef = useFocusOnMount<HTMLButtonElement>();
   // 「戻る」が無いときは、検索欄に残ったフォーカスをこちらで受け取る
   const summaryRef = useFocusOnMount<HTMLParagraphElement>(onBack === undefined);
-  const { id, events, durationMs, callCount, errorCount, omittedCount } = timeline;
+  const { id, events, durationMs, callCount, errorCount, omittedCount, isCountCapped } = timeline;
+  const calls = t.traces.callCount(callCount);
   return (
     <>
       <div className="trace-actions">
@@ -46,7 +47,7 @@ export function TraceDetail(props: TraceDetailProps) {
         </button>
       </div>
       <p ref={summaryRef} tabIndex={-1} className="trace-summary">
-        {formatDuration(durationMs)} / {t.traces.callCount(callCount)}
+        {formatDuration(durationMs)} / {isCountCapped ? t.traces.atLeast(calls) : calls}
         {errorCount > 0 && (
           <>
             {" / "}

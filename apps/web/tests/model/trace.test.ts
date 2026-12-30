@@ -3,6 +3,7 @@ import type { CommunicationEvent } from "../../src/model/communication-event.ts"
 import {
   addToTrace,
   createTrace,
+  MAX_OMITTED_CALLS,
   MAX_TRACE_EVENTS,
   mergeTrace,
   type Trace,
@@ -74,7 +75,7 @@ describe("addToTrace", () => {
   it("does not count an omitted call twice", () => {
     const trace = fullTrace(3);
     addToTrace(trace, call(String(MAX_TRACE_EVENTS + 1), 0, 1));
-    expect(trace.omittedCount).toBe(3);
+    expect(trace.omitted.size).toBe(3);
   });
 
   it("keeps a failure over a success when full", () => {
@@ -82,7 +83,29 @@ describe("addToTrace", () => {
     addToTrace(trace, call("failed", 0, 1));
     expect(trace.events).toHaveLength(MAX_TRACE_EVENTS);
     expect(trace.events.some((event) => event.id === "failed")).toBe(true);
-    expect(trace).toMatchObject({ omittedCount: 1, errorCount: 1 });
+    expect(buildTimeline(trace)).toMatchObject({ omittedCount: 1, errorCount: 1 });
+  });
+});
+
+describe("a trace too long to count", () => {
+  it("does not grow when the same calls are added again", () => {
+    const calls = Array.from({ length: MAX_TRACE_EVENTS + MAX_OMITTED_CALLS + 5 }, (_, i) => ({
+      ...call(String(i), i, 1),
+      status: i % 2 === 0 ? ("error" as const) : ("ok" as const),
+    }));
+    const trace = createTrace("t");
+    for (const event of calls) {
+      addToTrace(trace, event);
+    }
+    const { callCount, errorCount, isCountCapped } = buildTimeline(trace);
+    expect({ callCount, isCountCapped }).toEqual({
+      callCount: MAX_TRACE_EVENTS + MAX_OMITTED_CALLS,
+      isCountCapped: true,
+    });
+    for (const event of calls) {
+      addToTrace(trace, event);
+    }
+    expect(buildTimeline(trace)).toMatchObject({ callCount, errorCount });
   });
 });
 

@@ -1,11 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
-import { endsOf, type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
+import { type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
 import type { FindTraceEvents } from "../../model/history.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
-import { edgeKey } from "../../model/topology.ts";
 import type { Trace } from "../../model/trace.ts";
-import { buildTimeline, type TraceTimeline } from "../../model/trace-timeline.ts";
+import { buildTimeline, edgesOf, type TraceTimeline } from "../../model/trace-timeline.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { type BackfillStatus, useBackfill } from "../traces/use-backfill.ts";
 import { usePolled } from "../traces/use-polled.ts";
@@ -32,7 +31,7 @@ export function useInspector(grouping: Grouping, findInHistory: FindTraceEvents)
   const [selection, setSelection] = useState<Selection>();
   const [trace, setTrace] = useState<Trace>();
   const [hasReturned, setHasReturned] = useState(false);
-  const [focusedCall, focusCall] = useState<CommunicationEvent>();
+  const [lastFocused, focusCall] = useState<CommunicationEvent>();
   const backfill = useBackfill(findInHistory, trace);
   const replayControl = useReplay();
   const { replay, stop } = replayControl;
@@ -47,6 +46,11 @@ export function useInspector(grouping: Grouping, findInHistory: FindTraceEvents)
   // 値は描画のあとに読み直すので、閉じた直後に前のトレースを出さないようにする
   // 再生中は横棒の縮尺が変わらないよう、再生を始めたときのものを出し続ける
   const timeline = trace === undefined ? undefined : (replay?.timeline ?? polled);
+  // 件数の上限で、選んだ通信が一覧から外れることがある
+  const isFocusedListed = timeline?.events.some(function isLastFocused(event) {
+    return event.id === lastFocused?.id;
+  });
+  const focusedCall = isFocusedListed ? lastFocused : undefined;
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
       if (focusedCall !== undefined) {
@@ -85,13 +89,4 @@ export function useInspector(grouping: Grouping, findInHistory: FindTraceEvents)
     openTrace,
     focusCall,
   };
-}
-
-function edgesOf(timeline: TraceTimeline, grouping: Grouping): ReadonlySet<string> {
-  const edges = new Set<string>();
-  for (const event of timeline.events) {
-    const { source, target } = endsOf(event, grouping);
-    edges.add(edgeKey(source, target));
-  }
-  return edges;
 }

@@ -69,6 +69,8 @@ export type Messages = {
     searching: string;
     searchFailed: string;
     callCount: (count: number) => string;
+    /** 件数を数えきれなかったとき、件数の文に付ける */
+    atLeast: (calls: string) => string;
     omitted: (count: number) => string;
     /** 開いたトレースを履歴で補った結果 */
     backfill: { loading: string; merged: string; partial: string; failed: string };

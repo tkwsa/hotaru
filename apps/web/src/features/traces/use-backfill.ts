@@ -8,7 +8,7 @@ const SETTLE_MS = 20_000;
 
 export type BackfillStatus = "loading" | BackfillResult;
 
-/** 開いたトレースを履歴で補う。開いた時点でまだ届いていない通信のために、少し後でもう一度補う */
+/** 開いたトレースを履歴で補う。まだ届いていない通信のために間をおいて繰り返し、増えなくなったらやめる */
 export function useBackfill(
   findInHistory: FindTraceEvents,
   trace: Trace | undefined,
@@ -21,14 +21,21 @@ export function useBackfill(
       }
       const opened = trace;
       const controller = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let knownCount = -1;
       async function backfill(): Promise<void> {
         const result = await backfillTrace(findInHistory, opened, controller.signal);
-        if (result !== undefined) {
-          setDone({ trace: opened, result });
+        if (result === undefined) {
+          return;
+        }
+        setDone({ trace: opened, result });
+        const count = opened.events.length + opened.omitted.size;
+        if (count !== knownCount || result === "failed") {
+          knownCount = count;
+          timer = setTimeout(backfill, SETTLE_MS);
         }
       }
       void backfill();
-      const timer = setTimeout(backfill, SETTLE_MS);
       return function stopBackfill() {
         clearTimeout(timer);
         controller.abort();

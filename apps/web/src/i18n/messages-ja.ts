@@ -62,6 +62,9 @@ export const JA_MESSAGES: Messages = {
     callCount(count) {
       return `通信 ${count.toLocaleString("ja")} 件`;
     },
+    atLeast(calls) {
+      return `${calls}以上`;
+    },
     backfill: {
       loading: "履歴を確認中…",
       merged: "",
