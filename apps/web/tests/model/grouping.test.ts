@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
 import {
   betweenHosts,
-  highlightCall,
   highlightOf,
   isCallOf,
   replayBetweenHosts,
@@ -99,15 +98,5 @@ describe("highlight", () => {
     expect(highlightOf("service", host)).toBeUndefined();
     expect(highlightOf("service", service)).toBe(service);
     expect(highlightOf("host", service)).toBeUndefined();
-  });
-
-  it("marks the host of a call that stays within it", () => {
-    expect(highlightCall("service", call())).toEqual({
-      kind: "edge",
-      source: "web",
-      target: "api",
-    });
-    const within = call({ targetPlace: { host: "node-a" } });
-    expect(highlightCall("host", within)).toEqual({ kind: "node", id: "node-a" });
   });
 });

@@ -43,7 +43,7 @@ export function App() {
   const grouping = useGrouping(selectGrouping);
   const inspector = useInspector(grouping, HISTORY.findTraceEvents);
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
-  const { incident, highlight, dismiss } = useIncident();
+  const { incident, highlight, dismiss } = useIncident(inspector.highlight, grouping);
   const [status, setStatus] = useState<SourceStatus>();
   const recordEvent = useCommunicationStats(selectRecord);
 
@@ -80,8 +80,7 @@ export function App() {
     <main className="app">
       <TopologyCanvas
         source={GRAPHS[grouping]}
-        // 障害の範囲はサービスごとに求めるので、ホストごとのグラフには重ねない
-        selection={inspector.highlight ?? (grouping === "host" ? undefined : highlight)}
+        selection={highlight}
         replay={replay}
         onSelectionChange={selectOnGraph}
         showStats={VIEW_OPTIONS.showStats}

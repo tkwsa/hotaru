@@ -48,6 +48,7 @@ export function TraceDetail(props: TraceDetailProps) {
       </div>
       <p ref={summaryRef} tabIndex={-1} className="trace-summary">
         {formatDuration(durationMs)} / {isCountCapped ? t.traces.atLeast(calls) : calls}
+        {isReplaying && ` / ${t.traces.replaying(REPLAY_SPAN_MS / 1000)}`}
         {errorCount > 0 && (
           <>
             {" / "}

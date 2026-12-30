@@ -57,6 +57,9 @@ export const EN_MESSAGES: Messages = {
     failed: "Failed",
     replay: "Replay",
     stopReplay: "Stop",
+    replaying(seconds) {
+      return `replaying over ${seconds} s`;
+    },
     searchById: "Find by trace ID",
     notInHistory: "Not in the history",
     searching: "Searching the history…",

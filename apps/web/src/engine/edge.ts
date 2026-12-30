@@ -1,5 +1,5 @@
 import type { Graphics, StrokeStyle } from "pixi.js";
-import { type Highlight, isEdgeHighlighted } from "../model/selection.ts";
+import { type Highlight, isEdgeFailed, isEdgeHighlighted } from "../model/selection.ts";
 import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
 import { type EdgeRoute, STRAIGHT, vertexAt } from "./edge-path.ts";
 import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
@@ -7,8 +7,8 @@ import { themeColor } from "./theme.ts";
 
 export const EDGE_STYLE: StrokeStyle = { width: 2, color: themeColor("border"), alpha: 0.8 };
 export const HIGHLIGHTED_EDGE_STYLE: StrokeStyle = { width: 3, color: SELECTION_COLOR, alpha: 0.9 };
-const INCIDENT_EDGE_STYLE: StrokeStyle = { width: 3, color: STATUS_COLORS.error, alpha: 0.6 };
-/** 障害と関わりのない線の濃さ */
+const FAILED_EDGE_STYLE: StrokeStyle = { width: 3, color: STATUS_COLORS.error, alpha: 0.6 };
+/** 障害やトレースと関わりのない線の濃さ */
 const DIMMED_ALPHA = 0.35;
 
 /** 接続線を描くのに使うもの。Scene がそのまま当てはまる */
@@ -54,9 +54,8 @@ export function drawEdges(
 ): void {
   edgeLayer.clear();
   highlightLayer.clear();
-  const isIncident = selection?.kind === "incident";
-  edgeLayer.alpha = isIncident ? DIMMED_ALPHA : 1;
-  const highlightStyle = isIncident ? INCIDENT_EDGE_STYLE : HIGHLIGHTED_EDGE_STYLE;
+  const isFocused = selection?.kind === "incident" || selection?.kind === "trace";
+  edgeLayer.alpha = isFocused ? DIMMED_ALPHA : 1;
   for (const edge of graph.edges) {
     const from = positions.get(edge.source);
     const to = positions.get(edge.target);
@@ -66,7 +65,9 @@ export function drawEdges(
     const route = routeOf(routes, edge.source, edge.target);
     drawEdge(edgeLayer, from, to, route);
     if (isEdgeHighlighted(selection, edge)) {
-      drawEdge(highlightLayer, from, to, route, highlightStyle);
+      const isFailed = isEdgeFailed(selection, edge);
+      const style = isFailed ? FAILED_EDGE_STYLE : HIGHLIGHTED_EDGE_STYLE;
+      drawEdge(highlightLayer, from, to, route, style);
     }
   }
 }

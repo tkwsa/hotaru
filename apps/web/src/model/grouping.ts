@@ -63,9 +63,3 @@ export function highlightOf(
   }
   return grouping === "service" ? selection : undefined;
 }
-
-/** 通信 1 件の経路を強調する。両端が同じなら線が無いので、そのノードを強調する */
-export function highlightCall(grouping: Grouping, event: CommunicationEvent): Highlight {
-  const { source, target } = endsOf(event, grouping);
-  return source === target ? { kind: "node", id: source } : { kind: "edge", source, target };
-}

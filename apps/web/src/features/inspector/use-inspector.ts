@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
-import { type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
+import { type Grouping, highlightOf } from "../../model/grouping.ts";
 import type { FindTraceEvents } from "../../model/history.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import type { Trace } from "../../model/trace.ts";
-import { buildTimeline, edgesOf, type TraceTimeline } from "../../model/trace-timeline.ts";
+import { traceHighlight } from "../../model/trace-highlight.ts";
+import { buildTimeline, type TraceTimeline } from "../../model/trace-timeline.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { type BackfillStatus, useBackfill } from "../traces/use-backfill.ts";
 import { usePolled } from "../traces/use-polled.ts";
@@ -53,11 +54,8 @@ export function useInspector(grouping: Grouping, findInHistory: FindTraceEvents)
   const focusedCall = isFocusedListed ? lastFocused : undefined;
   const highlight = useMemo(
     function chooseHighlight(): Highlight | undefined {
-      if (focusedCall !== undefined) {
-        return highlightCall(grouping, focusedCall);
-      }
       if (timeline !== undefined) {
-        return { kind: "trace", edges: edgesOf(timeline, grouping) };
+        return traceHighlight(timeline, focusedCall, grouping);
       }
       return highlightOf(grouping, selection);
     },

@@ -59,6 +59,7 @@ export class TopologyRenderer {
 
   setSelection(selection: Highlight | undefined): void {
     this.scene.setSelection(selection);
+    this.traffic.dimLive(selection?.kind === "trace");
   }
 
   setReplay(replay: Replay | undefined): void {

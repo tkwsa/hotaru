@@ -41,13 +41,6 @@ describe("isEdgeHighlighted", () => {
     expect(isEdgeHighlighted({ kind: "node", id: "c" }, EDGE)).toBe(false);
   });
 
-  it("highlights the routes a trace went through", () => {
-    const edges = new Set([edgeKey("a", "b")]);
-    expect(isEdgeHighlighted({ kind: "trace", edges }, EDGE)).toBe(true);
-    expect(isEdgeHighlighted({ kind: "trace", edges }, { source: "b", target: "a" })).toBe(false);
-    expect(nodeEmphasis({ kind: "trace", edges }, "a")).toBe("normal");
-  });
-
   it("highlights nothing without a selection", () => {
     expect(isEdgeHighlighted(undefined, EDGE)).toBe(false);
   });
