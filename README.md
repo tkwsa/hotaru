@@ -172,6 +172,60 @@ authentication, and because what the agent reads, logs included, is sent to
 the provider of its model. Logs can also hold text written by outsiders, so be
 careful with an agent that may act on what it reads without asking you.
 
+### Share it with your team
+
+hotaru has no authentication, and everyone who can open it sees everything it
+shows: there are no permissions per person. By default it listens on `localhost`
+only, takes no logs, and gives agents no access. (The Docker image listens on
+every interface of its container, so publish its ports on `127.0.0.1` as above,
+or keep them on a private network.) Before you let others in:
+
+- **Web UI (port 8080)**: put it behind a proxy that signs people in, such as
+  oauth2-proxy or Google Cloud IAP, and let only the proxy reach the port. The
+  proxy has to pass on the WebSocket at `/ws`. Add the name people open to
+  `-allowed-hosts`. If the proxy changes the `Host` header, add the name it sends
+  to `-allowed-hosts` instead, and the name people open to `-allowed-origins`.
+- **OTLP receiver (port 4319)**: it has no authentication or TLS either. Anyone who
+  can reach it can add made-up calls and logs, or push the real ones out of the
+  history. Let only your Collector reach it, and set up TLS, authentication and
+  limits on the Collector's own receiver.
+- **Traces**: hotaru shows the names of services, pods, hosts and spans, and the
+  route of HTTP calls. Check that your span names hold no personal data, such as a
+  URL with an e-mail address.
+- **Logs (`-logs`)**: hotaru does not remove secrets. Do it in the Collector,
+  before they are sent.
+- **AI agents (`-mcp`)**: they can read all of the above, and what they read is sent
+  to the provider of their model. Text in logs and span names can come from
+  outsiders and try to give the agent orders, so do not connect hotaru to an agent
+  that can change systems or send data without asking you. `/mcp` is on the same
+  port as the web UI, so an agent has to get through the proxy too.
+
+This logs pipeline for [`configs/otel-collector.yaml`](configs/otel-collector.yaml)
+removes e-mail addresses and common forms of passwords and tokens:
+
+```yaml
+processors:
+  transform/redact:
+    error_mode: propagate # drop the logs rather than send them as they are
+    log_statements:
+      - 'replace_pattern(log.body.string, "[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "[email]")'
+      - 'replace_pattern(log.body.string, "(?i)((?:password|token|secret|api_key)\"?\\s*[=:]\\s*\"?(?:bearer\\s+)?|bearer\\s+)[^\\s\"&,]+", "$${1}[redacted]")'
+      # hotaru also shows the message of an exception.
+      - 'replace_pattern(log.attributes["exception.message"], "[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "[email]")'
+      - 'replace_pattern(log.attributes["exception.message"], "(?i)((?:password|token|secret|api_key)\"?\\s*[=:]\\s*\"?(?:bearer\\s+)?|bearer\\s+)[^\\s\"&,]+", "$${1}[redacted]")'
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/redact]
+      exporters: [otlp_http/hotaru]
+```
+
+Patterns only find what they describe: a password with a space in it, or a
+person's name, gets through. Try them on your own logs first, and leave `-logs`
+off if a leak would be serious.
+
 ## How it works
 
 ```mermaid
