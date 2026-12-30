@@ -21,7 +21,7 @@ import (
 // whose caller never reports is dropped, since the source is unknown.
 //
 // Spans of a call that was already answered are ignored, since an exporter
-// sends spans again when it misses the response (see answeredCalls).
+// sends spans again when it misses the response (see answered.go).
 type Assembler struct {
 	pairTimeout time.Duration
 	maxPending  int
@@ -36,10 +36,10 @@ type Assembler struct {
 	// and is exported, no earlier than the ones inside it.
 	undrawn ancestry
 	// answered outlives the spans of a call, which may be sent again.
-	answered answeredCalls
+	answered recentIDs
 	// reporters are the services that sent any span, even one without a caller,
 	// by their ID and by their name alone.
-	reporters map[string]struct{}
+	reporters recentIDs
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
 }
@@ -53,8 +53,8 @@ func NewAssembler(pairTimeout time.Duration, maxPending int) *Assembler {
 		callers:     map[spanKey]*pendingCaller{},
 		callees:     map[spanKey][]pendingCallee{},
 		undrawn:     ancestry{capacity: maxPending, parents: map[spanKey]undrawnParent{}},
-		reporters:   map[string]struct{}{},
-		answered:    newAnsweredCalls(answeredWindow, answeredCapacity),
+		reporters:   newRecentIDs(reporterWindow, reporterCapacity),
+		answered:    newRecentIDs(answeredWindow, answeredCapacity),
 	}
 }
 
@@ -66,8 +66,8 @@ func (a *Assembler) Add(now time.Time, spans ...Span) []event.CommunicationEvent
 	defer a.mu.Unlock()
 
 	for i := range spans {
-		a.reporters[spans[i].Service] = struct{}{}
-		a.reporters[spans[i].ServiceName] = struct{}{}
+		a.reporters.add(spans[i].Service, now)
+		a.reporters.add(spans[i].ServiceName, now)
 		if spans[i].Side == SideInternal {
 			a.undrawn.add(spans[i], spans[i].ParentSpanID, now)
 		}

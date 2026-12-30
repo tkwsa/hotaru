@@ -2,7 +2,12 @@ import { useMemo } from "react";
 import type { Selection } from "../../model/selection.ts";
 import { edgeKey } from "../../model/topology.ts";
 import { summarizeNode } from "../../model/traffic-stats.ts";
-import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
+import {
+  selectEdges,
+  selectIsPast,
+  useCommunicationStats,
+} from "../../stores/communication-stats.ts";
+import { selectMissedSeconds, useConnectionGap } from "../../stores/connection-gap.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import { HostDetail } from "./host-detail.tsx";
@@ -11,6 +16,23 @@ import { PeerList, TrafficTable } from "./traffic-table.tsx";
 
 /** 選択したサービス・通信経路・ホストの、通信の集計を表示する。 */
 export function CommunicationDetail({ selection }: { selection: Selection }) {
+  return (
+    <>
+      <SelectionDetail selection={selection} />
+      <MissedNote />
+    </>
+  );
+}
+
+/** 接続が切れていて、集計に入っていない時間。過去の再生はサーバーの履歴から読むので、関係しない */
+function MissedNote() {
+  const t = useMessages().traffic;
+  const isPast = useCommunicationStats(selectIsPast);
+  const seconds = useConnectionGap(selectMissedSeconds);
+  return seconds > 0 && !isPast ? <p className="detail-note">{t.missed(seconds)}</p> : null;
+}
+
+function SelectionDetail({ selection }: { selection: Selection }) {
   if (selection.kind === "node") {
     return <NodeDetail nodeId={selection.id} />;
   }

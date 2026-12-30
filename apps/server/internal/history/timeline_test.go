@@ -41,8 +41,19 @@ func TestTimelineStartsAtTheOldestKeptEvent(t *testing.T) {
 	for i := range 4 {
 		addAt(s, "x", start.Add(time.Duration(i)*time.Hour), event.StatusOK)
 	}
-	if got, want := s.Timeline(start.Add(4*time.Hour)).From, start.Add(2*time.Hour).UnixMilli(); got != want {
-		t.Errorf("From = %d, want %d", got, want)
+	got, want := s.Timeline(start.Add(4*time.Hour)), start.Add(2*time.Hour).UnixMilli()
+	if got.From != want || got.RecordedFrom != want || !got.Dropped {
+		t.Errorf("from %d, recorded from %d, dropped %t, want %d for both and dropped", got.From, got.RecordedFrom, got.Dropped, want)
+	}
+}
+
+func TestTimelineTellsThatNothingWasDropped(t *testing.T) {
+	s := NewStore(2)
+	s.createdAt = start
+	addAt(s, "1", start.Add(time.Hour), event.StatusOK)
+	addAt(s, "2", start.Add(2*time.Hour), event.StatusOK)
+	if got := s.Timeline(start.Add(3 * time.Hour)); got.Dropped || got.RecordedFrom != start.UnixMilli() {
+		t.Errorf("dropped %t, recorded from %d, want everything since %d", got.Dropped, got.RecordedFrom, start.UnixMilli())
 	}
 }
 

@@ -29,15 +29,26 @@ function fakeServer() {
 
 describe("reconnectDelayMs", () => {
   it("doubles the delay and caps it", () => {
+    vi.spyOn(Math, "random").mockReturnValue(1);
     expect([0, 1, 2, 3, 10].map((attempt) => reconnectDelayMs(attempt, 500, 3000))).toEqual([
       500, 1000, 2000, 3000, 3000,
     ]);
+    vi.restoreAllMocks();
+  });
+
+  it("spreads the delay over the upper half", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    expect(reconnectDelayMs(1, 500, 3000)).toBe(500);
+    random.mockReturnValue(0.5);
+    expect(reconnectDelayMs(1, 500, 3000)).toBe(750);
+    vi.restoreAllMocks();
   });
 });
 
 describe("createWebSocketSource", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(1); // the longest delay
   });
   afterEach(() => {
     vi.useRealTimers();

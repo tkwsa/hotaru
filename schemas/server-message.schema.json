@@ -132,7 +132,7 @@
     "TimelineResponse": {
       "description": "The number of recorded calls over the time the history covers, in buckets of equal length. No buckets if the server keeps no history.",
       "type": "object",
-      "required": ["from", "to", "settledTo", "buckets"],
+      "required": ["from", "to", "settledTo", "recordedFrom", "dropped", "buckets"],
       "additionalProperties": false,
       "properties": {
         "from": { "description": "Unix time in milliseconds.", "type": "integer" },
@@ -140,6 +140,14 @@
         "settledTo": {
           "description": "Unix time in milliseconds. Calls that started later may still arrive, and /api/events does not return them yet.",
           "type": "integer"
+        },
+        "recordedFrom": {
+          "description": "Unix time in milliseconds. When the kept record starts: when the server started or, if dropped, when the oldest call left arrived.",
+          "type": "integer"
+        },
+        "dropped": {
+          "description": "Whether older calls were replaced because the history is full.",
+          "type": "boolean"
         },
         "buckets": {
           "type": "array",

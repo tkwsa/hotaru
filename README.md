@@ -24,7 +24,7 @@ and failed calls fly in red.
 - **Shows what each node is**: databases, caches and message destinations get a mark, told by the attributes of the calls and never guessed from names. So does anything that sends no telemetry of its own, which may be a third party or a service you have not instrumented.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency, for the last 30 seconds and since you opened the page. The top left panel shows the same 30 seconds for all traffic.
 - **Follow one request**: open a recent trace from the details to see its calls on a timeline, each under the call that made it, and the route it took through the graph, or paste a trace ID from your logs. Replay it in slow motion to watch only that request move. The browser keeps the latest 200 traces, and the server keeps the latest 100,000 calls in memory, so an ID from before you opened the page works too.
-- **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
+- **Go back in time**: a bar along the bottom shows calls and errors over the time the server remembers. Click a spike to watch the traffic from that moment, at up to 16x speed. The details and the trace list follow. The latest 25 seconds or so can only be watched live, because some of their calls may still arrive. A call reported later than that can be missing from the replay. The bar tells since when calls are recorded, and whether older ones were dropped because the history is full. The live demo has the bar too: it remembers up to about an hour since you opened the page, and only the latest 8 seconds or so are live-only.
 - **One bad copy stands out**: if your services report where they run, the details of a service list its pods or hosts, each with its own error rate. Or group the graph by host, to see whether the failing services share a machine.
 - **Logs next to the traffic** (opt-in): read the recent logs of a service, or those of one request. The live demo shows made-up ones.
 - **Ask an AI agent** (opt-in): connect Claude Code or another MCP client, and ask what is failing and why.
@@ -256,7 +256,8 @@ The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are not drawn, but still kept in the history. The server counts every call
 it takes and sends the totals to the browsers once a second, so the numbers in
 the details include them. They start when you open the page, and miss the calls
-made while the connection is lost. The top left panel tells when only a part is
+made while the connection is lost; the details tell for how long that was. The
+history has those calls, unless the server was restarted. The top left panel tells when only a part is
 drawn. If more than 1,000 combinations of a route, a calling host and a place
 are active within a second, the rest are counted with an unknown place. Spans that never reach hotaru, for example because of sampling, are not counted.
 

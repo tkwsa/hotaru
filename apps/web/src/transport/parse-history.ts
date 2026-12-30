@@ -2,6 +2,7 @@ import type { CommunicationEvent } from "../model/communication-event.ts";
 import type { HistoryWindow, Timeline, TimelineBucket } from "../model/history.ts";
 import {
   field,
+  isBoolean,
   isInteger,
   isNonNegativeNumber,
   isObject,
@@ -43,6 +44,8 @@ export function parseTimeline(value: unknown): Timeline {
     from: field(timeline, "from", isInteger, "an integer"),
     to: field(timeline, "to", isInteger, "an integer"),
     settledTo: field(timeline, "settledTo", isInteger, "an integer"),
+    recordedFrom: field(timeline, "recordedFrom", isInteger, "an integer"),
+    dropped: field(timeline, "dropped", isBoolean, "a boolean"),
     buckets: arrayField(timeline, "buckets").map(parseBucket),
   };
 }

@@ -4,6 +4,10 @@ export type TimeBarMessages = {
   time: string;
   live: string;
   hint: string;
+  /** 記録の始まりの時刻 */
+  recordedFrom: (clock: string) => string;
+  /** 上限に達して古い通信を捨てたときの、記録の始まりの時刻 */
+  droppedBefore: (clock: string) => string;
   now: string;
   play: string;
   pause: string;
@@ -19,6 +23,12 @@ export const EN_TIME_BAR: TimeBarMessages = {
   time: "Time",
   live: "Live",
   hint: "Click the bar to go back in time",
+  recordedFrom(clock) {
+    return `Recording since ${clock}`;
+  },
+  droppedBefore(clock) {
+    return `History full: calls before ${clock} were dropped`;
+  },
   now: "Now",
   play: "Play",
   pause: "Pause",
@@ -36,6 +46,12 @@ export const JA_TIME_BAR: TimeBarMessages = {
   time: "時刻",
   live: "ライブ",
   hint: "帯をクリックすると、その時刻に戻る",
+  recordedFrom(clock) {
+    return `${clock} から記録`;
+  },
+  droppedBefore(clock) {
+    return `上限に達したので、${clock} より前は消えた`;
+  },
   now: "今",
   play: "再生",
   pause: "一時停止",

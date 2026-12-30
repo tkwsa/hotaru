@@ -27,10 +27,15 @@ type Bucket struct {
 // buckets of equal length. Times are Unix milliseconds. Calls that started
 // after SettledTo may still arrive.
 type Timeline struct {
-	From      int64    `json:"from"`
-	To        int64    `json:"to"`
-	SettledTo int64    `json:"settledTo"`
-	Buckets   []Bucket `json:"buckets"`
+	From      int64 `json:"from"`
+	To        int64 `json:"to"`
+	SettledTo int64 `json:"settledTo"`
+	// RecordedFrom is when the kept record starts: when the store was created
+	// or, if Dropped, when the oldest call left arrived.
+	RecordedFrom int64 `json:"recordedFrom"`
+	// Dropped tells that older calls were replaced by newer ones.
+	Dropped bool     `json:"dropped"`
+	Buckets []Bucket `json:"buckets"`
 }
 
 // SettledTo returns the time, in Unix milliseconds, before which no more
@@ -45,7 +50,7 @@ func (s *Store) Timeline(now time.Time) Timeline {
 	to := now.UnixMilli()
 	from := to - minTimeline.Milliseconds()
 	if s.capacity <= 0 {
-		return Timeline{From: from, To: to, SettledTo: SettledTo(now), Buckets: []Bucket{}}
+		return Timeline{From: from, To: to, SettledTo: SettledTo(now), RecordedFrom: to, Buckets: []Bucket{}}
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -64,5 +69,12 @@ func (s *Store) Timeline(now time.Time) Timeline {
 			b.Errors++
 		}
 	}
-	return Timeline{From: from, To: to, SettledTo: SettledTo(now), Buckets: buckets}
+	recordedFrom := s.createdAt.UnixMilli()
+	if s.dropped {
+		recordedFrom = s.entries[s.oldest].recordedAt
+	}
+	return Timeline{
+		From: from, To: to, SettledTo: SettledTo(now),
+		RecordedFrom: recordedFrom, Dropped: s.dropped, Buckets: buckets,
+	}
 }
