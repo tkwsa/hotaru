@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import type { Selection } from "../../model/selection.ts";
-import { buildTimeline, type Trace } from "../../model/trace.ts";
+import type { Trace } from "../../model/trace.ts";
+import { buildTimeline } from "../../model/trace-timeline.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import { TRACES } from "../../stores/traces.ts";
 import { formatDuration } from "./format-duration.ts";

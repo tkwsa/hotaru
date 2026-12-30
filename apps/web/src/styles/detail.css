@@ -67,3 +67,12 @@
   margin: 8px 0 0;
   color: var(--wanoiro-muted);
 }
+
+.trace-backfill:not(:empty) {
+  margin: 8px 0 0;
+  color: var(--wanoiro-muted);
+}
+
+.trace-backfill:empty {
+  margin: 0;
+}

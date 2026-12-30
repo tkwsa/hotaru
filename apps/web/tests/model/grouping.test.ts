@@ -10,7 +10,8 @@ import {
 } from "../../src/model/grouping.ts";
 import { servicesOn } from "../../src/model/host-stats.ts";
 import { createReplay } from "../../src/model/replay.ts";
-import { addToTrace, buildTimeline, createTrace } from "../../src/model/trace.ts";
+import { addToTrace, createTrace } from "../../src/model/trace.ts";
+import { buildTimeline } from "../../src/model/trace-timeline.ts";
 import { type EdgeStats, recordEvent } from "../../src/model/traffic-stats.ts";
 
 function call(overrides: Partial<CommunicationEvent> = {}): CommunicationEvent {

@@ -41,7 +41,7 @@ const HISTORY = createHistory(import.meta.env, window.location);
 
 export function App() {
   const grouping = useGrouping(selectGrouping);
-  const inspector = useInspector(grouping);
+  const inspector = useInspector(grouping, HISTORY.findTraceEvents);
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident();
   const [status, setStatus] = useState<SourceStatus>();

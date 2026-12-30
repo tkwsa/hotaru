@@ -1,15 +1,17 @@
 import { orderByCaller } from "../../model/call-tree.ts";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
 import { REPLAY_SPAN_MS } from "../../model/replay.ts";
-import type { TraceTimeline } from "../../model/trace.ts";
+import type { TraceTimeline } from "../../model/trace-timeline.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { CallRow } from "./call-row.tsx";
 import { formatDuration } from "./format-duration.ts";
+import type { BackfillStatus } from "./use-backfill.ts";
 import { useFocusOnMount } from "./use-focus-on-mount.ts";
 import type { ReplayControl } from "./use-replay.ts";
 
 type TraceDetailProps = {
   timeline: TraceTimeline;
+  backfill: BackfillStatus;
   replayControl: ReplayControl;
   focused: CommunicationEvent | undefined;
   onFocus: (event: CommunicationEvent | undefined) => void;
@@ -19,7 +21,7 @@ type TraceDetailProps = {
 
 /** 1 つのトレースの通信を、呼び出し元の下に字下げして横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
 export function TraceDetail(props: TraceDetailProps) {
-  const { timeline, replayControl, focused, onFocus, onBack } = props;
+  const { timeline, backfill, replayControl, focused, onFocus, onBack } = props;
   const { replay, start, stop } = replayControl;
   const isReplaying = replay !== undefined;
   const t = useMessages();
@@ -74,6 +76,9 @@ export function TraceDetail(props: TraceDetailProps) {
           <div className="trace-playhead" style={{ animationDuration: `${REPLAY_SPAN_MS}ms` }} />
         )}
       </div>
+      <p role="status" className="trace-backfill">
+        {t.traces.backfill[backfill]}
+      </p>
       {omittedCount > 0 && <p className="detail-empty">{t.traces.omitted(omittedCount)}</p>}
     </>
   );

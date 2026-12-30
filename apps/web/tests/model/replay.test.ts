@@ -7,7 +7,8 @@ import {
   REPLAY_SPAN_MS,
   stepsStartedBetween,
 } from "../../src/model/replay.ts";
-import { addToTrace, buildTimeline, createTrace } from "../../src/model/trace.ts";
+import { addToTrace, createTrace } from "../../src/model/trace.ts";
+import { buildTimeline } from "../../src/model/trace-timeline.ts";
 
 function replayOf(...calls: [id: string, startedAt: number, durationMs: number][]) {
   const trace = createTrace("t");

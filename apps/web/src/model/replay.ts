@@ -1,5 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import type { TraceTimeline } from "./trace.ts";
+import type { TraceTimeline } from "./trace-timeline.ts";
 
 /** トレースの最初から最後までを、この時間に伸ばすか縮めて再生する */
 export const REPLAY_SPAN_MS = 5000;

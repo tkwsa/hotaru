@@ -1,5 +1,5 @@
 import type { CommunicationEvent } from "../../model/communication-event.ts";
-import type { TraceTimeline } from "../../model/trace.ts";
+import type { TraceTimeline } from "../../model/trace-timeline.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { formatDuration } from "./format-duration.ts";
 

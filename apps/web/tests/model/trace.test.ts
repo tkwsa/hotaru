@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
-import { addToTrace, buildTimeline, createTrace, MAX_TRACE_EVENTS } from "../../src/model/trace.ts";
+import {
+  addToTrace,
+  createTrace,
+  MAX_TRACE_EVENTS,
+  mergeTrace,
+  type Trace,
+} from "../../src/model/trace.ts";
+import { buildTimeline } from "../../src/model/trace-timeline.ts";
 
 function call(id: string, startedAt: number, durationMs: number): CommunicationEvent {
   return {
@@ -15,6 +22,14 @@ function call(id: string, startedAt: number, durationMs: number): CommunicationE
     durationMs,
     status: id === "failed" ? "error" : "ok",
   };
+}
+
+function fullTrace(extra: number): Trace {
+  const trace = createTrace("t");
+  for (let i = 0; i < MAX_TRACE_EVENTS + extra; i++) {
+    addToTrace(trace, call(String(i), i, 1));
+  }
+  return trace;
 }
 
 describe("buildTimeline", () => {
@@ -54,5 +69,28 @@ describe("addToTrace", () => {
     addToTrace(trace, call("failed", 0, 1));
     addToTrace(trace, call("failed", 0, 1));
     expect(buildTimeline(trace)).toMatchObject({ callCount: 1, errorCount: 1 });
+  });
+
+  it("does not count an omitted call twice", () => {
+    const trace = fullTrace(3);
+    addToTrace(trace, call(String(MAX_TRACE_EVENTS + 1), 0, 1));
+    expect(trace.omittedCount).toBe(3);
+  });
+
+  it("keeps a failure over a success when full", () => {
+    const trace = fullTrace(0);
+    addToTrace(trace, call("failed", 0, 1));
+    expect(trace.events).toHaveLength(MAX_TRACE_EVENTS);
+    expect(trace.events.some((event) => event.id === "failed")).toBe(true);
+    expect(trace).toMatchObject({ omittedCount: 1, errorCount: 1 });
+  });
+});
+
+describe("mergeTrace", () => {
+  it("counts the calls both have once, omitted ones too", () => {
+    const trace = fullTrace(2);
+    const other = fullTrace(5);
+    mergeTrace(trace, other);
+    expect(buildTimeline(trace).callCount).toBe(MAX_TRACE_EVENTS + 5);
   });
 });

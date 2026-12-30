@@ -1,16 +1,21 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
 import { endsOf, type Grouping, highlightCall, highlightOf } from "../../model/grouping.ts";
+import type { FindTraceEvents } from "../../model/history.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { edgeKey } from "../../model/topology.ts";
-import { buildTimeline, type Trace, type TraceTimeline } from "../../model/trace.ts";
+import type { Trace } from "../../model/trace.ts";
+import { buildTimeline, type TraceTimeline } from "../../model/trace-timeline.ts";
 import { TRACES } from "../../stores/traces.ts";
+import { type BackfillStatus, useBackfill } from "../traces/use-backfill.ts";
 import { usePolled } from "../traces/use-polled.ts";
 import { type ReplayControl, useReplay } from "../traces/use-replay.ts";
 
 export type Inspector = {
   selection: Selection | undefined;
   timeline: TraceTimeline | undefined;
+  /** 開いているトレースを履歴で補えたか */
+  backfill: BackfillStatus;
   replayControl: ReplayControl;
   /** 開いているトレースの中で選んだ通信 */
   focusedCall: CommunicationEvent | undefined;
@@ -23,11 +28,12 @@ export type Inspector = {
 };
 
 /** 右のパネルで見ているもの（サービス・経路 → トレース → 通信）と、それに合わせたグラフの強調を持つ */
-export function useInspector(grouping: Grouping): Inspector {
+export function useInspector(grouping: Grouping, findInHistory: FindTraceEvents): Inspector {
   const [selection, setSelection] = useState<Selection>();
   const [trace, setTrace] = useState<Trace>();
   const [hasReturned, setHasReturned] = useState(false);
   const [focusedCall, focusCall] = useState<CommunicationEvent>();
+  const backfill = useBackfill(findInHistory, trace);
   const replayControl = useReplay();
   const { replay, stop } = replayControl;
   // 開いた後に届いた通信も出す
@@ -70,6 +76,7 @@ export function useInspector(grouping: Grouping): Inspector {
   return {
     selection,
     timeline,
+    backfill,
     replayControl,
     focusedCall,
     hasReturned,

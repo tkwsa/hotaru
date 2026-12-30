@@ -65,6 +65,12 @@ export const EN_MESSAGES: Messages = {
       const unit = count === 1 ? "call" : "calls";
       return `${count.toLocaleString("en")} ${unit}`;
     },
+    backfill: {
+      loading: "Checking the history…",
+      merged: "",
+      partial: "Some of these calls are no longer in the history, so others may be missing",
+      failed: "Could not check the history, so some calls may be missing",
+    },
     omitted(count) {
       return `${count.toLocaleString("en")} more not shown`;
     },

@@ -70,6 +70,8 @@ export type Messages = {
     searchFailed: string;
     callCount: (count: number) => string;
     omitted: (count: number) => string;
+    /** 開いたトレースを履歴で補った結果 */
+    backfill: { loading: string; merged: string; partial: string; failed: string };
   };
 };
 

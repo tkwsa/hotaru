@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hasMovedOn, type InspectorView } from "../../src/features/traces/has-moved-on.ts";
 import { createReplay } from "../../src/model/replay.ts";
-import { buildTimeline, createTrace } from "../../src/model/trace.ts";
+import { createTrace } from "../../src/model/trace.ts";
+import { buildTimeline } from "../../src/model/trace-timeline.ts";
 
 const TIMELINE = buildTimeline(createTrace("a"));
 const REPLAY = createReplay(TIMELINE, 0);
