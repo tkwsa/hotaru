@@ -26,6 +26,9 @@ const (
 // A caller span whose callee does not report within the pair timeout is
 // still drawn if its attributes name the callee (Span.Peer). A callee span
 // whose caller never reports is dropped, since the source is unknown.
+//
+// Spans of a call that was already answered are ignored, since an exporter
+// sends spans again when it misses the response (see answeredCalls).
 type Assembler struct {
 	pairTimeout time.Duration
 	maxPending  int
@@ -39,6 +42,8 @@ type Assembler struct {
 	// undrawn outlives a caller span that waits for its callee: a span ends,
 	// and is exported, no earlier than the ones inside it.
 	undrawn ancestry
+	// answered outlives the spans of a call, which may be sent again.
+	answered answeredCalls
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
 }
@@ -52,6 +57,7 @@ func NewAssembler(pairTimeout time.Duration, maxPending int) *Assembler {
 		callers:     map[spanKey]*pendingCaller{},
 		callees:     map[spanKey][]pendingCallee{},
 		undrawn:     ancestry{capacity: maxPending, parents: map[spanKey]undrawnParent{}},
+		answered:    newAnsweredCalls(answeredWindow, answeredCapacity),
 	}
 }
 
@@ -80,7 +86,7 @@ func (a *Assembler) add(s Span, now time.Time) []event.CommunicationEvent {
 	switch s.Side {
 	case SideCaller:
 		if s.Terminal {
-			return peerEvent(s)
+			return a.drawPeer(s, now)
 		}
 		return a.addCaller(s, now)
 	case SideCallee:

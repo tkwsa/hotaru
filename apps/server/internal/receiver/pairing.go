@@ -25,6 +25,12 @@ type pendingCallee struct {
 // several spans for one message, such as on redelivery, is drawn once. Calls
 // made in a callee that is not drawn belong to the closest call that is.
 func (a *Assembler) pair(c *pendingCaller, callee Span, now time.Time) []event.CommunicationEvent {
+	id := pairID(c.span, callee)
+	if a.answered.has(id) {
+		return nil
+	}
+	a.answered.add(id, now)
+	a.answered.add(eventID(c.span), now)
 	seen := slices.Contains(c.services, callee.Service)
 	if !seen {
 		c.services = append(c.services, callee.Service)
@@ -44,6 +50,10 @@ func (a *Assembler) addCaller(s Span, now time.Time) []event.CommunicationEvent 
 	key := spanKey{s.TraceID, s.SpanID}
 	if _, held := a.callers[key]; held {
 		// An exporter retry: keep the span that knows its consumers.
+		return nil
+	}
+	// A producer may still have consumers that did not report before.
+	if !s.FanOut && a.answered.has(eventID(s)) {
 		return nil
 	}
 	waiting := a.callees[key]

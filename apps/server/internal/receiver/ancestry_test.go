@@ -49,6 +49,7 @@ func TestAssemblerLinksCallWhoseCalleeArrivesLater(t *testing.T) {
 	}
 
 	// A caller without a callee is drawn by Expire, which also forgets the spans.
+	caller.SpanID = "c2"
 	a.Add(arrival, caller)
 	if got := a.Expire(arrival.Add(10 * time.Second)); len(got) != 1 || got[0].ParentSpanID != "s0" {
 		t.Errorf("expired events = %+v, want one with parent s0", got)
