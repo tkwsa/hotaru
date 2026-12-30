@@ -15,9 +15,9 @@ const EN_PLACES = {
   host: "received by this host",
 };
 const JA_PLACES = {
-  node: "このサービスが受けた分",
+  node: "このサービスの受信",
   edge: "この経路",
-  host: "このホストが受けた分",
+  host: "このホストの受信",
 };
 
 export const EN_TRACE_LIST: TraceListMessages = {
@@ -36,7 +36,7 @@ export const JA_TRACE_LIST: TraceListMessages = {
   recent: "最近のトレース",
   withErrors: "どこかで失敗したもの",
   errorCount(count) {
-    return `トレース全体の失敗 ${count.toLocaleString("ja")} 件`;
+    return `失敗: トレース全体 ${count.toLocaleString("ja")} 件`;
   },
   ownErrorCount(kind, count) {
     return `${JA_PLACES[kind]} ${count.toLocaleString("ja")} 件`;

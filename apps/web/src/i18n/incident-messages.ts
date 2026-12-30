@@ -56,7 +56,7 @@ export const JA_INCIDENT: IncidentMessages = {
     return `影響: ${services.join("、")}`;
   },
   basis(delaySeconds) {
-    return `候補の根拠: これらの失敗の先に失敗の記録なし / ${delaySeconds} 秒前時点`;
+    return `根拠: この失敗の先に失敗の記録なし / ${delaySeconds} 秒前時点`;
   },
   openTrace: "失敗したトレースを見る",
   dismiss: "閉じる",
