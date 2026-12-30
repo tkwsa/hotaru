@@ -1,4 +1,5 @@
 import type { CallEnds, CommunicationEvent } from "./communication-event.ts";
+import type { RecentFailures } from "./failure-window.ts";
 import type { TrafficSummary } from "./traffic-summary.ts";
 
 /** 1 つの経路の、ある期間の通信の集計。両端が動いている場所ごとに分かれている */
@@ -14,6 +15,8 @@ export type TrafficReport = {
   /** 描画を守るために、1 件ずつは届けなかった通信の件数 */
   heldBack: number;
   routes: readonly RouteTraffic[];
+  /** 直近の失敗。デモは送らず、画面が自分で求める（stores/incidents.ts） */
+  failures?: RecentFailures;
 };
 
 export function trafficOf(event: CommunicationEvent): RouteTraffic {

@@ -75,8 +75,7 @@ export class TopologyRenderer {
 
   /** ズーム・パンを解除して、全ノードが画面に収まる表示に戻す。 */
   fitToView(): void {
-    this.camera.movedByUser = false;
-    this.camera.fit(nodeBounds(this.scene.positions, this.scene.nodeViews));
+    this.camera.refit(nodeBounds(this.scene.positions, this.scene.nodeViews));
   }
 
   emit(event: CommunicationEvent): void {

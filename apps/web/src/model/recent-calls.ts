@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
+import { spanKey } from "./failure-path.ts";
 
 /** ある 1 秒に届いた通信。流量が多くてもメモリを使わないよう、件数と、成功した span だけ残す */
 type Second = { counts: Map<string, number>; succeeded: Set<string> };
@@ -15,7 +16,7 @@ export class RecentCalls {
     }
     arrived.counts.set(event.target, (arrived.counts.get(event.target) ?? 0) + 1);
     if (event.status === "ok") {
-      arrived.succeeded.add(event.calleeSpanId || event.spanId);
+      arrived.succeeded.add(spanKey(event.traceId, event.calleeSpanId || event.spanId));
     }
   }
 
@@ -28,9 +29,10 @@ export class RecentCalls {
     return total;
   }
 
-  hasSucceeded(spanId: string): boolean {
+  /** key は spanKey */
+  hasSucceeded(key: string): boolean {
     for (const { succeeded } of this.seconds.values()) {
-      if (succeeded.has(spanId)) {
+      if (succeeded.has(key)) {
         return true;
       }
     }

@@ -19,20 +19,26 @@ export type FailureSpread = {
   services: ReadonlySet<string>;
 };
 
+/** spanId はトレースの中でしか一意でない */
+export function spanKey(traceId: string, spanId: string): string {
+  return `${traceId}/${spanId}`;
+}
+
 export function linkFailures(
   failures: readonly CommunicationEvent[],
-  hasSucceeded: (spanId: string) => boolean,
+  hasSucceeded: (key: string) => boolean,
 ): FailureGraph {
   const bySpan = new Map<string, CommunicationEvent>();
   for (const event of failures) {
     // 1 つのメッセージを複数のサービスが受けると spanId が重なる。call-tree.ts と同じく最初のものを代表にする
-    if (!bySpan.has(event.spanId)) {
-      bySpan.set(event.spanId, event);
+    const key = spanKey(event.traceId, event.spanId);
+    if (!bySpan.has(key)) {
+      bySpan.set(key, event);
     }
   }
   for (const event of failures) {
     if (event.calleeSpanId) {
-      bySpan.set(event.calleeSpanId, event);
+      bySpan.set(spanKey(event.traceId, event.calleeSpanId), event);
     }
   }
   const callers = new Map<CommunicationEvent, CommunicationEvent>();
@@ -41,10 +47,11 @@ export function linkFailures(
     if (!event.parentSpanId) {
       continue;
     }
-    const caller = bySpan.get(event.parentSpanId);
+    const parent = spanKey(event.traceId, event.parentSpanId);
+    const caller = bySpan.get(parent);
     if (caller !== undefined && caller !== event) {
       callers.set(event, caller);
-    } else if (hasSucceeded(event.parentSpanId)) {
+    } else if (hasSucceeded(parent)) {
       absorbed.add(event);
     }
   }

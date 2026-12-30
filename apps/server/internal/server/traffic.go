@@ -10,7 +10,7 @@ import (
 
 const reportEvery = time.Second
 
-// Run sends the traffic of every second to the browsers until ctx ends.
+// Run sends the traffic and the recent failures to the browsers every second until ctx ends.
 func (s *Server) Run(ctx context.Context) {
 	ticker := time.NewTicker(reportEvery)
 	defer ticker.Stop()
@@ -29,7 +29,7 @@ func (s *Server) Run(ctx context.Context) {
 func (s *Server) HoldBack(event.CommunicationEvent) { s.traffic.HoldBack() }
 
 func (s *Server) reportTraffic() {
-	msg, err := protocol.EncodeStats(s.traffic.Take())
+	msg, err := protocol.EncodeStats(s.traffic.Take(), s.failures.Read(time.Now()))
 	if err != nil {
 		s.logger.Error("encode traffic", "error", err)
 		return

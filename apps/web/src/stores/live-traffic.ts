@@ -3,6 +3,7 @@ import type { SourceStatus } from "../model/communication-source.ts";
 import type { TrafficReport } from "../model/traffic-report.ts";
 import { useCommunicationStats } from "./communication-stats.ts";
 import { recordRoutes } from "./grouping.ts";
+import { reportFailures } from "./incidents.ts";
 
 /** 間引かれているかを見る、直近の報告の数。サーバーは 1 秒ごとに報告する */
 const RECENT_REPORTS = 10;
@@ -16,10 +17,11 @@ export const useDrawing = create<DrawingState>()(function initDrawing() {
   return { reports: [] };
 });
 
-/** 接続が切れたら、それまでの割合は忘れる */
-export function forgetDrawing(status: SourceStatus): void {
+/** 接続が切れたら、直近の報告から分かったことは忘れる */
+export function forgetReports(status: SourceStatus): void {
   if (status === "reconnecting") {
     useDrawing.setState({ reports: [] });
+    reportFailures(undefined);
   }
 }
 
@@ -27,6 +29,7 @@ export function forgetDrawing(status: SourceStatus): void {
 export function recordLiveTraffic(report: TrafficReport): void {
   useCommunicationStats.getState().record(report.routes);
   report.routes.forEach(recordRoutes);
+  reportFailures(report.failures);
   const { reports } = useDrawing.getState();
   if (report.heldBack > 0 || reports.length > 0) {
     const recent = [...reports, report].slice(-RECENT_REPORTS);

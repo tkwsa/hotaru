@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/failures"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 	"github.com/tkwsa/hotaru/apps/server/internal/traffic"
 )
@@ -115,14 +117,18 @@ func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 		Operation: "SELECT", DurationMs: 2, Status: event.StatusOK,
 	})
 	counter.HoldBack()
-	got, err := EncodeStats(counter.Take())
+	got, err := EncodeStats(counter.Take(), []failures.Service{{
+		Service: "order-service", FailureCount: 6, CallCount: 20, Since: 1765713600000,
+		TraceID: failedOrder.TraceID, Affected: []string{"api-gateway"},
+		Routes: []topology.Edge{{Source: "api-gateway", Target: "order-service"}},
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertSameJSON(t, got, readFixture(t, "stats-message.json"))
 	validate(t, compileSchema(t, ""), got)
 
-	empty, err := EncodeStats(counter.Take())
+	empty, err := EncodeStats(counter.Take(), failures.NewWindow(0).Read(time.Now()))
 	if err != nil {
 		t.Fatal(err)
 	}

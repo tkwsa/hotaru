@@ -11,8 +11,8 @@ import type { SourceStatus } from "./model/communication-source.ts";
 import { selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
 import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
-import { INCIDENTS } from "./stores/incidents.ts";
-import { forgetDrawing, recordLiveTraffic } from "./stores/live-traffic.ts";
+import { DEMO_FAILURES, recordDemoCall } from "./stores/incidents.ts";
+import { forgetReports, recordLiveTraffic } from "./stores/live-traffic.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
@@ -43,8 +43,8 @@ export function App() {
   useEffect(function followStatus() {
     return SOURCE.subscribeStatus(setStatus);
   }, []);
-  useEffect(function forgetDrawingOnClose() {
-    return SOURCE.subscribeStatus(forgetDrawing);
+  useEffect(function forgetReportsOnClose() {
+    return SOURCE.subscribeStatus(forgetReports);
   }, []);
   useEffect(function recordTraffic() {
     return SOURCE.subscribeTraffic(recordLiveTraffic);
@@ -53,7 +53,7 @@ export function App() {
     return SOURCE.subscribeEvents(TRACES.record);
   }, []);
   useEffect(function watchFailures() {
-    return SOURCE.subscribeEvents(INCIDENTS.record);
+    return DEMO_FAILURES && SOURCE.subscribeEvents(recordDemoCall);
   }, []);
   useEffect(function followSnapshots() {
     return SOURCE.subscribeTopology(forgetServiceRoutes);

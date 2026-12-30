@@ -9,6 +9,7 @@ import {
   type JsonObject,
   ServerMessageError,
 } from "./json-guards.ts";
+import { parseFailures } from "./parse-failures.ts";
 import { parsePlace } from "./parse-place.ts";
 
 export function parseTraffic(message: JsonObject): TrafficReport {
@@ -16,6 +17,7 @@ export function parseTraffic(message: JsonObject): TrafficReport {
     calls: field(message, "calls", isNonNegativeInteger, "a non-negative integer"),
     heldBack: field(message, "heldBack", isNonNegativeInteger, "a non-negative integer"),
     routes: field(message, "routes", Array.isArray, "an array").map(parseRoute),
+    failures: parseFailures(message),
   };
 }
 

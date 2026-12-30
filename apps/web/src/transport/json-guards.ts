@@ -34,6 +34,10 @@ export function isOptionalString(value: unknown): value is string | undefined {
   return value === undefined || isString(value);
 }
 
+export function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
 export function isNonEmptyString(value: unknown): value is string {
   return isString(value) && value !== "";
 }

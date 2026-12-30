@@ -1,0 +1,500 @@
+{
+  "settleSeconds": 5,
+  "readAt": 40,
+  "cases": [
+    {
+      "name": "blames the innermost failure, not its callers",
+      "calls": [
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 9000
+        },
+        {
+          "at": 11,
+          "source": "api",
+          "target": "db",
+          "status": "ok",
+          "traceId": "t2",
+          "spanId": "s3",
+          "startedAt": 11000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 2,
+          "since": 9000,
+          "traceId": "t1",
+          "affected": ["api", "web"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            },
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "links a callee that arrives first or late",
+      "calls": [
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 12,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 12000
+        },
+        {
+          "at": 20,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t2",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 20000
+        },
+        {
+          "at": 24,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t2",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 24000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 2,
+          "callCount": 2,
+          "since": 10000,
+          "traceId": "t2",
+          "affected": ["api", "web"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            },
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "does not mix up traces that use the same span IDs",
+      "calls": [
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "job",
+          "target": "db",
+          "status": "error",
+          "traceId": "t2",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "ok",
+          "traceId": "t3",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        }
+      ],
+      "expected": [
+        {
+          "service": "api",
+          "failureCount": 1,
+          "callCount": 2,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["web"],
+          "routes": [
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        },
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t2",
+          "affected": ["job"],
+          "routes": [
+            {
+              "source": "job",
+              "target": "db"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "does not count a caller that absorbed the failure",
+      "calls": [
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "ok",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": [],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finds several causes at once",
+      "calls": [
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "api",
+          "target": "cache",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s3",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 11,
+          "source": "job",
+          "target": "db",
+          "status": "error",
+          "traceId": "t2",
+          "spanId": "s4",
+          "startedAt": 11000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 2,
+          "callCount": 2,
+          "since": 10000,
+          "traceId": "t2",
+          "affected": ["api", "job", "web"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            },
+            {
+              "source": "job",
+              "target": "db"
+            },
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        },
+        {
+          "service": "cache",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["api", "web"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "cache"
+            },
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "waits for a failure that may still turn out to be the cause",
+      "calls": [
+        {
+          "at": 30,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 30000
+        },
+        {
+          "at": 36,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 36000
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "takes a caller that was not recorded for the entry",
+      "calls": [
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "missing",
+          "startedAt": 10000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["api"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "counts the first second of the window but not the one after it",
+      "calls": [
+        {
+          "at": 4,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t4",
+          "spanId": "s1",
+          "startedAt": 4000
+        },
+        {
+          "at": 5,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t5",
+          "spanId": "s1",
+          "startedAt": 5000
+        },
+        {
+          "at": 34,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t34",
+          "spanId": "s1",
+          "startedAt": 34000
+        },
+        {
+          "at": 35,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t35",
+          "spanId": "s1",
+          "startedAt": 35000
+        }
+      ],
+      "expected": [
+        {
+          "service": "api",
+          "failureCount": 2,
+          "callCount": 2,
+          "since": 5000,
+          "traceId": "t34",
+          "affected": ["web"],
+          "routes": [
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tells the consumers of one message apart",
+      "calls": [
+        {
+          "at": 10,
+          "source": "shop",
+          "target": "mail",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "shop",
+          "target": "stock",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c2",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "stock",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c2",
+          "startedAt": 10000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["stock", "shop"],
+          "routes": [
+            {
+              "source": "stock",
+              "target": "db"
+            },
+            {
+              "source": "shop",
+              "target": "stock"
+            }
+          ]
+        },
+        {
+          "service": "mail",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["shop"],
+          "routes": [
+            {
+              "source": "shop",
+              "target": "mail"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

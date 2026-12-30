@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import eventFixture from "../../../../schemas/fixtures/event-message.json?raw";
 import snapshotFixture from "../../../../schemas/fixtures/snapshot-message.json?raw";
 import statsFixture from "../../../../schemas/fixtures/stats-message.json?raw";
+import { edgeKey } from "../../src/model/topology.ts";
 import { parseServerMessage, ServerMessageError } from "../../src/transport/server-message.ts";
 
 // fixture は Go 側のテストでも同じものを読み、エンコード結果と JSON Schema の両方と突き合わせている
@@ -42,14 +43,32 @@ describe("parseServerMessage", () => {
   });
 
   it("parses the shared stats fixture", () => {
-    const { type, ...report } = JSON.parse(statsFixture);
-    expect(parseServerMessage(statsFixture)).toEqual({ type, report });
+    const { type, calls, heldBack, routes } = JSON.parse(statsFixture);
+    const failures = new Map([
+      [
+        "order-service",
+        {
+          failureCount: 6,
+          callCount: 20,
+          since: 1765713600000,
+          traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+          affected: ["api-gateway"],
+          edges: new Set([edgeKey("api-gateway", "order-service")]),
+          services: new Set(["api-gateway", "order-service"]),
+        },
+      ],
+    ]);
+    expect(parseServerMessage(statsFixture)).toEqual({
+      type,
+      report: { calls, heldBack, routes, failures },
+    });
   });
 
   it.each([
     ["calls", -1],
     ["heldBack", 0.5],
     ["routes", [{ source: "a", target: "b" }]],
+    ["failures", [{ service: "a" }]],
   ])("rejects stats with a malformed %s", (key, value) => {
     const message = { ...JSON.parse(statsFixture), [key]: value };
     expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
