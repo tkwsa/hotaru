@@ -13,7 +13,7 @@ function missed(): number {
 describe("measureGap", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    useConnectionGap.setState({ missedMs: 0, reportedAt: undefined, missingFrom: undefined });
+    useConnectionGap.setState({ missedMs: 0, countedTo: Date.now(), isMissing: false });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -30,6 +30,16 @@ describe("measureGap", () => {
     expect(missed()).toBe(0);
     measureGap("open");
     expect(missed()).toBe(65);
+  });
+
+  it("does not count twice when the connection is lost again before a report", () => {
+    noteReport();
+    for (let i = 0; i < 3; i++) {
+      vi.advanceTimersByTime(10_000);
+      measureGap("reconnecting");
+      measureGap("open");
+    }
+    expect(missed()).toBe(30);
   });
 
   it("adds up, and includes a server that could not be reached at first", () => {

@@ -15,7 +15,7 @@ export type Timeline = {
   to: number;
   /** これより後に始まった通信は、まだ届ききっていない。再生できるのはここまで */
   settledTo: number;
-  /** 記録の始まり。dropped なら、残っているうちでいちばん古い通信の時刻 */
+  /** 記録の始まり。dropped なら、残っているうちでいちばん古い通信の時刻（サーバーでは届いた時刻、デモでは始まった時刻） */
   recordedFrom: number;
   /** 上限に達して、古い通信を捨てた */
   dropped: boolean;

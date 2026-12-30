@@ -27,7 +27,7 @@ export const EN_TIME_BAR: TimeBarMessages = {
     return `Recording since ${clock}`;
   },
   droppedBefore(clock) {
-    return `History full: calls before ${clock} were dropped`;
+    return `History full: kept since ${clock}`;
   },
   now: "Now",
   play: "Play",
@@ -50,7 +50,7 @@ export const JA_TIME_BAR: TimeBarMessages = {
     return `${clock} から記録`;
   },
   droppedBefore(clock) {
-    return `上限に達したので、${clock} より前は消えた`;
+    return `履歴は満杯。${clock} より前は消えた`;
   },
   now: "今",
   play: "再生",

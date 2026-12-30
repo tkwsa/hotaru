@@ -257,7 +257,8 @@ that are not drawn, but still kept in the history. The server counts every call
 it takes and sends the totals to the browsers once a second, so the numbers in
 the details include them. They start when you open the page, and miss the calls
 made while the connection is lost; the details tell for how long that was. The
-history has those calls, unless the server was restarted. The top left panel tells when only a part is
+history has those calls, as long as it kept them: not if it filled up since, the
+server was restarted, or it runs with `-history 0`. The top left panel tells when only a part is
 drawn. If more than 1,000 combinations of a route, a calling host and a place
 are active within a second, the rest are counted with an unknown place. Spans that never reach hotaru, for example because of sampling, are not counted.
 

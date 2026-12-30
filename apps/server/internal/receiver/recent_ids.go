@@ -30,7 +30,12 @@ func (r *recentIDs) has(id string) bool {
 
 func (r *recentIDs) add(id string, now time.Time) {
 	if len(r.current) >= r.capacity || now.Sub(r.startedAt) >= r.window {
-		r.previous, r.current, r.startedAt = r.current, map[string]struct{}{}, now
+		r.previous, r.current = r.current, map[string]struct{}{}
+		if now.Sub(r.startedAt) >= 2*r.window {
+			// Nothing was added for a whole window.
+			r.previous = nil
+		}
+		r.startedAt = now
 	}
 	r.current[id] = struct{}{}
 }
