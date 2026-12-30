@@ -42,7 +42,7 @@ func TestEventTellsWhereBothEndsRun(t *testing.T) {
 	callee.Resource.Attributes = append(callee.Resource.Attributes, []*commonpb.KeyValue{stringAttr("host.name", "vm-2")}...)
 
 	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
-	events := a.Add(time.Now(), SpansFromTraces(&tracepb.TracesData{ResourceSpans: []*tracepb.ResourceSpans{caller, callee}})...)
+	events := a.Add(time.Now(), SpansFromTraces(&tracepb.TracesData{ResourceSpans: []*tracepb.ResourceSpans{caller, callee}}, Identity{})...)
 	if len(events) != 1 || events[0].SourcePlace == nil || events[0].TargetPlace == nil {
 		t.Fatalf("events = %+v, want one with both places", events)
 	}

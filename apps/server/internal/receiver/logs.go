@@ -18,7 +18,7 @@ func (r *Receiver) ingestLogs(decode decoder, body []byte) error {
 	}
 	now := time.Now()
 	for _, resourceLogs := range data.GetResourceLogs() {
-		service := serviceOf(stringAttributes(resourceLogs.GetResource().GetAttributes()))
+		service := r.identity.serviceID(stringAttributes(resourceLogs.GetResource().GetAttributes()))
 		for _, scopeLogs := range resourceLogs.GetScopeLogs() {
 			for _, record := range scopeLogs.GetLogRecords() {
 				r.recordLog(convertLog(record, service, now))

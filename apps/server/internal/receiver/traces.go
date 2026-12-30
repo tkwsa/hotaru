@@ -14,7 +14,7 @@ func (r *Receiver) ingestTraces(decode decoder, body []byte) error {
 		return err
 	}
 	now := time.Now()
-	for _, e := range r.assembler.Add(now, SpansFromTraces(data)...) {
+	for _, e := range r.assembler.Add(now, SpansFromTraces(data, r.identity)...) {
 		r.send(e, now)
 	}
 	return nil

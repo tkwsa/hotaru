@@ -3,7 +3,6 @@
 package receiver
 
 import (
-	"cmp"
 	"time"
 
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
@@ -27,18 +26,17 @@ const (
 	SideInternal
 )
 
-// unknownService is the service.name the OpenTelemetry SDKs report when a
-// service does not set one.
-const unknownService = "unknown_service"
-
 // Span is the part of an OTLP span that matters for drawing a call.
 type Span struct {
 	TraceID      string
 	SpanID       string
 	ParentSpanID string
 
-	Side    Side
-	Service string
+	Side Side
+	// Service identifies the service (see Identity), and ServiceName is its
+	// service.name alone, which is how callers name it.
+	Service     string
+	ServiceName string
 	// Place is where the service runs, or nil if unknown. Spans exported
 	// together share it.
 	Place *event.Place
@@ -65,14 +63,14 @@ type Span struct {
 }
 
 // SpansFromTraces returns the spans in data, skipping spans without IDs.
-func SpansFromTraces(data *tracepb.TracesData) []Span {
+func SpansFromTraces(data *tracepb.TracesData, identity Identity) []Span {
 	var spans []Span
 	for _, resourceSpans := range data.GetResourceSpans() {
 		attrs := stringAttributes(resourceSpans.GetResource().GetAttributes())
-		service, place := serviceOf(attrs), placeOf(attrs)
+		service, name, place := identity.serviceID(attrs), serviceName(attrs), placeOf(attrs)
 		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
 			for _, span := range scopeSpans.GetSpans() {
-				if s, ok := convertSpan(span, service); ok {
+				if s, ok := convertSpan(span, service, name); ok {
 					s.Place = place
 					spans = append(spans, s)
 				}
@@ -80,10 +78,6 @@ func SpansFromTraces(data *tracepb.TracesData) []Span {
 		}
 	}
 	return spans
-}
-
-func serviceOf(attrs map[string]string) string {
-	return cmp.Or(attrs["service.name"], unknownService)
 }
 
 // stringAttributes keeps the string-valued attributes; the conversion reads

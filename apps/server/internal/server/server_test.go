@@ -75,7 +75,7 @@ func TestRejectsInvalidEvents(t *testing.T) {
 	if err := s.Record(call("1", "", "api")); !errors.Is(err, event.ErrInvalid) {
 		t.Errorf("Record() error = %v, want ErrInvalid", err)
 	}
-	if got := s.topology.Snapshot(); len(got.Nodes) != 0 {
+	if got := s.topology.Snapshot(time.Now()); len(got.Nodes) != 0 {
 		t.Errorf("invalid event changed the topology: %+v", got)
 	}
 }

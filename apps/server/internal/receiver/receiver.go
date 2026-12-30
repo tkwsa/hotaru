@@ -27,7 +27,9 @@ type Options struct {
 	// RecordLog, if set, gets every log record. Otherwise logs are not found
 	// here (404), as before hotaru could read them.
 	RecordLog func(logs.Record)
-	Logger    *slog.Logger
+	// Identity tells which services are different.
+	Identity Identity
+	Logger   *slog.Logger
 }
 
 // Receiver serves the OTLP endpoints for traces and logs: HTTP with protobuf or JSON, and
@@ -42,6 +44,7 @@ type Receiver struct {
 	publish   func(event.CommunicationEvent) error
 	holdBack  func(event.CommunicationEvent)
 	recordLog func(logs.Record)
+	identity  Identity
 	logger    *slog.Logger
 	// limited counts events held back by the limiter since the last report.
 	limited atomic.Int64
@@ -56,6 +59,7 @@ func New(opts Options) *Receiver {
 		publish:   opts.Publish,
 		holdBack:  opts.HoldBack,
 		recordLog: opts.RecordLog,
+		identity:  opts.Identity,
 		logger:    opts.Logger,
 	}
 	if r.logger == nil {

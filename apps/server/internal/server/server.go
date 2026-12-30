@@ -5,6 +5,7 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/agent"
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
@@ -94,5 +95,5 @@ func (s *Server) Publish(e event.CommunicationEvent) error {
 }
 
 func (s *Server) snapshot() ([]byte, error) {
-	return protocol.EncodeSnapshot(s.topology.Snapshot())
+	return protocol.EncodeSnapshot(s.topology.Snapshot(time.Now()))
 }

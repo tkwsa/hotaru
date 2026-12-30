@@ -75,7 +75,8 @@ func (a *Assembler) isAnsweredCallee(callee Span) bool {
 // drawPeer returns the event for a call whose callee does not report.
 func (a *Assembler) drawPeer(caller Span, now time.Time) []event.CommunicationEvent {
 	id := eventID(caller)
-	if a.answered.has(id) {
+	// A service that names itself would become a second node if it is split.
+	if a.answered.has(id) || caller.Peer == caller.ServiceName {
 		return nil
 	}
 	if _, ok := a.reporters[caller.Peer]; ok {

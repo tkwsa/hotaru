@@ -139,7 +139,8 @@ export OTEL_RESOURCE_ATTRIBUTES=host.name=$(hostname)
 Anyone who can open hotaru can see these names. A call that the service did not
 report within about 10 seconds, such as one that was refused, counts as
 "Unknown" if the caller knows the service by the same name (`peer.service` or
-`server.address`). Otherwise it goes to a node of its own.
+`server.address`) and `-split-by` adds nothing to that name. Otherwise it goes
+to a node of its own.
 
 Once a host name arrives, a switch in the top left panel groups the graph by
 host. Select a host to see the services on it, with the calls each received and its
@@ -198,6 +199,34 @@ target service:
 A call is shown without its caller if the spans between the two reach hotaru
 after the call was drawn, for example in a later export batch.
 
+These calls are not drawn:
+
+- The caller did not report: requests from browsers and other clients without
+  OpenTelemetry, or a caller dropped by sampling.
+- hotaru cannot tell the callee: its span did not arrive within 10 seconds of
+  the caller's, or does not have the caller's as its parent because the trace
+  context was not passed on, and the caller's span has no attribute that names
+  it. If it has one, the call is drawn to that name. A line is therefore no
+  proof that the trace context was passed on.
+- A call within one service, or one that names a service of the same name and
+  whose callee did not report.
+
+Services are told apart by `service.name` only. If hotaru gets data from
+several environments or namespaces, `-split-by environment,namespace` draws
+`staging/shop/orders` and `production/shop/orders` as separate nodes. It reads
+`deployment.environment.name` (or `deployment.environment`) and
+`service.namespace` (or `k8s.namespace.name`), and leaves out what a service
+does not report. Logs need the same attributes as traces to be found by service.
+
+With `-split-by`, a call whose callee did not report goes to the name its caller
+gives, without the environment, even if that service usually reports. If
+`staging/orders` refuses connections, look for the failures at `orders`.
+Databases are shared by all environments in the same way.
+
+The server forgets services and routes without calls for 24 hours, and keeps
+at most 1,000 services, dropping the ones without calls the longest. An open
+page keeps showing them until it is reloaded or reconnects.
+
 A message with several consumers (fan-out) becomes one call per consuming
 service, as long as each consumer reports within 10 seconds of the producer.
 
@@ -217,6 +246,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                                               |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed)                               |
 | `-allowed-hosts`   |                  | Comma-separated host names to serve besides `localhost` and IP addresses, such as `hotaru.example.com` or `*.example.com`. `*` allows every name. |
+| `-split-by`        |                  | Comma-separated attributes that tell apart services of the same name: `environment`, `namespace`                                                  |
 | `-history`         | `100000`         | Number of latest calls to keep in memory, for the time bar and for finding past traces by ID. 0 keeps none.                                       |
 | `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                                                 |
 | `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                                                        |

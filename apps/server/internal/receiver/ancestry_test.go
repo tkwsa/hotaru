@@ -79,7 +79,7 @@ func TestSpansFromTracesKeepsInternalSpans(t *testing.T) {
 		resourceSpans("orders", &tracepb.Span{
 			TraceId: traceID, SpanId: serverID, ParentSpanId: clientID, Kind: tracepb.Span_SPAN_KIND_INTERNAL,
 		}),
-	}})
+	}}, Identity{})
 	want := Span{TraceID: traceIDHex, SpanID: "5e00000000000001", ParentSpanID: clientIDHex, Side: SideInternal}
 	if len(spans) != 1 || spans[0] != want {
 		t.Errorf("spans = %+v, want %+v", spans, want)
