@@ -25,7 +25,7 @@ func (a *Assembler) Expire(now time.Time) []event.CommunicationEvent {
 			continue
 		}
 		delete(a.callers, key)
-		if len(p.services) == 0 {
+		if !p.paired {
 			events = append(events, a.drawPeer(p.span, now)...)
 		}
 	}

@@ -29,6 +29,11 @@ func eventID(caller Span) string { return caller.TraceID + "-" + caller.SpanID }
 // one event per consumer.
 func pairID(caller, callee Span) string { return eventID(caller) + "-" + callee.SpanID }
 
+// waitingID is the pairID of a callee whose caller is not known yet.
+func waitingID(callee Span) string {
+	return callee.TraceID + "-" + callee.ParentSpanID + "-" + callee.SpanID
+}
+
 // newEvent times the call by the caller's span, which includes the network.
 // Calls within one service are skipped: they do not cross a boundary and
 // cannot be drawn as an edge.

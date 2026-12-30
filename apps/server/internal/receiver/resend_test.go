@@ -27,16 +27,19 @@ func TestAssemblerDrawsResentSpansOnce(t *testing.T) {
 		batches [][]Span
 		want    int
 	}{
-		"terminal":              {[][]Span{{terminalSpan()}, {terminalSpan()}, {terminalSpan()}}, 1},
-		"pair":                  {[][]Span{{callerSpan(), calleeSpan()}, {callerSpan(), calleeSpan()}}, 1},
-		"pair, callee first":    {[][]Span{{calleeSpan(), callerSpan()}, {calleeSpan(), callerSpan()}}, 1},
-		"caller of a pair":      {[][]Span{{callerSpan(), calleeSpan()}, {callerSpan()}}, 1},
-		"callee of a pair":      {[][]Span{{callerSpan(), calleeSpan()}, {calleeSpan()}}, 1},
-		"caller without callee": {[][]Span{{callerSpan()}, {callerSpan(), calleeSpan()}}, 1},
-		"caller of a self call": {[][]Span{{callerSpan(), selfCallee()}, {callerSpan()}}, 0},
-		"producer":              {[][]Span{{producerSpan(), email}, {producerSpan()}}, 1},
-		"producer and consumer": {[][]Span{{producerSpan(), email}, {producerSpan(), email}}, 1},
-		"a consumer is new":     {[][]Span{{producerSpan(), email}, {producerSpan(), email, stock}}, 2},
+		"terminal":                   {[][]Span{{terminalSpan()}, {terminalSpan()}, {terminalSpan()}}, 1},
+		"pair":                       {[][]Span{{callerSpan(), calleeSpan()}, {callerSpan(), calleeSpan()}}, 1},
+		"pair, callee first":         {[][]Span{{calleeSpan(), callerSpan()}, {calleeSpan(), callerSpan()}}, 1},
+		"caller of a pair":           {[][]Span{{callerSpan(), calleeSpan()}, {callerSpan()}}, 1},
+		"callee of a pair":           {[][]Span{{callerSpan(), calleeSpan()}, {calleeSpan()}}, 1},
+		"caller without callee":      {[][]Span{{callerSpan()}, {callerSpan(), calleeSpan()}}, 1},
+		"caller of a self call":      {[][]Span{{callerSpan(), selfCallee()}, {callerSpan()}}, 0},
+		"producer":                   {[][]Span{{producerSpan(), email}, {producerSpan()}}, 1},
+		"producer and consumer":      {[][]Span{{producerSpan(), email}, {producerSpan(), email}}, 1},
+		"producer without consumers": {[][]Span{{producerSpan()}, {producerSpan(), email}}, 1},
+		"redelivery after a resend":  {[][]Span{{producerSpan(), email}, {producerSpan(), email, consumerSpan("email", "s3")}}, 1},
+		"redelivery alone":           {[][]Span{{producerSpan(), email}, {producerSpan(), consumerSpan("email", "s3")}}, 1},
+		"a consumer is new":          {[][]Span{{producerSpan(), email}, {producerSpan(), email, stock}}, 2},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -50,6 +53,23 @@ func TestAssemblerDrawsResentSpansOnce(t *testing.T) {
 			}
 			if len(got) != c.want {
 				t.Errorf("made %d events, want %d: %+v", len(got), c.want, got)
+			}
+		})
+	}
+}
+
+func TestAssemblerDoesNotHoldResentSpans(t *testing.T) {
+	orders := map[string][]Span{
+		"caller first": {callerSpan(), calleeSpan()},
+		"callee first": {calleeSpan(), callerSpan()},
+	}
+	for name, spans := range orders {
+		t.Run(name, func(t *testing.T) {
+			a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
+			addAll(a, spans...)
+			addAll(a, spans...)
+			if a.Pending() != 0 {
+				t.Errorf("pending = %d, want 0", a.Pending())
 			}
 		})
 	}
