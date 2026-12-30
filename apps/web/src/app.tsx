@@ -13,7 +13,7 @@ import { selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
 import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
 import { DEMO_FAILURES, recordDemoCall } from "./stores/incidents.ts";
-import { forgetReports, recordLiveTraffic } from "./stores/live-traffic.ts";
+import { followConnection, recordLiveTraffic } from "./stores/live-traffic.ts";
 import { recordKinds, resetKinds } from "./stores/node-kinds.ts";
 import { startRefreshing } from "./stores/recent-traffic.ts";
 import { TRACES } from "./stores/traces.ts";
@@ -47,8 +47,8 @@ export function App() {
   useEffect(function followStatus() {
     return SOURCE.subscribeStatus(setStatus);
   }, []);
-  useEffect(function forgetReportsOnClose() {
-    return SOURCE.subscribeStatus(forgetReports);
+  useEffect(function followSource() {
+    return SOURCE.subscribeStatus(followConnection);
   }, []);
   useEffect(function recordTraffic() {
     return SOURCE.subscribeTraffic(recordLiveTraffic);

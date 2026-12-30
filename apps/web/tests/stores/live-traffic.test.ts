@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trafficOf } from "../../src/model/traffic-report.ts";
 import { selectEdges, useCommunicationStats } from "../../src/stores/communication-stats.ts";
 import {
-  forgetReports,
+  followConnection,
   recordLiveTraffic,
   selectDrawnPercent,
   useDrawing,
@@ -47,7 +47,7 @@ describe("the recent traffic", () => {
     report(5, 0);
     vi.advanceTimersByTime(1000);
     expect(selectRecent(useRecentTraffic.getState())).toMatchObject({ routes: [{ count: 5 }] });
-    forgetReports("reconnecting");
+    followConnection("reconnecting");
     expect(selectRecent(useRecentTraffic.getState())).toBeUndefined();
     stop();
     vi.useRealTimers();
@@ -76,9 +76,9 @@ describe("recordLiveTraffic", () => {
 
   it("forgets the share when the connection is lost", () => {
     report(500, 400);
-    forgetReports("open");
+    followConnection("open");
     expect(drawnPercent()).toBe(20);
-    forgetReports("reconnecting");
+    followConnection("reconnecting");
     expect(drawnPercent()).toBeUndefined();
   });
 

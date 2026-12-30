@@ -13,6 +13,13 @@ const (
 	DefaultMaxPending  = 100_000
 )
 
+// How long a service that sent a span counts as one that reports. The window
+// is as long as the topology keeps a service without calls.
+const (
+	reporterWindow   = 24 * time.Hour
+	reporterCapacity = 10_000
+)
+
 type spanKey struct {
 	traceID string
 	spanID  string

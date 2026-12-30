@@ -26,6 +26,8 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
   const events: CommunicationEvent[] = [];
   /** 上限に達したあとの、いちばん古い通信の位置 */
   let oldest = 0;
+  let dropped = false;
+  const createdAt = now();
 
   return {
     record(event) {
@@ -33,6 +35,7 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
         events.push(event);
         return;
       }
+      dropped = true;
       events[oldest] = event;
       oldest = (oldest + 1) % capacity;
     },
@@ -58,7 +61,8 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
           bucket.errors += status === "error" ? 1 : 0;
         }
       }
-      return { from, to, settledTo: to - SETTLE_MS, buckets };
+      const recordedFrom = dropped ? (events[oldest]?.startedAt ?? to) : createdAt;
+      return { from, to, settledTo: to - SETTLE_MS, recordedFrom, dropped, buckets };
     },
 
     async fetchEvents(from, to) {
