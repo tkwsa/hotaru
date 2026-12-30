@@ -1,10 +1,12 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import type { LayoutState } from "../../engine/first-layout.ts";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { Selection } from "../../model/selection.ts";
 
 export type RendererState = {
   renderer: TopologyRenderer | undefined;
   initError: string | undefined;
+  layoutState: LayoutState;
 };
 
 /** host に PixiJS の描画を作り、画面から消えるときに片付ける */
@@ -14,6 +16,7 @@ export function useRenderer(
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);
   const [renderer, setRenderer] = useState<TopologyRenderer>();
+  const [layoutState, setLayoutState] = useState<LayoutState>("ready");
   const [initError, setInitError] = useState<string>();
 
   useEffect(
@@ -24,7 +27,7 @@ export function useRenderer(
       }
       let disposed = false;
       let created: TopologyRenderer | undefined;
-      TopologyRenderer.create(element, { onSelect }).then(
+      TopologyRenderer.create(element, { onSelect, onLayoutChange: setLayoutState }).then(
         function adopt(instance) {
           if (disposed) {
             instance.destroy();
@@ -45,10 +48,11 @@ export function useRenderer(
         disposed = true;
         created?.destroy();
         setRenderer(undefined);
+        setLayoutState("ready");
       };
     },
     [host],
   );
 
-  return { renderer, initError };
+  return { renderer, initError, layoutState };
 }

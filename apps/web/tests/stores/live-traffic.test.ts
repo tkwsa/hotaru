@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { trafficOf } from "../../src/model/traffic-report.ts";
 import { selectEdges, useCommunicationStats } from "../../src/stores/communication-stats.ts";
 import {
@@ -7,6 +7,11 @@ import {
   selectDrawnPercent,
   useDrawing,
 } from "../../src/stores/live-traffic.ts";
+import {
+  selectRecent,
+  startRefreshing,
+  useRecentTraffic,
+} from "../../src/stores/recent-traffic.ts";
 
 const ROUTE = trafficOf({
   id: "1",
@@ -33,6 +38,20 @@ function drawnPercent(): number | undefined {
 beforeEach(() => {
   useDrawing.setState({ reports: [] });
   useCommunicationStats.setState({ live: new Map(), past: undefined });
+});
+
+describe("the recent traffic", () => {
+  it("is forgotten when the connection is lost", () => {
+    vi.useFakeTimers();
+    const stop = startRefreshing();
+    report(5, 0);
+    vi.advanceTimersByTime(1000);
+    expect(selectRecent(useRecentTraffic.getState())).toMatchObject({ routes: [{ count: 5 }] });
+    forgetReports("reconnecting");
+    expect(selectRecent(useRecentTraffic.getState())).toBeUndefined();
+    stop();
+    vi.useRealTimers();
+  });
 });
 
 describe("recordLiveTraffic", () => {

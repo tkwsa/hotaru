@@ -9,6 +9,7 @@ import type { Inspector } from "../inspector/use-inspector.ts";
 import { LanguageSwitch } from "../locale/language-switch.tsx";
 import { TraceSearch } from "../traces/trace-search.tsx";
 import { GroupingSwitch } from "./grouping-switch.tsx";
+import { TrafficOverview } from "./traffic-overview.tsx";
 
 const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
@@ -34,6 +35,7 @@ export function Hud({ status, findInHistory, inspector }: HudProps) {
         {status === undefined ? "" : t.sourceStatus[status]}
       </p>
       {drawnPercent !== undefined && !isPast && <p>{t.drawnPart(drawnPercent)}</p>}
+      <TrafficOverview />
       <div className="hud-row">
         <ul className="legend">
           {LEGEND.map(function renderLegendItem([status, color]) {

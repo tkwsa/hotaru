@@ -4,6 +4,7 @@ import type { TrafficReport } from "../model/traffic-report.ts";
 import { useCommunicationStats } from "./communication-stats.ts";
 import { recordRoutes } from "./grouping.ts";
 import { reportFailures } from "./incidents.ts";
+import { forgetRecent, recordRecent } from "./recent-traffic.ts";
 
 /** 間引かれているかを見る、直近の報告の数。サーバーは 1 秒ごとに報告する */
 const RECENT_REPORTS = 10;
@@ -22,12 +23,14 @@ export function forgetReports(status: SourceStatus): void {
   if (status === "reconnecting") {
     useDrawing.setState({ reports: [] });
     reportFailures(undefined);
+    forgetRecent();
   }
 }
 
 /** 今の通信を、集計と経路に足す */
 export function recordLiveTraffic(report: TrafficReport): void {
   useCommunicationStats.getState().record(report.routes);
+  recordRecent(report.routes);
   report.routes.forEach(recordRoutes);
   reportFailures(report.failures);
   const { reports } = useDrawing.getState();

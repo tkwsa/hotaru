@@ -38,7 +38,8 @@ export class Traffic {
   emit(event: CommunicationEvent): void {
     this.layout.include(event);
     // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
-    if (!document.hidden) {
+    // 配置を待つあいだも描かない。描画が止まっていて、再開したときに一斉に流れ出してしまう
+    if (!document.hidden && this.scene.world.visible) {
       this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs));
     }
   }
@@ -54,7 +55,7 @@ export class Traffic {
     this.liveLayer.alpha = isDimmed ? DIMMED_LIVE_ALPHA : 1;
   }
 
-  /** 普段の光の玉だけを消す */
+  /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す。1 つのトレースの再生は続ける */
   clearShown(): void {
     this.live.clear();
   }

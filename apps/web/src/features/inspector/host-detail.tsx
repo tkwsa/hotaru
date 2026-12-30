@@ -3,10 +3,12 @@ import { servicesOn } from "../../model/host-stats.ts";
 import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { type FailureRow, FailureTable } from "./failure-table.tsx";
+import { useTotalLabel } from "./use-periods.ts";
 
 /** ホストで動いているサービスごとの、受けた件数と失敗の割合 */
 export function HostDetail({ host }: { host: string }) {
   const t = useMessages();
+  const period = useTotalLabel();
   const edges = useCommunicationStats(selectEdges);
   const rows = useMemo(
     function listServices() {
@@ -18,7 +20,9 @@ export function HostDetail({ host }: { host: string }) {
   );
   return (
     <section>
-      <h3>{t.detail.incoming}</h3>
+      <h3>
+        {t.detail.incoming} / {period}
+      </h3>
       {rows.length === 0 ? (
         <p className="detail-empty">{t.detail.noTraffic}</p>
       ) : (

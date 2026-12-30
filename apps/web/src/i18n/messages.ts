@@ -7,6 +7,7 @@ import { JA_MESSAGES } from "./messages-ja.ts";
 import type { PlaceMessages } from "./place-messages.ts";
 import type { TimeBarMessages } from "./time-bar-messages.ts";
 import type { TraceListMessages } from "./trace-list-messages.ts";
+import type { TrafficMessages } from "./traffic-messages.ts";
 
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
@@ -34,6 +35,10 @@ export type Messages = {
   touchHint: string;
   languageSwitch: string;
   canvas: {
+    /** 最初の配置が決まるまで */
+    arranging: string;
+    /** 配置に失敗した */
+    failed: string;
     initError: (message: string) => string;
     renderStats: (fps: number, particles: number) => string;
     fitToView: string;
@@ -48,17 +53,14 @@ export type Messages = {
     noTraffic: string;
     protocol: string;
     lastOperation: string;
-    count: string;
-    errorRate: string;
     errorCount: (count: number) => string;
-    averageLatency: string;
-    maxLatency: string;
   };
   incident: IncidentMessages;
   logs: LogMessages;
   places: PlaceMessages;
   kinds: KindMessages;
   timeBar: TimeBarMessages;
+  traffic: TrafficMessages;
   traces: {
     label: string;
     list: TraceListMessages;

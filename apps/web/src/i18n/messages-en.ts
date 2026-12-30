@@ -5,6 +5,7 @@ import type { Messages } from "./messages.ts";
 import { EN_PLACES } from "./place-messages.ts";
 import { EN_TIME_BAR } from "./time-bar-messages.ts";
 import { EN_TRACE_LIST } from "./trace-list-messages.ts";
+import { EN_TRAFFIC } from "./traffic-messages.ts";
 
 /** 英語（既定） */
 export const EN_MESSAGES: Messages = {
@@ -21,6 +22,8 @@ export const EN_MESSAGES: Messages = {
   touchHint: "Pinch to zoom / drag to move / tap for details",
   languageSwitch: "Language",
   canvas: {
+    arranging: "Arranging the graph…",
+    failed: "Could not arrange the graph. Try reloading the page.",
     initError(message) {
       return `Could not initialize the renderer: ${message}`;
     },
@@ -40,20 +43,17 @@ export const EN_MESSAGES: Messages = {
     noTraffic: "No traffic yet",
     protocol: "Protocol",
     lastOperation: "Last operation",
-    count: "Calls",
-    errorRate: "Error rate",
     errorCount(count) {
       const unit = count === 1 ? "error" : "errors";
       return `${count.toLocaleString("en")} ${unit}`;
     },
-    averageLatency: "Average latency",
-    maxLatency: "Max latency",
   },
   incident: EN_INCIDENT,
   logs: EN_LOGS,
   places: EN_PLACES,
   kinds: EN_KINDS,
   timeBar: EN_TIME_BAR,
+  traffic: EN_TRAFFIC,
   traces: {
     label: "Trace",
     list: EN_TRACE_LIST,

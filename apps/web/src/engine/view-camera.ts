@@ -10,6 +10,7 @@ const WHEEL_LINE_HEIGHT = 16;
 
 /**
  * Camera を world コンテナに反映する。利用者がズーム・パンするまでは全体表示を自動で保つ。
+ * world が見えないあいだ（配置を待つあいだ）は、利用者のズーム・パンを受けない。
  * screen は PixiJS の app.screen で、リサイズ時にその場で書き換わる。
  */
 export class ViewCamera {
@@ -55,12 +56,18 @@ export class ViewCamera {
   }
 
   panBy(dx: number, dy: number): void {
+    if (!this.world.visible) {
+      return;
+    }
     this.camera.panBy(dx, dy);
     this.apply();
     this.movedByUser = true;
   }
 
   zoomByWheel(event: WheelEvent): void {
+    if (!this.world.visible) {
+      return;
+    }
     const deltaY =
       event.deltaMode === WheelEvent.DOM_DELTA_LINE
         ? event.deltaY * WHEEL_LINE_HEIGHT
@@ -74,6 +81,9 @@ export class ViewCamera {
   }
 
   zoomByPinch({ center, move, factor }: PinchChange): void {
+    if (!this.world.visible) {
+      return;
+    }
     this.camera.panBy(move.x, move.y);
     this.camera.zoomAt(center, factor);
     this.apply();

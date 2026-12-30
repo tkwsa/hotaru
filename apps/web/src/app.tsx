@@ -15,6 +15,7 @@ import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores
 import { DEMO_FAILURES, recordDemoCall } from "./stores/incidents.ts";
 import { forgetReports, recordLiveTraffic } from "./stores/live-traffic.ts";
 import { recordKinds, resetKinds } from "./stores/node-kinds.ts";
+import { startRefreshing } from "./stores/recent-traffic.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
@@ -52,6 +53,7 @@ export function App() {
   useEffect(function recordTraffic() {
     return SOURCE.subscribeTraffic(recordLiveTraffic);
   }, []);
+  useEffect(startRefreshing, []);
   useEffect(function recordTraces() {
     return SOURCE.subscribeEvents(TRACES.record);
   }, []);

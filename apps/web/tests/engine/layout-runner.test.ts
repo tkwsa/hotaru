@@ -19,7 +19,7 @@ describe("LayoutRunner", () => {
     const second = Promise.withResolvers<LayoutResult>();
     const compute = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const apply = vi.fn();
-    const runner = new LayoutRunner(compute, apply);
+    const runner = new LayoutRunner(compute, apply, () => {});
     runner.run();
     runner.run();
     const latest = result();
@@ -32,7 +32,7 @@ describe("LayoutRunner", () => {
   it("computes once for calls in quick succession, and never after dispose", async () => {
     const compute = vi.fn(async () => result());
     const apply = vi.fn();
-    const runner = new LayoutRunner(compute, apply);
+    const runner = new LayoutRunner(compute, apply, () => {});
     runner.runSoon();
     runner.runSoon();
     await vi.advanceTimersByTimeAsync(1000);
@@ -41,5 +41,17 @@ describe("LayoutRunner", () => {
     runner.dispose();
     await vi.advanceTimersByTimeAsync(0);
     expect(apply).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells about a failure only if nothing newer is running", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const onFailed = vi.fn();
+    const compute = vi.fn().mockRejectedValue(new Error("no chunk"));
+    const runner = new LayoutRunner(compute, vi.fn(), onFailed);
+    runner.run();
+    runner.run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onFailed).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
   });
 });
