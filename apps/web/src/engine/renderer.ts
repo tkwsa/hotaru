@@ -1,9 +1,8 @@
 import type { Application, Ticker } from "pixi.js";
 import type { Highlight, Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
-import type { Bounds } from "./camera.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
-import { FirstLayout } from "./first-layout.ts";
+import { FirstLayout, type LayoutState } from "./first-layout.ts";
 import { LayoutScheduler } from "./layout-scheduler.ts";
 import { nodeBounds } from "./node-bounds.ts";
 import { PointerInput } from "./pointer-input.ts";
@@ -14,8 +13,7 @@ import { ViewCamera } from "./view-camera.ts";
 
 export type TopologyRendererOptions = {
   onSelect: (selection: Selection | undefined) => void;
-  /** 最初の配置を待ち始めたときと、決まったとき */
-  onWaitingChange: (isWaiting: boolean) => void;
+  onLayoutChange: (state: LayoutState) => void;
 };
 
 /**
@@ -37,8 +35,8 @@ export class TopologyRenderer {
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;
     this.camera = new ViewCamera(this.scene.world, app.screen);
-    this.firstLayout = new FirstLayout(app, this.scene, options.onWaitingChange);
-    this.layout = new LayoutScheduler(this.scene, app.screen, this.showLayout.bind(this));
+    this.firstLayout = new FirstLayout(app, this.scene, this.camera, options.onLayoutChange);
+    this.layout = new LayoutScheduler(this.scene, app.screen, this.firstLayout.events);
     this.include = this.layout.include.bind(this.layout);
     this.traffic = new Traffic(this.scene, this.layout);
     this.canvasHost = new CanvasHost(app, host, this.camera, this.layout);
@@ -59,7 +57,7 @@ export class TopologyRenderer {
   }
 
   setTopology(topology: Topology): void {
-    this.firstLayout.begin(topology);
+    this.firstLayout.begin();
     this.traffic.clear();
     this.scene.reset(topology);
     this.camera.movedByUser = false;
@@ -81,16 +79,11 @@ export class TopologyRenderer {
   }
 
   destroy(): void {
-    this.layout.dispose();
+    this.layout.runner.dispose();
     this.canvasHost.dispose();
     this.app.ticker.remove(this.tick, this);
     this.app.destroy({ removeView: true }, { children: true });
     this.traffic.destroy();
-  }
-
-  private showLayout(bounds: Bounds | undefined): void {
-    this.camera.follow(bounds);
-    this.firstLayout.end();
   }
 
   private tick(ticker: Ticker): void {

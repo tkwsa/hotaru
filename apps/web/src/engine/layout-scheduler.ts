@@ -1,5 +1,6 @@
 import type { TopologyEdge } from "../model/topology.ts";
-import type { Bounds, Viewport } from "./camera.ts";
+import type { Viewport } from "./camera.ts";
+import type { LayoutEvents } from "./first-layout.ts";
 import { type LayoutResult, layoutScene } from "./layout.ts";
 import { directionFor } from "./layout-direction.ts";
 import { planLayout, startNextTo } from "./layout-plan.ts";
@@ -13,19 +14,20 @@ import type { Scene } from "./scene.ts";
 export class LayoutScheduler {
   private readonly scene: Scene;
   private readonly screen: Viewport;
-  private readonly onLaidOut: (bounds: Bounds | undefined) => void;
+  private readonly onLaidOut: LayoutEvents["onLaidOut"];
   private readonly transition = new LayoutTransition();
-  private readonly runner = new LayoutRunner(this.compute.bind(this), this.apply.bind(this));
+  readonly runner: LayoutRunner;
   /** 通信から見つかり、まだレイアウトで位置が決まっていない（仮置きの）ノード */
   private readonly unplacedNodes = new Set<string>();
   private direction = directionFor({ width: 0, height: 0 });
   private heldId: string | undefined;
   private hasLaidOut = false;
 
-  constructor(scene: Scene, screen: Viewport, onLaidOut: (bounds: Bounds | undefined) => void) {
+  constructor(scene: Scene, screen: Viewport, { onLaidOut, onFailed }: LayoutEvents) {
     this.scene = scene;
     this.screen = screen;
     this.onLaidOut = onLaidOut;
+    this.runner = new LayoutRunner(this.compute.bind(this), this.apply.bind(this), onFailed);
   }
 
   /** トポロジーを置き換えたあとに呼ぶ。最初から配置し直す */
@@ -70,8 +72,6 @@ export class LayoutScheduler {
       this.transition.cancel(point);
     }
   }
-
-  readonly dispose = this.runner.dispose.bind(this.runner);
 
   private compute(): Promise<LayoutResult> {
     this.direction = directionFor(this.screen);

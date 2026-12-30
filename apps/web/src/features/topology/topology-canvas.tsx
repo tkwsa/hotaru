@@ -33,7 +33,7 @@ export function TopologyCanvas({
 }: TopologyCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const kinds = useNodeKinds(selectKinds);
-  const { renderer, initError, isArranging } = useTopologyRenderer(hostRef, source, {
+  const { renderer, initError, layoutState } = useTopologyRenderer(hostRef, source, {
     selection,
     replay,
     kinds: grouping === "service" ? kinds : HOST_KINDS,
@@ -46,7 +46,7 @@ export function TopologyCanvas({
     <div className="topology-canvas">
       <div ref={hostRef} className="topology-canvas-host" />
       <p role="status" className="topology-canvas-note">
-        {isArranging ? t.canvas.arranging : ""}
+        {layoutState !== "ready" && t.canvas[layoutState]}
       </p>
       {initError !== undefined && (
         <p className="topology-canvas-error">{t.canvas.initError(initError)}</p>

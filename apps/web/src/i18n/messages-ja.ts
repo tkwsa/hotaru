@@ -23,6 +23,7 @@ export const JA_MESSAGES: Messages = {
   languageSwitch: "言語",
   canvas: {
     arranging: "配置を計算中…",
+    failed: "グラフを配置できなかった。ページを読み込み直すと直ることがある",
     initError(message) {
       return `描画を初期化できなかった: ${message}`;
     },

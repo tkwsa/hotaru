@@ -16,7 +16,7 @@ export const useRecentTraffic = create<RecentTrafficState>()(function initRecent
 });
 
 export function recordRecent(routes: readonly RouteTraffic[]): void {
-  LIVE_WINDOW.add(routes, Date.now());
+  LIVE_WINDOW.add(routes, performance.now());
 }
 
 /** 接続が切れたら忘れる。届かなかった通信を、無かったことにして数えないため */
@@ -26,7 +26,7 @@ export function forgetRecent(): void {
 }
 
 function refresh(): void {
-  useRecentTraffic.setState({ recent: LIVE_WINDOW.read(Date.now()) });
+  useRecentTraffic.setState({ recent: LIVE_WINDOW.read(performance.now()) });
 }
 
 /** 通信が止まっても古い分が消えていくよう、時間で読み直す。戻り値の関数で止める */

@@ -44,7 +44,8 @@ export class PointerInput {
   }
 
   private onDown(event: FederatedPointerEvent): void {
-    if (event.button !== 0 || this.pinch.active) {
+    // 配置を待つあいだに見えているのは前のグラフなので、操作を受けない
+    if (event.button !== 0 || this.pinch.active || !this.parts.scene.world.visible) {
       return;
     }
     const screen = { x: event.global.x, y: event.global.y };

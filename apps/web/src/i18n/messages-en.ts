@@ -23,6 +23,7 @@ export const EN_MESSAGES: Messages = {
   languageSwitch: "Language",
   canvas: {
     arranging: "Arranging the graph…",
+    failed: "Could not arrange the graph. Try reloading the page.",
     initError(message) {
       return `Could not initialize the renderer: ${message}`;
     },

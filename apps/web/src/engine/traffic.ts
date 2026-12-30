@@ -38,7 +38,8 @@ export class Traffic {
   emit(event: CommunicationEvent): void {
     this.layout.include(event);
     // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
-    if (!document.hidden) {
+    // 配置を待つあいだも描かない。描画が止まっていて、再開したときに一斉に流れ出してしまう
+    if (!document.hidden && this.scene.world.visible) {
       this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs));
     }
   }

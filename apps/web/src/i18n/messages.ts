@@ -37,6 +37,8 @@ export type Messages = {
   canvas: {
     /** 最初の配置が決まるまで */
     arranging: string;
+    /** 配置に失敗した */
+    failed: string;
     initError: (message: string) => string;
     renderStats: (fps: number, particles: number) => string;
     fitToView: string;
