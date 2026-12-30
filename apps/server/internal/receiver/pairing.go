@@ -30,9 +30,12 @@ func (a *Assembler) pair(c *pendingCaller, callee Span, now time.Time) []event.C
 	a.answered.add(consumer, now)
 	switch {
 	case callee.Service == c.span.Service:
+		a.answered.add(id, now)
 		a.undrawn.add(callee, c.span.ParentSpanID, now)
 		return nil
 	case drawn:
+		// Remember it as long as its service, or it would look redelivered.
+		a.answered.add(id, now)
 		return nil
 	case seen:
 		a.undrawn.add(callee, c.span.SpanID, now)
@@ -77,10 +80,7 @@ func (a *Assembler) addCallee(s Span, now time.Time) []event.CommunicationEvent 
 		}
 		return a.pair(caller, s, now)
 	}
-	if a.answered.has(waitingID(s)) {
-		return nil
-	}
-	if a.hasRoom() {
+	if !a.isAnsweredCallee(s) && a.hasRoom() {
 		a.callees[key] = append(a.callees[key], pendingCallee{span: s, arrived: now})
 		a.calleeCount++
 	}

@@ -59,11 +59,13 @@ func TestAssemblerDrawsResentSpansOnce(t *testing.T) {
 }
 
 func TestAssemblerDoesNotHoldResentSpans(t *testing.T) {
-	orders := map[string][]Span{
-		"caller first": {callerSpan(), calleeSpan()},
-		"callee first": {calleeSpan(), callerSpan()},
+	cases := map[string][]Span{
+		"caller first":            {callerSpan(), calleeSpan()},
+		"callee first":            {calleeSpan(), callerSpan()},
+		"self call":               {callerSpan(), selfCallee()},
+		"self call, callee first": {selfCallee(), callerSpan()},
 	}
-	for name, spans := range orders {
+	for name, spans := range cases {
 		t.Run(name, func(t *testing.T) {
 			a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
 			addAll(a, spans...)
@@ -72,6 +74,15 @@ func TestAssemblerDoesNotHoldResentSpans(t *testing.T) {
 				t.Errorf("pending = %d, want 0", a.Pending())
 			}
 		})
+	}
+}
+
+func TestAssemblerDoesNotHoldACalleeWhoseCallWasDrawn(t *testing.T) {
+	a := NewAssembler(DefaultPairTimeout, DefaultMaxPending)
+	a.Add(arrival, callerSpan())
+	a.Expire(arrival.Add(DefaultPairTimeout))
+	if got := addAll(a, callerSpan(), calleeSpan()); len(got) != 0 || a.Pending() != 0 {
+		t.Errorf("events = %+v with %d pending, want nothing", got, a.Pending())
 	}
 }
 

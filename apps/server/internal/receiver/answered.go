@@ -18,7 +18,7 @@ const (
 // wins: a later one is ignored even if it differs.
 //
 // It forgets in two generations rather than one by one: an ID is remembered
-// for at least window, or until capacity newer ones have been added. A call
+// for at least window, or until capacity newer ones have been added. An event
 // takes up to three IDs. Spans sent again after that make a second event.
 type answeredCalls struct {
 	window   time.Duration
@@ -63,6 +63,13 @@ func (a *Assembler) isAnswered(caller Span) bool {
 		return a.answered.has(peerID(caller))
 	}
 	return a.answered.has(eventID(caller))
+}
+
+// isAnsweredCallee reports whether callee was paired before, or its caller was
+// drawn without it and will not be held again.
+func (a *Assembler) isAnsweredCallee(callee Span) bool {
+	caller := Span{TraceID: callee.TraceID, SpanID: callee.ParentSpanID}
+	return a.answered.has(pairID(caller, callee)) || a.answered.has(peerID(caller))
 }
 
 // drawPeer returns the event for a call whose callee does not report.
