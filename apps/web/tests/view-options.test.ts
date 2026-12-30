@@ -6,8 +6,18 @@ describe("parseViewOptions", () => {
     expect(parseViewOptions("?stats&rate=12.5")).toEqual({
       showStats: true,
       demoEventsPerSecond: 12.5,
+      demoScenario: "auto",
     });
-    expect(parseViewOptions("")).toEqual({ showStats: false, demoEventsPerSecond: undefined });
+    expect(parseViewOptions("")).toEqual({
+      showStats: false,
+      demoEventsPerSecond: undefined,
+      demoScenario: "auto",
+    });
+  });
+
+  it("reads ?scenario= and falls back to the automatic one", () => {
+    expect(parseViewOptions("?scenario=database").demoScenario).toBe("database");
+    expect(parseViewOptions("?scenario=unknown").demoScenario).toBe("auto");
   });
 
   it("ignores an invalid rate and caps a large one", () => {

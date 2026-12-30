@@ -1,3 +1,8 @@
+import type { DemoScenario } from "../model/demo-scenario.ts";
+
+/** デモのサービスに起きている不調 */
+export type DemoTrouble = { service: string; kind: "failing" | "slow" };
+
 /** 順番に失敗させるサービス */
 const FAULTY_SERVICES = ["payment-service", "postgres", "inventory-service"] as const;
 const CYCLE_MS = 180_000;
@@ -12,4 +17,20 @@ export function faultyServiceAt(elapsedMs: number): string | undefined {
     return undefined;
   }
   return FAULTY_SERVICES[Math.floor(elapsedMs / CYCLE_MS) % FAULTY_SERVICES.length];
+}
+
+/** シナリオを選んでからの時間で、今どのサービスがどう不調かを決める */
+export function troubleAt(scenario: DemoScenario, elapsedMs: number): DemoTrouble | undefined {
+  switch (scenario) {
+    case "normal":
+      return undefined;
+    case "database":
+      return { service: "postgres", kind: "failing" };
+    case "slow-payment":
+      return { service: "payment-service", kind: "slow" };
+    case "auto": {
+      const service = faultyServiceAt(elapsedMs);
+      return service === undefined ? undefined : { service, kind: "failing" };
+    }
+  }
 }

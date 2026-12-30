@@ -204,7 +204,8 @@ describe("IncidentDetector", () => {
   it("finds the broken service in the demo traffic", () => {
     for (let i = 1; i <= 60; i++) {
       const config = { routes: DEMO_ROUTES, errorRate: 0, random: Math.random, now: () => now };
-      record(createDummyTrace(i, { ...config, faultyService: () => "payment-service" }));
+      const trouble = () => ({ service: "payment-service", kind: "failing" }) as const;
+      record(createDummyTrace(i, { ...config, trouble }));
     }
     now += 6000;
     const incident = detector.check();
