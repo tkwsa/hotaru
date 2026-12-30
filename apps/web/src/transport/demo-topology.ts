@@ -32,6 +32,17 @@ export const DEMO_ROUTES: readonly DemoRoute[] = [
   ...DEMO_DISCOVERED_ROUTES,
 ];
 
+/** どこからも呼ばれないサービスから出る経路。リクエストの入口になる */
+export function entryRoutes(routes: readonly DemoRoute[]): DemoRoute[] {
+  const targets = new Set<string>();
+  for (const route of routes) {
+    targets.add(route.target);
+  }
+  return routes.filter(function startsOutside(route) {
+    return !targets.has(route.source);
+  });
+}
+
 export function topologyFromRoutes(routes: readonly DemoRoute[]): Topology {
   let kinds: NodeKinds = new Map();
   const edges: TopologyEdge[] = [];

@@ -1,3 +1,4 @@
+import { EN_DEMO } from "./demo-messages.ts";
 import { EN_INCIDENT } from "./incident-messages.ts";
 import { EN_KINDS } from "./kind-messages.ts";
 import { EN_LOGS } from "./log-messages.ts";
@@ -48,6 +49,7 @@ export const EN_MESSAGES: Messages = {
       return `${count.toLocaleString("en")} ${unit}`;
     },
   },
+  demo: EN_DEMO,
   incident: EN_INCIDENT,
   logs: EN_LOGS,
   places: EN_PLACES,

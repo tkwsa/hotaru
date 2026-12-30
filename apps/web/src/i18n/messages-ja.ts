@@ -1,3 +1,4 @@
+import { JA_DEMO } from "./demo-messages.ts";
 import { JA_INCIDENT } from "./incident-messages.ts";
 import { JA_KINDS } from "./kind-messages.ts";
 import { JA_LOGS } from "./log-messages.ts";
@@ -46,6 +47,7 @@ export const JA_MESSAGES: Messages = {
       return `${count.toLocaleString("ja")} 件`;
     },
   },
+  demo: JA_DEMO,
   incident: JA_INCIDENT,
   logs: JA_LOGS,
   places: JA_PLACES,

@@ -1,3 +1,5 @@
+import { type DemoScenario, toDemoScenario } from "./model/demo-scenario.ts";
+
 /** 一定流量デモの上限（件/秒）。これを超える指定は上限に丸める */
 export const MAX_DEMO_EVENTS_PER_SECOND = 5000;
 
@@ -7,11 +9,17 @@ export type ViewOptions = {
   showStats: boolean;
   /** `?rate=200`: デモを一定流量（件/秒）で流す。不正な値は無視する */
   demoEventsPerSecond: number | undefined;
+  /** `?scenario=database`: デモを始めるシナリオ。不正な値は無視する */
+  demoScenario: DemoScenario;
 };
 
 export function parseViewOptions(search: string): ViewOptions {
   const params = new URLSearchParams(search);
-  return { showStats: params.has("stats"), demoEventsPerSecond: parseRate(params.get("rate")) };
+  return {
+    showStats: params.has("stats"),
+    demoEventsPerSecond: parseRate(params.get("rate")),
+    demoScenario: toDemoScenario(params.get("scenario")),
+  };
 }
 
 function parseRate(value: string | null): number | undefined {

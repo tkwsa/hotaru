@@ -9,18 +9,21 @@ import type { Inspector } from "../inspector/use-inspector.ts";
 import { LanguageSwitch } from "../locale/language-switch.tsx";
 import { TraceSearch } from "../traces/trace-search.tsx";
 import { GroupingSwitch } from "./grouping-switch.tsx";
+import { ScenarioSelect } from "./scenario-select.tsx";
 import { TrafficOverview } from "./traffic-overview.tsx";
 
 const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
 type HudProps = {
   status: SourceStatus | undefined;
+  /** デモのシナリオを選べるか */
+  hasScenarios: boolean;
   findInHistory: FindTraceEvents;
   inspector: Inspector;
 };
 
 /** 左上のパネル。接続の状態、凡例、切り替え、操作の説明、トレースの検索 */
-export function Hud({ status, findInHistory, inspector }: HudProps) {
+export function Hud({ status, hasScenarios, findInHistory, inspector }: HudProps) {
   const t = useMessages();
   const drawnPercent = useDrawing(selectDrawnPercent);
   // 過去は履歴から全件を再生するので、今の間引きは関係ない
@@ -34,6 +37,7 @@ export function Hud({ status, findInHistory, inspector }: HudProps) {
       <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
         {status === undefined ? "" : t.sourceStatus[status]}
       </p>
+      {hasScenarios && <ScenarioSelect />}
       {drawnPercent !== undefined && !isPast && <p>{t.drawnPart(drawnPercent)}</p>}
       <TrafficOverview />
       <div className="hud-row">

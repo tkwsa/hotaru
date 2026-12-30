@@ -1,5 +1,5 @@
 import type { CommunicationSource } from "../model/communication-source.ts";
-import { createDemoSource } from "./demo-source.ts";
+import { createDemoSource, type DemoSourceOptions } from "./demo-source.ts";
 import { createWebSocketSource } from "./websocket-source.ts";
 
 export type SourceEnv = {
@@ -15,15 +15,15 @@ export function defaultServerUrl(location: Pick<Location, "protocol" | "host">):
 
 /**
  * `vite --mode server` で起動したときはサーバーに、それ以外はブラウザ内のダミーにつなぐ。
- * demoEventsPerSecond を渡すと、ダミーを一定流量で流す。
+ * demo はダミーの流し方で、サーバーにつなぐときは使わない。
  */
 export function createCommunicationSource(
   env: SourceEnv,
   location: Pick<Location, "protocol" | "host">,
-  demoEventsPerSecond?: number,
+  demo?: DemoSourceOptions,
 ): CommunicationSource {
   if (env.MODE !== "server") {
-    return createDemoSource({ eventsPerSecond: demoEventsPerSecond });
+    return createDemoSource(demo);
   }
   return createWebSocketSource({ url: env.VITE_SERVER_URL || defaultServerUrl(location) });
 }

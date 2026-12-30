@@ -1,4 +1,5 @@
 import type { SourceStatus } from "../model/communication-source.ts";
+import type { DemoMessages } from "./demo-messages.ts";
 import type { IncidentMessages } from "./incident-messages.ts";
 import type { KindMessages } from "./kind-messages.ts";
 import type { LogMessages } from "./log-messages.ts";
@@ -55,6 +56,7 @@ export type Messages = {
     lastOperation: string;
     errorCount: (count: number) => string;
   };
+  demo: DemoMessages;
   incident: IncidentMessages;
   logs: LogMessages;
   places: PlaceMessages;

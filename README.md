@@ -13,13 +13,17 @@ and failed calls fly in red.
 
 **[Live demo](https://hotaru.tkwsa.dev/demo/)** · [Website](https://hotaru.tkwsa.dev)
 
+In the demo, the panel at the top left lets you choose what goes wrong. You can also
+link to a scenario: [a database failure](https://hotaru.tkwsa.dev/demo/?scenario=database)
+or [slow payments](https://hotaru.tkwsa.dev/demo/?scenario=slow-payment).
+
 ![Services connected by lines, with particles of light flowing along them; one is red, above a bar of calls and errors over time](docs/images/hotaru.png)
 
 ## Features
 
 - **Real traffic, live**: calls appear within about a second of happening, streamed to the browser over WebSocket.
 - **Errors stand out**: a failed call is drawn in red, and you can see the failure travel back up the call chain.
-- **Points at the likely cause**: when a service starts failing (at least 5 calls and 10% of them in 30 seconds), hotaru names it, lights up the services the failure reached, and links to a failed trace. It only judges what is traced: if the real cause sends no telemetry, its caller may be named instead, and it can be off while the server is dropping calls to keep up. The live demo breaks a service now and then to show this.
+- **Points at the likely cause**: when a service starts failing (at least 5 calls and 10% of them in 30 seconds), hotaru names it, lights up the services the failure reached, and links to a failed trace. It only judges what is traced: if the real cause sends no telemetry, its caller may be named instead, and it can be off while the server is dropping calls to keep up. The live demo breaks a service now and then to show this, or when you choose to.
 - **Discovers the map**: services and routes appear as they first talk. The graph is laid out automatically with ELK, and you can drag, zoom and pan.
 - **Shows what each node is**: databases, caches and message destinations get a mark, told by the attributes of the calls and never guessed from names. So does anything that sends no telemetry of its own, which may be a third party or a service you have not instrumented.
 - **Details on click**: select a service or a route to see call counts, error rate, and average and maximum latency, for the last 30 seconds and since you opened the page. The top left panel shows the same 30 seconds for all traffic.
@@ -328,7 +332,7 @@ open the web UI can read them.
 ## Performance
 
 Open the demo with `?stats` to see the frame rate and particle count, and
-with `?rate=N` to generate a steady N calls per second. For example,
+with `?rate=N` to generate a steady N calls per second, without scenarios. For example,
 [`/demo/?stats&rate=300`](https://hotaru.tkwsa.dev/demo/?stats&rate=300).
 
 Measured in headless Chromium with **software rendering (SwiftShader, no

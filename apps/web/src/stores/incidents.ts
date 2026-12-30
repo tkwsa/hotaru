@@ -20,6 +20,11 @@ export function recordDemoCall(event: CommunicationEvent): void {
   DEMO_FAILURES?.add(event, Date.now());
 }
 
+/** デモのシナリオを変えたら、前のシナリオの障害を引きずらないように忘れる */
+export function forgetDemoFailures(): void {
+  DEMO_FAILURES?.clear();
+}
+
 /** サーバーは 1 秒ごとに報告する。これより古ければ、接続が切れたことにまだ気づいていないだけかもしれない */
 const REPORT_VALID_MS = 5000;
 let reported: { failures: RecentFailures; at: number } | undefined;

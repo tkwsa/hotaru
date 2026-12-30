@@ -1,6 +1,7 @@
 @import "./styles/base.css";
 @import "./styles/canvas.css";
 @import "./styles/hud.css";
+@import "./styles/scenario.css";
 @import "./styles/detail.css";
 @import "./styles/places.css";
 @import "./styles/traffic.css";

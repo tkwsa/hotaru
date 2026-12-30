@@ -75,8 +75,8 @@ describe("createDummyTrace", () => {
     const failed = new Set<string | undefined>();
     const used = new Set<string | undefined>();
     for (let sequence = 1; sequence <= 100; sequence++) {
-      const faultyService = () => "payment-service";
-      for (const event of createDummyTrace(sequence, { ...config, faultyService })) {
+      const trouble = () => ({ service: "payment-service", kind: "failing" }) as const;
+      for (const event of createDummyTrace(sequence, { ...config, trouble })) {
         if (event.target !== "payment-service") continue;
         used.add(event.targetPlace?.instance);
         if (event.status === "error") failed.add(event.targetPlace?.instance);
@@ -84,5 +84,19 @@ describe("createDummyTrace", () => {
     }
     expect(used.size).toBe(2);
     expect(failed.size).toBe(1);
+  });
+
+  it("makes the callers of a slow service wait, without failures", () => {
+    const events = createDummyTrace(1, {
+      routes: ROUTES.slice(0, 2),
+      errorRate: 0,
+      trouble: () => ({ service: "c", kind: "slow" }),
+      random: () => 0,
+      now: () => 0,
+    });
+    expect(events.map(({ durationMs, status }) => [durationMs, status])).toEqual([
+      [1506, "ok"],
+      [1502, "ok"],
+    ]);
   });
 });

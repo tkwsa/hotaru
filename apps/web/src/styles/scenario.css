@@ -1,0 +1,26 @@
+.scenario {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  color: var(--wanoiro-muted);
+  font-size: 12px;
+}
+
+/* HUD は下の描画への操作を通すので、選択欄だけ押せるようにする */
+.scenario select {
+  padding: 2px 4px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 6px;
+  background: var(--wanoiro-surface);
+  color: var(--wanoiro-foreground);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.scenario select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

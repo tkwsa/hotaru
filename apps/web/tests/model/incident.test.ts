@@ -204,11 +204,26 @@ describe("IncidentDetector", () => {
   it("finds the broken service in the demo traffic", () => {
     for (let i = 1; i <= 60; i++) {
       const config = { routes: DEMO_ROUTES, errorRate: 0, random: Math.random, now: () => now };
-      record(createDummyTrace(i, { ...config, faultyService: () => "payment-service" }));
+      const trouble = () => ({ service: "payment-service", kind: "failing" }) as const;
+      record(createDummyTrace(i, { ...config, trouble }));
     }
     now += 6000;
     const incident = detector.check();
     expect(incident).toMatchObject({ cause: "payment-service" });
     expect(incident?.affected).toEqual(["order-service", "api-gateway", "web"]);
+  });
+
+  it("starts over after the failures are cleared, even for a dismissed cause", () => {
+    const fail = () =>
+      record(Array.from({ length: 6 }, () => call({ target: "db", status: "error" })));
+    fail();
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
+    detector.dismiss();
+    calls.clear();
+    expect(detector.check()).toBeUndefined();
+    fail();
+    now += 6000;
+    expect(detector.check()?.cause).toBe("db");
   });
 });
