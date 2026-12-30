@@ -1,8 +1,8 @@
 import { Container, Graphics } from "pixi.js";
 import { type Highlight, nodeEmphasis } from "../model/selection.ts";
 import type { Point, Topology } from "../model/topology.ts";
+import type { EdgeRoute } from "./bend.ts";
 import { drawEdges } from "./edge.ts";
-import type { EdgeRoute } from "./edge-path.ts";
 import { NodeView } from "./node.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 

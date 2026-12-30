@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bendsBetween } from "../../src/engine/edge-path.ts";
+import { bendsBetween } from "../../src/engine/bend.ts";
 import { distanceToSegment, findEdgeAt } from "../../src/engine/hit-test.ts";
 import { edgeKey } from "../../src/model/topology.ts";
 
@@ -23,13 +23,19 @@ describe("findEdgeAt", () => {
     ["b", { x: 100, y: 0 }],
     ["c", { x: 0, y: 100 }],
   ]);
+  const point = { width: 0, height: 0, radius: 0 };
+  const nodeViews = new Map([
+    ["a", point],
+    ["b", point],
+    ["c", point],
+  ]);
   const edges = [
     { source: "a", target: "b" },
     { source: "a", target: "c" },
     { source: "a", target: "unknown" },
   ];
 
-  const straight = { graph: { edges }, positions, routes: new Map() };
+  const straight = { graph: { edges }, positions, nodeViews, routes: new Map() };
 
   it("returns the nearest edge within the tolerance", () => {
     expect(findEdgeAt({ x: 50, y: 4 }, straight, 8)).toEqual({ source: "a", target: "b" });

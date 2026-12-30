@@ -1,6 +1,6 @@
 import type { ELK } from "elkjs/lib/elk.bundled.js";
 import type { Point, TopologyEdge } from "../model/topology.ts";
-import type { EdgeRoute } from "./edge-path.ts";
+import type { EdgeRoute } from "./bend.ts";
 import { routesOf } from "./elk-routes.ts";
 import type { LayoutDirection } from "./layout-direction.ts";
 

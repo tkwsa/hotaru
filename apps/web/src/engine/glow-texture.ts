@@ -1,6 +1,6 @@
 import { Texture } from "pixi.js";
 
-/** 中心が白く、外側に向かって透明になる放射グラデーション。加算合成で発光に見せる。 */
+/** 中心が白く、外側に向かって透明になる放射グラデーション。色は sprite の tint で付ける。 */
 export function createGlowTexture(size = 64): Texture {
   const canvas = document.createElement("canvas");
   canvas.width = size;
