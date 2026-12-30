@@ -85,16 +85,62 @@ func TestWindowSurvivesCallsThatNameEachOtherAsCaller(t *testing.T) {
 	}
 }
 
+// A failure of db, passed on by api to web.
+func addOutage(w *Window, second int64, traces int) {
+	for i := range traces {
+		trace := strconv.FormatInt(second, 10) + "-" + strconv.Itoa(i)
+		entry := event.CommunicationEvent{
+			TraceID: trace, SpanID: "s1", CalleeSpanID: "c1", Source: "web", Target: "api", Status: event.StatusError,
+		}
+		query := event.CommunicationEvent{
+			TraceID: trace, SpanID: "s2", ParentSpanID: "c1", Source: "api", Target: "db", Status: event.StatusError,
+		}
+		ok := query
+		ok.SpanID, ok.Status = "s3", event.StatusOK
+		for _, e := range []event.CommunicationEvent{entry, query, ok, ok} {
+			w.Add(e, time.Unix(second, 0))
+		}
+	}
+}
+
+func TestWindowKeepsWholeTracesOfALargeOutage(t *testing.T) {
+	w := NewWindow(5 * time.Second)
+	const perSecond, seconds = 3000, 90
+	for second := range int64(seconds) {
+		addOutage(w, second, perSecond)
+		if len(w.failures) > maxFailures || len(w.succeeded) > maxSucceeded {
+			t.Fatalf("kept %d failures and %d successes", len(w.failures), len(w.succeeded))
+		}
+		got := w.Read(time.Unix(second+1, 0))
+		if second < 40 {
+			continue
+		}
+		if len(got) != 1 || got[0].Service != "db" {
+			t.Fatalf("Read() at %d = %+v, want only db", second, got)
+		}
+		const failed = perSecond * windowSeconds
+		if n := got[0].FailureCount; n < failed*9/10 || n > failed*11/10 || got[0].CallCount != failed*3 {
+			t.Fatalf("Read() at %d counted %d failures in %d calls, want about %d in %d",
+				second, n, got[0].CallCount, failed, failed*3)
+		}
+	}
+	if w.sample.level == 0 {
+		t.Error("the outage fitted without a sample")
+	}
+	for second := range int64(20) {
+		w.Read(time.Unix(seconds+100+second, 0))
+	}
+	if w.sample.level != 0 {
+		t.Errorf("still keeps one in %d traces after the outage", w.sample.weight())
+	}
+}
+
 func BenchmarkReadFullWindow(b *testing.B) {
 	w := NewWindow(DefaultSettle)
-	for i := range maxFailures {
-		w.Add(failedCall(i), time.Unix(int64(100+i%30), 0))
+	for second := range int64(30) {
+		addOutage(w, 100+second, 800)
 	}
-	for i := range maxSucceeded {
-		e := failedCall(maxFailures + i)
-		e.Status = event.StatusOK
-		w.Add(e, time.Unix(int64(100+i%30), 0))
-	}
+	b.ReportMetric(float64(len(w.failures)), "failures")
 	for b.Loop() {
 		w.Read(time.Unix(145, 0))
 	}

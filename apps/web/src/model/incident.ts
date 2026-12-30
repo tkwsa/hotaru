@@ -21,19 +21,23 @@ function exceeds(found: ServiceFailures | undefined, { failures, rate }: Thresho
 
 /** 直近の失敗から障害を見つける。画面に出すときに check を呼ぶ */
 export class IncidentDetector {
-  private readonly read: () => RecentFailures;
+  private readonly read: () => RecentFailures | undefined;
   private current: { cause: string; since: number } | undefined;
   /** 利用者が閉じた障害。収まるまで出さない */
   private readonly dismissed = new Set<string>();
   readonly check = this.find.bind(this);
 
-  constructor(read: () => RecentFailures) {
+  /** read は、直近の失敗がまだ分からないとき undefined を返す。失敗が無いのとは区別する */
+  constructor(read: () => RecentFailures | undefined) {
     this.read = read;
   }
 
   /** 続いているあいだは、別のサービスの失敗が増えても原因を入れ替えない */
   private find(): Incident | undefined {
     const services = this.read();
+    if (services === undefined) {
+      return undefined;
+    }
     for (const cause of this.dismissed) {
       if (!exceeds(services.get(cause), END)) {
         this.dismissed.delete(cause);

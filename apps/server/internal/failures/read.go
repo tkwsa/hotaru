@@ -8,14 +8,15 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 )
 
-// maxServices bounds the result; an incident is about the services with the
-// most failures.
-const maxServices = 20
+// maxServices bounds the result. It is far more than fail at once in practice,
+// so that an incident does not end because others have more failures.
+const maxServices = 200
 
 // Service has the recent failures that began at one service.
 type Service struct {
-	Service      string `json:"service"`
-	FailureCount int    `json:"failureCount"`
+	Service string `json:"service"`
+	// FailureCount is estimated from a sample of the traces if there are too many.
+	FailureCount int `json:"failureCount"`
 	// CallCount is every call the service took in the same time.
 	CallCount int `json:"callCount"`
 	// Since is when the first of the failures started, in Unix milliseconds.
@@ -37,6 +38,7 @@ func (w *Window) Read(now time.Time) []Service {
 	// Kept for longer than the window on both ends, so that a failure and its
 	// caller do not leave one after the other.
 	w.expire(second - windowSeconds - w.settle*2)
+	w.widen()
 	services := []Service{}
 	if len(w.failures) == 0 {
 		return services
@@ -46,12 +48,14 @@ func (w *Window) Read(now time.Time) []Service {
 	g := link(w.failures, w.succeeded)
 	for service, origins := range w.origins(g, from, to) {
 		found := Service{
-			Service: service, FailureCount: len(origins), CallCount: w.count(service, from, to),
+			Service: service, CallCount: w.count(service, from, to),
 			Since: origins[0].startedAt, TraceID: origins[len(origins)-1].traceID,
 		}
 		for _, f := range origins {
 			found.Since = min(found.Since, f.startedAt)
+			found.FailureCount += f.weight
 		}
+		found.FailureCount = min(found.FailureCount, found.CallCount)
 		found.Affected, found.Routes = g.spread(service, origins)
 		services = append(services, found)
 	}

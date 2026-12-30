@@ -4,6 +4,8 @@
 package failures
 
 import (
+	"cmp"
+	"hash/maphash"
 	"sync"
 	"time"
 
@@ -16,11 +18,6 @@ const (
 	// whose callee never reports arrives 10 seconds late
 	// (receiver.DefaultPairTimeout), and without it its caller would be blamed.
 	DefaultSettle = 15 * time.Second
-
-	// Beyond these, failures are not counted, and callers that succeeded are
-	// taken for affected. They bound the memory and the work of a second.
-	maxFailures  = 100_000
-	maxSucceeded = 200_000
 )
 
 // Window keeps the calls that arrived lately. It is safe for concurrent use.
@@ -28,6 +25,7 @@ type Window struct {
 	settle int64
 
 	mu       sync.Mutex
+	sample   sample
 	failures []*failure
 	// succeeded has the second each successful span arrived in.
 	succeeded map[spanKey]int64
@@ -40,6 +38,7 @@ type Window struct {
 func NewWindow(settle time.Duration) *Window {
 	return &Window{
 		settle:    int64(settle / time.Second),
+		sample:    sample{seed: maphash.MakeSeed()},
 		succeeded: map[spanKey]int64{},
 		calls:     map[int64]map[string]int{},
 	}
@@ -57,18 +56,15 @@ func (w *Window) Add(e event.CommunicationEvent, now time.Time) {
 		w.calls[second] = counts
 	}
 	counts[e.Target]++
-	switch {
-	case e.Status == event.StatusError:
-		if len(w.failures) < maxFailures {
-			w.failures = append(w.failures, newFailure(e, second))
-		}
-	case len(w.succeeded) < maxSucceeded:
-		handled := e.CalleeSpanID
-		if handled == "" {
-			handled = e.SpanID
-		}
-		w.succeeded[spanKey{e.TraceID, handled}] = second
+	if !w.sample.has(e.TraceID) {
+		return
 	}
+	if e.Status == event.StatusError {
+		w.failures = append(w.failures, newFailure(e, second, w.sample.weight()))
+	} else {
+		w.succeeded[spanKey{e.TraceID, cmp.Or(e.CalleeSpanID, e.SpanID)}] = second
+	}
+	w.fit()
 }
 
 // expire forgets what arrived before oldest. w.mu must be held.

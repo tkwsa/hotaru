@@ -12,11 +12,12 @@ let now = START;
 let sequence = 0;
 let calls: FailureWindow;
 let detector: IncidentDetector;
+let isConnected = true;
 
 function startDetector(settleSeconds: number): void {
   const window = new FailureWindow(settleSeconds);
   calls = window;
-  detector = new IncidentDetector(() => window.read(now));
+  detector = new IncidentDetector(() => (isConnected ? window.read(now) : undefined));
 }
 
 beforeEach(() => {
@@ -169,6 +170,22 @@ describe("IncidentDetector", () => {
     repeat(6, requestFailingAtDb);
     now += 6000;
     expect(detector.check()?.cause).toBe("db");
+  });
+
+  it("remembers what was shown and dismissed while the failures are unknown", () => {
+    repeat(6, requestFailingAtDb);
+    now += 6000;
+    const shown = detector.check();
+    expect(shown?.cause).toBe("db");
+    isConnected = false;
+    expect(detector.check()).toBeUndefined();
+    isConnected = true;
+    expect(detector.check()).toEqual(shown);
+    detector.dismiss();
+    isConnected = false;
+    expect(detector.check()).toBeUndefined();
+    isConnected = true;
+    expect(detector.check()).toBeUndefined();
   });
 
   it("survives calls that name each other as the caller", () => {

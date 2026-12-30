@@ -369,6 +369,132 @@
           ]
         }
       ]
+    },
+    {
+      "name": "counts the first second of the window but not the one after it",
+      "calls": [
+        {
+          "at": 4,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t4",
+          "spanId": "s1",
+          "startedAt": 4000
+        },
+        {
+          "at": 5,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t5",
+          "spanId": "s1",
+          "startedAt": 5000
+        },
+        {
+          "at": 34,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t34",
+          "spanId": "s1",
+          "startedAt": 34000
+        },
+        {
+          "at": 35,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t35",
+          "spanId": "s1",
+          "startedAt": 35000
+        }
+      ],
+      "expected": [
+        {
+          "service": "api",
+          "failureCount": 2,
+          "callCount": 2,
+          "since": 5000,
+          "traceId": "t34",
+          "affected": ["web"],
+          "routes": [
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tells the consumers of one message apart",
+      "calls": [
+        {
+          "at": 10,
+          "source": "shop",
+          "target": "mail",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "shop",
+          "target": "stock",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c2",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "stock",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c2",
+          "startedAt": 10000
+        }
+      ],
+      "expected": [
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["stock", "shop"],
+          "routes": [
+            {
+              "source": "stock",
+              "target": "db"
+            },
+            {
+              "source": "shop",
+              "target": "stock"
+            }
+          ]
+        },
+        {
+          "service": "mail",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["shop"],
+          "routes": [
+            {
+              "source": "shop",
+              "target": "mail"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

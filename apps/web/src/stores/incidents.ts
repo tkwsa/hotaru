@@ -16,16 +16,23 @@ export function recordDemoCall(event: CommunicationEvent): void {
   DEMO_FAILURES?.add(event, Date.now());
 }
 
-const NONE: RecentFailures = new Map();
-let reported = NONE;
+/** サーバーは 1 秒ごとに報告する。これより古ければ、接続が切れたことにまだ気づいていないだけかもしれない */
+const REPORT_VALID_MS = 5000;
+let reported: { failures: RecentFailures; at: number } | undefined;
 
 /** サーバーが求めた直近の失敗を受け取る。接続が切れたら undefined を渡して忘れる */
 export function reportFailures(failures: RecentFailures | undefined): void {
-  reported = failures ?? NONE;
+  reported = failures && { failures, at: Date.now() };
 }
 
-function readFailures(): RecentFailures {
-  return DEMO_FAILURES?.read(Date.now()) ?? reported;
+function readFailures(): RecentFailures | undefined {
+  const now = Date.now();
+  if (DEMO_FAILURES !== undefined) {
+    return DEMO_FAILURES.read(now);
+  }
+  return reported !== undefined && now - reported.at < REPORT_VALID_MS
+    ? reported.failures
+    : undefined;
 }
 
 /** 今の通信から見つけた障害。過去を見ているあいだも、今の通信で判定を続ける */

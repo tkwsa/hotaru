@@ -18,12 +18,15 @@ type failure struct {
 	startedAt int64
 	// second is when it arrived.
 	second int64
+	// weight is how many failures it stands for, more than 1 if only a sample is kept.
+	weight int
 }
 
-func newFailure(e event.CommunicationEvent, second int64) *failure {
+func newFailure(e event.CommunicationEvent, second int64, weight int) *failure {
 	return &failure{
 		traceID: e.TraceID, spanID: e.SpanID, parentSpanID: e.ParentSpanID, calleeSpanID: e.CalleeSpanID,
-		route: topology.Edge{Source: e.Source, Target: e.Target}, startedAt: e.StartedAt, second: second,
+		route: topology.Edge{Source: e.Source, Target: e.Target}, startedAt: e.StartedAt,
+		second: second, weight: weight,
 	}
 }
 
