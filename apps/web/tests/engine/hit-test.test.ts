@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bendsBetween } from "../../src/engine/edge-path.ts";
+import { bendsBetween } from "../../src/engine/bend.ts";
 import { distanceToSegment, findEdgeAt } from "../../src/engine/hit-test.ts";
 import { edgeKey } from "../../src/model/topology.ts";
 

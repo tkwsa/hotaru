@@ -20,6 +20,14 @@ export function borderPoint({ center, shape }: EdgeEnd, toward: Point, out: Poin
   return out;
 }
 
+/** point がノードの中にあるか */
+export function covers({ center, shape }: EdgeEnd, point: Point): boolean {
+  return (
+    Math.abs(point.x - center.x) < shape.width / 2 &&
+    Math.abs(point.y - center.y) < shape.height / 2
+  );
+}
+
 /** 中心から (dx, dy) へ向かう線が外周と交わるまでの割合。dx と dy は 0 以上 */
 function borderRatio(dx: number, dy: number, { width, height, radius }: NodeShape): number {
   const straight = Math.min(width / 2 / dx, height / 2 / dy);

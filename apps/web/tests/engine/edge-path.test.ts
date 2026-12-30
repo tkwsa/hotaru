@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  bendsBetween,
-  type EdgePath,
-  type EdgeRoute,
-  pathLength,
-  pointAlong,
-  STRAIGHT,
-  vertexAt,
-} from "../../src/engine/edge-path.ts";
+import { bendsBetween, type EdgeRoute, STRAIGHT } from "../../src/engine/bend.ts";
+import { type EdgePath, pathLength, pointAlong, vertexAt } from "../../src/engine/edge-path.ts";
 import type { NodeShape } from "../../src/engine/node-border.ts";
 import type { Point } from "../../src/model/topology.ts";
 
@@ -79,6 +72,22 @@ describe("edge path", () => {
     // (0, -50) から (100, 0) へ入る線は、左の辺に当たる
     expect(at(edge, 2).x).toBeCloseTo(80);
     expect(at(edge, 2).y).toBeCloseTo(-10);
+  });
+
+  it("keeps the arrow end on the border when a bend falls inside the node", () => {
+    const shape = { width: 140, height: 44, radius: 10 };
+    const route = bendsBetween(from, { x: 1000, y: 0 }, [
+      { x: 500, y: 100 },
+      { x: 900, y: 10 },
+    ]);
+    const target = { x: 300, y: 0 };
+    const edge = path(route, shape, from, target);
+    // 近づけると 2 つ目の折れ点は (270, 10) になり、終点のノードの中に入る
+    const tip = at(edge, 3);
+    expect(at(edge, 2)).toEqual(tip);
+    expect(tip.x).toBeLessThan(target.x);
+    expect(tip.y).toBeCloseTo(22);
+    expect(at(edge, 1).y).toBeCloseTo(100);
   });
 
   it("follows a node that is dragged to the other side", () => {

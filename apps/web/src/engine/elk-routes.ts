@@ -1,11 +1,11 @@
 import type { ElkExtendedEdge } from "elkjs/lib/elk.bundled.js";
 import { edgeKey, type Point } from "../model/topology.ts";
-import { bendsBetween, type EdgeRoute } from "./edge-path.ts";
+import { bendsBetween, type EdgeRoute } from "./bend.ts";
 import type { LayoutDirection } from "./layout-direction.ts";
 
 /**
  * 端のノードの中心から「層の向きに見た最大のノードの大きさの半分 + これ」より近い折れ点は使わない。ELK は線をノードの縁
- * （層の境界付近）から出すので、そこに折れ点が入る。中心から描く線では、小さなかぎ状の折れに見えてしまう。
+ * （層の境界付近）から出すので、そこに折れ点が入る。中心どうしを結ぶ向きに引く線では、小さなかぎ状の折れに見えてしまう。
  * 層の境界はその層でいちばん大きいノードで決まるので、ノードごとではなく最大の大きさで判定する
  */
 const END_MARGIN = 40;

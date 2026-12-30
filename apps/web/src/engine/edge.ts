@@ -19,7 +19,8 @@ const FAILED_EDGE_STYLE: EdgeStyle = { width: 3, color: STATUS_COLORS.error, alp
 const DIMMED_ALPHA = 0.35;
 /** 矢印の大きさ。線の太さに対する倍率 */
 const ARROW_LENGTH = 5;
-const ARROW_HALF_WIDTH = 2.5;
+/** 矢印の幅の半分。長さに対する割合 */
+const ARROW_HALF_WIDTH = 0.5;
 
 const vertex: Point = { x: 0, y: 0 };
 const tip: Point = { x: 0, y: 0 };
@@ -38,7 +39,7 @@ function drawEdge(graphics: Graphics, path: EdgePath, { width, color, alpha }: E
   }
   vertexAt(path, last, tip);
   const length = Math.hypot(tip.x - vertex.x, tip.y - vertex.y) || 1;
-  // ノードが近すぎて線が矢印より短いときは、線の長さまで縮める
+  // 最後の区間が矢印より短いときは、形を保ったまま区間の長さまで縮める
   const arrowLength = Math.min(ARROW_LENGTH * width, length);
   const ux = (tip.x - vertex.x) / length;
   const uy = (tip.y - vertex.y) / length;
@@ -46,8 +47,8 @@ function drawEdge(graphics: Graphics, path: EdgePath, { width, color, alpha }: E
   const baseX = tip.x - ux * arrowLength;
   const baseY = tip.y - uy * arrowLength;
   graphics.lineTo(baseX, baseY).stroke({ width, color, alpha });
-  const sideX = -uy * ARROW_HALF_WIDTH * width;
-  const sideY = ux * ARROW_HALF_WIDTH * width;
+  const sideX = -uy * ARROW_HALF_WIDTH * arrowLength;
+  const sideY = ux * ARROW_HALF_WIDTH * arrowLength;
   graphics
     .poly([tip.x, tip.y, baseX + sideX, baseY + sideY, baseX - sideX, baseY - sideY])
     .fill({ color, alpha });

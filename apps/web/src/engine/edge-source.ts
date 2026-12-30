@@ -1,5 +1,6 @@
 import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
-import { type EdgePath, type EdgeRoute, STRAIGHT } from "./edge-path.ts";
+import { type EdgeRoute, STRAIGHT } from "./bend.ts";
+import type { EdgePath } from "./edge-path.ts";
 import type { NodeShape } from "./node-border.ts";
 
 /** 接続線を描くのに使うもの。Scene がそのまま当てはまる */
