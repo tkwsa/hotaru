@@ -4,6 +4,7 @@
 @import "./styles/detail.css";
 @import "./styles/places.css";
 @import "./styles/traces.css";
+@import "./styles/trace-list.css";
 @import "./styles/trace-replay.css";
 @import "./styles/trace-search.css";
 @import "./styles/logs.css";

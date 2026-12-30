@@ -5,6 +5,7 @@ import { EN_MESSAGES } from "./messages-en.ts";
 import { JA_MESSAGES } from "./messages-ja.ts";
 import type { PlaceMessages } from "./place-messages.ts";
 import type { TimeBarMessages } from "./time-bar-messages.ts";
+import type { TraceListMessages } from "./trace-list-messages.ts";
 
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
@@ -58,8 +59,7 @@ export type Messages = {
   timeBar: TimeBarMessages;
   traces: {
     label: string;
-    recent: string;
-    errorsOnly: string;
+    list: TraceListMessages;
     empty: string;
     back: string;
     failed: string;

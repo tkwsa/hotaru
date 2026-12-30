@@ -24,6 +24,10 @@
   overflow-wrap: anywhere;
 }
 
+.incident .incident-basis {
+  color: var(--wanoiro-muted);
+}
+
 .incident-since {
   white-space: nowrap;
 }

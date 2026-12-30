@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { countOwnErrors } from "../../model/own-errors.ts";
 import type { Selection } from "../../model/selection.ts";
 import type { Trace } from "../../model/trace.ts";
 import { buildTimeline } from "../../model/trace-timeline.ts";
@@ -37,7 +38,7 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
     <section>
       <div className="trace-list-header">
         <h3 ref={headingRef} tabIndex={-1}>
-          {t.traces.recent}
+          {t.traces.list.recent}
         </h3>
         <label>
           <input
@@ -47,7 +48,7 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
               setErrorsOnly(event.target.checked);
             }}
           />
-          {t.traces.errorsOnly}
+          {t.traces.list.withErrors}
         </label>
       </div>
       {traces.length === 0 ? (
@@ -66,7 +67,7 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
           {traces.map(function renderTrace(trace) {
             return (
               <li key={trace.id}>
-                <TraceRow trace={trace} onOpen={onOpen} />
+                <TraceRow trace={trace} selection={selection} onOpen={onOpen} />
               </li>
             );
           })}
@@ -76,10 +77,14 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
   );
 }
 
-function TraceRow({ trace, onOpen }: { trace: Trace; onOpen: (trace: Trace) => void }) {
+type TraceRowProps = Omit<TraceListProps, "focusOnMount"> & { trace: Trace };
+
+function TraceRow({ trace, selection, onOpen }: TraceRowProps) {
   const t = useMessages();
   const locale = useLocale(selectLocale);
-  const { events, startedAt, durationMs, callCount, errorCount } = buildTimeline(trace);
+  const timeline = buildTimeline(trace);
+  const { events, startedAt, durationMs, callCount, errorCount } = timeline;
+  const ownErrorCount = countOwnErrors(selection, timeline);
   return (
     <button type="button" className="trace-row" onClick={onOpen.bind(undefined, trace)}>
       <span className="trace-row-title">{events[0]?.operation}</span>
@@ -87,7 +92,13 @@ function TraceRow({ trace, onOpen }: { trace: Trace; onOpen: (trace: Trace) => v
       <span className="trace-row-note">
         {new Date(startedAt).toLocaleTimeString(locale)} / {t.traces.callCount(callCount)}
       </span>
-      {errorCount > 0 && <span className="detail-error">{t.detail.errorCount(errorCount)}</span>}
+      {errorCount > 0 && (
+        <span className="trace-row-errors">
+          {t.traces.list.errorCount(errorCount)}
+          {ownErrorCount !== undefined &&
+            ` / ${t.traces.list.ownErrorCount(selection.kind, ownErrorCount)}`}
+        </span>
+      )}
     </button>
   );
 }

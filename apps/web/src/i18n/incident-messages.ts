@@ -4,27 +4,36 @@ import { WINDOW_SECONDS } from "../model/failure-window.ts";
 export type IncidentMessages = {
   label: string;
   title: (cause: string) => string;
-  summary: (percent: number, failures: number) => string;
+  summary: (failures: number, calls: number) => string;
   since: (clock: string) => string;
   affected: (services: readonly string[]) => string;
+  /** 原因の候補にした根拠と、判定が遅れる秒数 */
+  basis: (delaySeconds: number) => string;
   openTrace: string;
   dismiss: string;
 };
+
+function toPercent(failures: number, calls: number): number {
+  return Math.round((failures / calls) * 100);
+}
 
 export const EN_INCIDENT: IncidentMessages = {
   label: "Possible incident",
   title(cause) {
     return `Possible incident: ${cause}`;
   },
-  summary(percent, failures) {
-    const unit = failures === 1 ? "call" : "calls";
-    return `${percent}% failing in the last ${WINDOW_SECONDS} s (${failures.toLocaleString("en")} ${unit})`;
+  summary(failures, calls) {
+    const counts = `${failures.toLocaleString("en")} of ${calls.toLocaleString("en")} calls`;
+    return `${counts} failed in ${WINDOW_SECONDS} s (${toPercent(failures, calls)}%)`;
   },
   since(clock) {
     return `since ${clock}`;
   },
   affected(services) {
     return `Affected: ${services.join(", ")}`;
+  },
+  basis(delaySeconds) {
+    return `Likely cause: no failure seen past it / as of ${delaySeconds} s ago`;
   },
   openTrace: "Open a failed trace",
   dismiss: "Dismiss",
@@ -35,14 +44,18 @@ export const JA_INCIDENT: IncidentMessages = {
   title(cause) {
     return `障害の疑い: ${cause}`;
   },
-  summary(percent, failures) {
-    return `直近 ${WINDOW_SECONDS} 秒の失敗 ${percent}%（${failures.toLocaleString("ja")} 件）`;
+  summary(failures, calls) {
+    const counts = `${calls.toLocaleString("ja")} 件中 ${failures.toLocaleString("ja")} 件`;
+    return `${WINDOW_SECONDS} 秒間に ${counts}が失敗（${toPercent(failures, calls)}%）`;
   },
   since(clock) {
     return `${clock} から`;
   },
   affected(services) {
     return `影響: ${services.join("、")}`;
+  },
+  basis(delaySeconds) {
+    return `候補の根拠: この先に失敗の記録なし / ${delaySeconds} 秒前時点`;
   },
   openTrace: "失敗したトレースを見る",
   dismiss: "閉じる",

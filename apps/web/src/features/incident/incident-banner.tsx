@@ -1,6 +1,7 @@
 import type { FindTraceEvents } from "../../model/history.ts";
 import type { Incident } from "../../model/incident.ts";
 import type { Trace } from "../../model/trace.ts";
+import { SETTLE_SECONDS } from "../../stores/incidents.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { useTraceSearch } from "../traces/use-trace-search.ts";
@@ -43,13 +44,14 @@ export function IncidentBanner({
         <h2>{t.title(cause)}</h2>
       </div>
       <p>
-        {t.summary(Math.round((failureCount / callCount) * 100), failureCount)}
+        {t.summary(failureCount, callCount)}
         {" / "}
         <span className="incident-since">
           {t.since(new Date(since).toLocaleTimeString(locale))}
         </span>
       </p>
       {affected.length > 0 && <p>{t.affected(affected)}</p>}
+      <p className="incident-basis">{t.basis(SETTLE_SECONDS)}</p>
       <div className="incident-actions">
         <button type="button" onClick={search.bind(undefined, traceId)}>
           {t.openTrace}
