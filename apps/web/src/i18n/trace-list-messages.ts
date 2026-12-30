@@ -9,8 +9,16 @@ export type TraceListMessages = {
   ownErrorCount: (kind: Selection["kind"], count: number) => string;
 };
 
-const EN_PLACES = { node: "in this service", edge: "on this route", host: "on this host" };
-const JA_PLACES = { node: "このサービス", edge: "この経路", host: "このホスト" };
+const EN_PLACES = {
+  node: "received by this service",
+  edge: "on this route",
+  host: "received by this host",
+};
+const JA_PLACES = {
+  node: "このサービスが受けた分",
+  edge: "この経路",
+  host: "このホストが受けた分",
+};
 
 export const EN_TRACE_LIST: TraceListMessages = {
   recent: "Recent traces",

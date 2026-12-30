@@ -495,6 +495,92 @@
           ]
         }
       ]
+    },
+    {
+      "name": "counts only the failures that started in a service, out of all its calls",
+      "calls": [
+        {
+          "at": 10,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s1",
+          "calleeSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 10,
+          "source": "api",
+          "target": "db",
+          "status": "error",
+          "traceId": "t1",
+          "spanId": "s2",
+          "parentSpanId": "c1",
+          "startedAt": 10000
+        },
+        {
+          "at": 11,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t2",
+          "spanId": "s3",
+          "startedAt": 11000
+        },
+        {
+          "at": 12,
+          "source": "web",
+          "target": "api",
+          "status": "ok",
+          "traceId": "t3",
+          "spanId": "s4",
+          "startedAt": 12000
+        },
+        {
+          "at": 13,
+          "source": "web",
+          "target": "api",
+          "status": "error",
+          "traceId": "t4",
+          "spanId": "s5",
+          "startedAt": 13000
+        }
+      ],
+      "expected": [
+        {
+          "service": "api",
+          "failureCount": 2,
+          "callCount": 4,
+          "since": 11000,
+          "traceId": "t4",
+          "affected": ["web"],
+          "routes": [
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        },
+        {
+          "service": "db",
+          "failureCount": 1,
+          "callCount": 1,
+          "since": 10000,
+          "traceId": "t1",
+          "affected": ["api", "web"],
+          "routes": [
+            {
+              "source": "api",
+              "target": "db"
+            },
+            {
+              "source": "web",
+              "target": "api"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

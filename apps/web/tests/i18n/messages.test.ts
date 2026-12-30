@@ -19,7 +19,9 @@ describe("MESSAGES", () => {
   });
 
   it("shows how many calls a failure rate is based on", () => {
-    expect(MESSAGES.en.incident.summary(9, 25)).toBe("9 of 25 calls failed in 30 s (36%)");
-    expect(MESSAGES.ja.incident.summary(9, 25)).toBe("30 秒間に 25 件中 9 件が失敗（36%）");
+    expect(MESSAGES.en.incident.summary(9, 25)).toBe(
+      "9 of 25 calls failed here first in 30 s (36%)",
+    );
+    expect(MESSAGES.ja.incident.summary(9, 25)).toBe("30 秒間に 25 件中 9 件がここから失敗（36%）");
   });
 });

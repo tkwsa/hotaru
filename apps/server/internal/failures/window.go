@@ -17,6 +17,7 @@ const (
 	// DefaultSettle is how long a failure waits before it is counted. A call
 	// whose callee never reports arrives 10 seconds late
 	// (receiver.DefaultPairTimeout), and without it its caller would be blamed.
+	// SETTLE_SECONDS in apps/web/src/stores/incidents.ts must have the same value.
 	DefaultSettle = 15 * time.Second
 )
 

@@ -4,6 +4,7 @@ import { WINDOW_SECONDS } from "../model/failure-window.ts";
 export type IncidentMessages = {
   label: string;
   title: (cause: string) => string;
+  /** failures は、このサービスから始まった失敗だけ。呼び出し先の失敗の巻き添えは含まない */
   summary: (failures: number, calls: number) => string;
   since: (clock: string) => string;
   affected: (services: readonly string[]) => string;
@@ -24,7 +25,7 @@ export const EN_INCIDENT: IncidentMessages = {
   },
   summary(failures, calls) {
     const counts = `${failures.toLocaleString("en")} of ${calls.toLocaleString("en")} calls`;
-    return `${counts} failed in ${WINDOW_SECONDS} s (${toPercent(failures, calls)}%)`;
+    return `${counts} failed here first in ${WINDOW_SECONDS} s (${toPercent(failures, calls)}%)`;
   },
   since(clock) {
     return `since ${clock}`;
@@ -33,7 +34,7 @@ export const EN_INCIDENT: IncidentMessages = {
     return `Affected: ${services.join(", ")}`;
   },
   basis(delaySeconds) {
-    return `Likely cause: no failure seen past it / as of ${delaySeconds} s ago`;
+    return `Likely cause: no failures behind these / as of ${delaySeconds} s ago`;
   },
   openTrace: "Open a failed trace",
   dismiss: "Dismiss",
@@ -46,7 +47,7 @@ export const JA_INCIDENT: IncidentMessages = {
   },
   summary(failures, calls) {
     const counts = `${calls.toLocaleString("ja")} 件中 ${failures.toLocaleString("ja")} 件`;
-    return `${WINDOW_SECONDS} 秒間に ${counts}が失敗（${toPercent(failures, calls)}%）`;
+    return `${WINDOW_SECONDS} 秒間に ${counts}がここから失敗（${toPercent(failures, calls)}%）`;
   },
   since(clock) {
     return `${clock} から`;
@@ -55,7 +56,7 @@ export const JA_INCIDENT: IncidentMessages = {
     return `影響: ${services.join("、")}`;
   },
   basis(delaySeconds) {
-    return `候補の根拠: この先に失敗の記録なし / ${delaySeconds} 秒前時点`;
+    return `候補の根拠: これらの失敗の先に失敗の記録なし / ${delaySeconds} 秒前時点`;
   },
   openTrace: "失敗したトレースを見る",
   dismiss: "閉じる",

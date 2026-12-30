@@ -59,5 +59,7 @@ describe("countOwnErrors", () => {
       call("api", "db", "error", `e${i}`),
     );
     expect(countOwnErrors(node("db"), timelineOf(calls))).toBeUndefined();
+    const capped = { ...timeline, isCountCapped: true };
+    expect(countOwnErrors(node("db"), capped)).toBeUndefined();
   });
 });
