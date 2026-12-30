@@ -22,6 +22,8 @@ type Options struct {
 	Record func(event.CommunicationEvent) error
 	// Publish sends one event on; the receiver logs its errors.
 	Publish func(event.CommunicationEvent) error
+	// HoldBack, if set, gets the events that were recorded but not published.
+	HoldBack func(event.CommunicationEvent)
 	// RecordLog, if set, gets every log record. Otherwise logs are not found
 	// here (404), as before hotaru could read them.
 	RecordLog func(logs.Record)
@@ -38,6 +40,7 @@ type Receiver struct {
 	limiter   *limiter
 	record    func(event.CommunicationEvent) error
 	publish   func(event.CommunicationEvent) error
+	holdBack  func(event.CommunicationEvent)
 	recordLog func(logs.Record)
 	logger    *slog.Logger
 	// limited counts events held back by the limiter since the last report.
@@ -51,6 +54,7 @@ func New(opts Options) *Receiver {
 		limiter:   newLimiter(DefaultEventsPerSecond, DefaultEventBurst),
 		record:    opts.Record,
 		publish:   opts.Publish,
+		holdBack:  opts.HoldBack,
 		recordLog: opts.RecordLog,
 		logger:    opts.Logger,
 	}

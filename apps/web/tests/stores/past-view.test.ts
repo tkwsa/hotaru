@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
+import { trafficOf } from "../../src/model/traffic-report.ts";
 import { selectEdges, useCommunicationStats } from "../../src/stores/communication-stats.ts";
 import { TraceStore } from "../../src/stores/traces.ts";
 import { SourceHub } from "../../src/transport/source-hub.ts";
@@ -83,12 +84,12 @@ describe("communication stats", () => {
 
   it("counts the past separately from the live events", () => {
     const { record, recordPast, showPast, showLive } = useCommunicationStats.getState();
-    record(call("1"));
+    record([trafficOf(call("1"))]);
     showPast();
     expect(count()).toBe(0);
     recordPast([call("2"), call("3")]);
-    record(call("4"));
-    record(call("5"));
+    record([trafficOf(call("4"))]);
+    record([trafficOf(call("5"))]);
     expect(count()).toBe(2);
     showLive();
     expect(count()).toBe(3);

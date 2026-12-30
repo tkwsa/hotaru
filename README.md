@@ -222,7 +222,10 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-demo`            | `false`          | Generate fake traffic                                                                                                                             |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
-that are counted in the server log and not drawn, but still kept in the history.
+that are not drawn, but still kept in the history. The server counts every call
+it takes and sends the totals to the browsers once a second, so the numbers in
+the details include them. The top left panel tells when only a part is drawn.
+Spans that never reach hotaru, for example because of sampling, are not counted.
 
 If you open hotaru by a name, such as `http://hotaru.example.com` or the name of
 a machine or container, it answers "403 Forbidden" until you add that name to

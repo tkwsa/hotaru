@@ -2,6 +2,7 @@ import { STATUS_COLORS } from "../../engine/status-colors.ts";
 import type { CommunicationStatus } from "../../model/communication-event.ts";
 import type { SourceStatus } from "../../model/communication-source.ts";
 import type { FindTraceEvents } from "../../model/history.ts";
+import { selectDrawnPercent, useDrawing } from "../../stores/live-traffic.ts";
 import { useMessages } from "../../stores/locale.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { LanguageSwitch } from "../locale/language-switch.tsx";
@@ -19,6 +20,7 @@ type HudProps = {
 /** 左上のパネル。接続の状態、凡例、切り替え、操作の説明、トレースの検索 */
 export function Hud({ status, findInHistory, inspector }: HudProps) {
   const t = useMessages();
+  const drawnPercent = useDrawing(selectDrawnPercent);
   return (
     <header className="hud">
       <div className="hud-title">
@@ -28,6 +30,7 @@ export function Hud({ status, findInHistory, inspector }: HudProps) {
       <p role="status" className={status === "reconnecting" ? "hud-warning" : undefined}>
         {status === undefined ? "" : t.sourceStatus[status]}
       </p>
+      {drawnPercent !== undefined && <p>{t.drawnPart(drawnPercent)}</p>}
       <div className="hud-row">
         <ul className="legend">
           {LEGEND.map(function renderLegendItem([status, color]) {

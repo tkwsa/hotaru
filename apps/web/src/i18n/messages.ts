@@ -25,6 +25,8 @@ export function isLocale(value: string | null): value is Locale {
  */
 export type Messages = {
   sourceStatus: Record<SourceStatus, string>;
+  /** 通信が多く、光の玉を間引いているとき */
+  drawnPart: (percent: number) => string;
   hint: string;
   /** 指で操作する画面での hint */
   touchHint: string;

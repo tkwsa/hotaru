@@ -1,14 +1,17 @@
 import type { CommunicationEventListener } from "../model/communication-event.ts";
-import { betweenHosts } from "../model/grouping.ts";
+import { betweenHosts, endsOf } from "../model/grouping.ts";
 import type { SeenRoutes } from "../model/seen-routes.ts";
-import type { Topology } from "../model/topology.ts";
+import type { Topology, TopologyEdge } from "../model/topology.ts";
 import type { ViewSource } from "./view-source.ts";
 
 /** グラフに流すもの */
 export type GraphSource = Pick<
   ViewSource,
   "subscribeTopology" | "subscribeEvents" | "subscribeJumps"
->;
+> & {
+  /** 通信のあった経路。1 件も描かれないものがあるので、subscribeEvents とは別に受け取る */
+  subscribeRoutes: (listener: (route: TopologyEdge) => void) => () => void;
+};
 
 const EMPTY: Topology = { nodes: [], edges: [] };
 
@@ -27,6 +30,7 @@ export function createServiceSource(view: ViewSource, seen: SeenRoutes): GraphSo
       return unsubscribe;
     },
     subscribeEvents: view.subscribeEvents,
+    subscribeRoutes: view.subscribeRoutes.bind(view),
     subscribeJumps: view.subscribeJumps.bind(view),
   };
 }
@@ -41,6 +45,11 @@ export function createHostSource(view: ViewSource, seen: SeenRoutes): GraphSourc
     subscribeEvents(listener: CommunicationEventListener) {
       return view.subscribeEvents(function passOn(event) {
         listener(betweenHosts(event));
+      });
+    },
+    subscribeRoutes(listener) {
+      return view.subscribeRoutes(function passOn(ends) {
+        listener(endsOf(ends, "host"));
       });
     },
     subscribeJumps: view.subscribeJumps.bind(view),

@@ -1,14 +1,8 @@
-import type { CommunicationEvent } from "./communication-event.ts";
 import { hostOf } from "./grouping.ts";
-import {
-  mergePlaces,
-  NO_PLACES,
-  type PlaceStats,
-  type Places,
-  recordPlace,
-} from "./place-stats.ts";
+import { addPlace, mergePlaces, type PlaceStats, type Places } from "./place-stats.ts";
 import { addSourceHost } from "./source-hosts.ts";
 import { edgeKey } from "./topology.ts";
+import type { RouteTraffic } from "./traffic-report.ts";
 import { addTraffic, EMPTY_SUMMARY, type TrafficSummary } from "./traffic-summary.ts";
 
 export type EdgeStats = TrafficSummary & {
@@ -31,29 +25,38 @@ export type NodeStats = {
   places: readonly PlaceStats[];
 };
 
-/** 通信 1 件を経路ごとの集計に足し込む。React が変化を検知できるよう新しい Map を返す。 */
-export function recordEvent(
+/** 足し込んでいる途中の集計 */
+type Draft = EdgeStats & { places: Map<string, PlaceStats>; sourceHosts: Set<string> };
+
+function draftOf(current: EdgeStats | undefined, { source, target }: RouteTraffic): Draft {
+  return {
+    ...(current ?? { ...EMPTY_SUMMARY, source, target, protocol: "", lastOperation: "" }),
+    places: new Map(current?.places),
+    sourceHosts: new Set(current?.sourceHosts),
+  };
+}
+
+/**
+ * 通信を経路ごとの集計に足し込む。React が変化を検知できるよう、新しい Map と、通信のあった経路だけ
+ * 新しい EdgeStats を作る。場所の多い経路でも、写すのは 1 回で済ませる。
+ */
+export function recordTraffic(
   edges: ReadonlyMap<string, EdgeStats>,
-  event: CommunicationEvent,
+  routes: readonly RouteTraffic[],
 ): Map<string, EdgeStats> {
-  const key = edgeKey(event.source, event.target);
-  const current = edges.get(key);
-  const traffic = addTraffic(current ?? EMPTY_SUMMARY, {
-    count: 1,
-    errorCount: event.status === "error" ? 1 : 0,
-    totalDurationMs: event.durationMs,
-    maxDurationMs: event.durationMs,
-  });
   const next = new Map(edges);
-  next.set(key, {
-    ...traffic,
-    source: event.source,
-    target: event.target,
-    protocol: event.protocol,
-    lastOperation: event.operation,
-    places: recordPlace(current?.places ?? NO_PLACES, event),
-    sourceHosts: addSourceHost(current?.sourceHosts ?? new Set(), hostOf(event.sourcePlace)),
-  });
+  const drafts = new Map<string, Draft>();
+  for (const traffic of routes) {
+    const key = edgeKey(traffic.source, traffic.target);
+    const draft = drafts.get(key) ?? draftOf(edges.get(key), traffic);
+    drafts.set(key, draft);
+    next.set(key, draft);
+    Object.assign(draft, addTraffic(draft, traffic));
+    draft.protocol = traffic.protocol;
+    draft.lastOperation = traffic.lastOperation;
+    addPlace(draft.places, traffic);
+    addSourceHost(draft.sourceHosts, hostOf(traffic.sourcePlace));
+  }
   return next;
 }
 

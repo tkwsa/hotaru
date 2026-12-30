@@ -27,11 +27,13 @@ export class TopologyRenderer {
   private readonly camera: ViewCamera;
   private readonly layout: LayoutScheduler;
   private readonly canvasHost: CanvasHost;
+  readonly include: LayoutScheduler["include"];
 
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;
     this.camera = new ViewCamera(this.scene.world, app.screen);
     this.layout = new LayoutScheduler(this.scene, app.screen, this.camera.follow.bind(this.camera));
+    this.include = this.layout.include.bind(this.layout);
     this.traffic = new Traffic(this.scene, this.layout);
     this.canvasHost = new CanvasHost(app, host, this.camera, this.layout);
     app.stage.addChild(this.scene.world);

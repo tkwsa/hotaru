@@ -42,6 +42,10 @@ export function isInteger(value: unknown): value is number {
   return Number.isInteger(value);
 }
 
+export function isNonNegativeInteger(value: unknown): value is number {
+  return isInteger(value) && value >= 0;
+}
+
 export function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }

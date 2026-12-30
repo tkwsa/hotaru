@@ -1,4 +1,4 @@
-import type { CommunicationEvent, Place } from "../model/communication-event.ts";
+import type { CommunicationEvent } from "../model/communication-event.ts";
 import {
   field,
   isInteger,
@@ -8,9 +8,9 @@ import {
   isOptionalString,
   isStatus,
   isString,
-  type JsonObject,
   ServerMessageError,
 } from "./json-guards.ts";
+import { parsePlace } from "./parse-place.ts";
 
 /** サーバーから届いた通信 1 件を検証する。形式が違えば ServerMessageError を投げる */
 export function parseEvent(value: unknown): CommunicationEvent {
@@ -32,19 +32,5 @@ export function parseEvent(value: unknown): CommunicationEvent {
     startedAt: field(value, "startedAt", isInteger, "an integer"),
     durationMs: field(value, "durationMs", isNonNegativeNumber, "a non-negative number"),
     status: field(value, "status", isStatus, '"ok" or "error"'),
-  };
-}
-
-function parsePlace(event: JsonObject, key: string): Place | undefined {
-  const value = event[key];
-  if (value === undefined) {
-    return undefined;
-  }
-  if (!isObject(value)) {
-    throw new ServerMessageError(`"${key}" must be an object`);
-  }
-  return {
-    instance: field(value, "instance", isOptionalString, "a string"),
-    host: field(value, "host", isOptionalString, "a string"),
   };
 }

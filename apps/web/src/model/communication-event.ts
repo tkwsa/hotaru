@@ -34,6 +34,12 @@ export type CommunicationEvent = {
   status: CommunicationStatus;
 };
 
+/** 通信の両端のサービスと、それが動いている場所 */
+export type CallEnds = Pick<
+  CommunicationEvent,
+  "source" | "sourcePlace" | "target" | "targetPlace"
+>;
+
 export type CommunicationEventListener = (event: CommunicationEvent) => void;
 
 /** 通信イベントの購読。戻り値の関数で購読を解除する。ダミー・WebSocket など供給元を問わない契約。 */

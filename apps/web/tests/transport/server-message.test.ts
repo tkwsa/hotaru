@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import eventFixture from "../../../../schemas/fixtures/event-message.json?raw";
 import snapshotFixture from "../../../../schemas/fixtures/snapshot-message.json?raw";
+import statsFixture from "../../../../schemas/fixtures/stats-message.json?raw";
 import { parseServerMessage, ServerMessageError } from "../../src/transport/server-message.ts";
 
 // fixture は Go 側のテストでも同じものを読み、エンコード結果と JSON Schema の両方と突き合わせている
@@ -38,6 +39,20 @@ describe("parseServerMessage", () => {
         status: "error",
       },
     });
+  });
+
+  it("parses the shared stats fixture", () => {
+    const { type, ...report } = JSON.parse(statsFixture);
+    expect(parseServerMessage(statsFixture)).toEqual({ type, report });
+  });
+
+  it.each([
+    ["calls", -1],
+    ["heldBack", 0.5],
+    ["routes", [{ source: "a", target: "b" }]],
+  ])("rejects stats with a malformed %s", (key, value) => {
+    const message = { ...JSON.parse(statsFixture), [key]: value };
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
   });
 
   it("accepts an event without a place, but not a malformed one", () => {

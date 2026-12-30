@@ -1,0 +1,29 @@
+{
+  "type": "stats",
+  "calls": 3,
+  "heldBack": 1,
+  "routes": [
+    {
+      "source": "api-gateway",
+      "sourcePlace": { "host": "node-b" },
+      "target": "order-service",
+      "targetPlace": { "instance": "order-7d9f-abc12", "host": "node-a" },
+      "protocol": "http",
+      "lastOperation": "POST /orders",
+      "count": 2,
+      "errorCount": 1,
+      "totalDurationMs": 42.5,
+      "maxDurationMs": 30
+    },
+    {
+      "source": "order-service",
+      "target": "postgresql",
+      "protocol": "postgresql",
+      "lastOperation": "SELECT",
+      "count": 1,
+      "errorCount": 0,
+      "totalDurationMs": 2,
+      "maxDurationMs": 2
+    }
+  ]
+}

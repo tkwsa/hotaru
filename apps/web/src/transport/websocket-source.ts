@@ -75,6 +75,8 @@ class WebSocketConnector {
       this.hub.publishTopology(message.topology);
     } else if (message?.type === "event") {
       this.hub.publishEvent(message.event);
+    } else if (message?.type === "stats") {
+      this.hub.publishTraffic(message.report);
     }
   }
 
