@@ -17,11 +17,13 @@ type Identity struct {
 	Namespace   bool
 }
 
-// ParseIdentity reads the names of the attributes to split services by.
+// ParseIdentity reads the names of the attributes to split services by. It
+// ignores spaces around them and empty names.
 func ParseIdentity(names []string) (Identity, error) {
 	var identity Identity
 	for _, name := range names {
-		switch name {
+		switch name = strings.TrimSpace(name); name {
+		case "":
 		case "environment":
 			identity.Environment = true
 		case "namespace":

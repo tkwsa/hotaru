@@ -4,7 +4,18 @@ import (
 	"io"
 	"net/http"
 	"testing"
+	"testing/synctest"
 )
+
+func TestServeEndsHandlersThatStream(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		stream := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
+		got, err := Serve(t.Context(), stream, Request{Method: http.MethodPost, URL: "https://x/mcp", Header: http.Header{}})
+		if err != nil || got.Status != http.StatusGatewayTimeout {
+			t.Errorf("got %d, %v", got.Status, err)
+		}
+	})
+}
 
 func TestServe(t *testing.T) {
 	mux := http.NewServeMux()
@@ -36,6 +47,14 @@ func TestServe(t *testing.T) {
 		if err != nil || got.Status != want {
 			t.Errorf("%s: got %d, %v; want %d", path, got.Status, err, want)
 		}
+	}
+	mux.HandleFunc("GET /panic", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("half"))
+		panic("broken")
+	})
+	got, err = Serve(t.Context(), mux, Request{Method: http.MethodGet, URL: "https://x/panic", Header: http.Header{}})
+	if err != nil || got.Status != http.StatusInternalServerError || len(got.Body) > 0 {
+		t.Errorf("panic: got %d %q, %v", got.Status, got.Body, err)
 	}
 	if _, err := Serve(t.Context(), mux, Request{Method: "GET", URL: "://"}); err == nil {
 		t.Error("a broken URL was accepted")

@@ -38,11 +38,7 @@ func main() {
 }
 
 func run(opts server.Options, splitBy string) error {
-	var names []string
-	if splitBy != "" {
-		names = strings.Split(splitBy, ",")
-	}
-	identity, err := receiver.ParseIdentity(names)
+	identity, err := receiver.ParseIdentity(strings.Split(splitBy, ","))
 	if err != nil {
 		return fmt.Errorf("-split-by: %w", err)
 	}

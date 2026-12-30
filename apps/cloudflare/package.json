@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "bundle:web": "pnpm --filter @hotaru/web build --mode server --outDir ../cloudflare/dist/web --emptyOutDir",
-    "bundle:server": "GOOS=js GOARCH=wasm go -C ../server build -trimpath -ldflags='-s -w' -o ../cloudflare/dist/server/hotaru.wasm ./cmd/hotaru-worker && cp \"$(go env GOROOT)/lib/wasm/wasm_exec.js\" dist/server/",
+    "bundle:server": "GOOS=js GOARCH=wasm go -C ../server build -trimpath -ldflags='-s -w' -o ../cloudflare/dist/server/hotaru.wasm ./cmd/hotaru-worker && cp \"$(go -C ../server env GOROOT)/lib/wasm/wasm_exec.js\" dist/server/",
     "bundle": "pnpm bundle:web && pnpm bundle:server",
-    "dev": "pnpm bundle && wrangler dev",
+    "dev": "pnpm bundle && wrangler dev --host localhost",
     "deploy": "pnpm bundle && wrangler deploy",
     "secret": "wrangler secret put",
     "logs": "wrangler tail",

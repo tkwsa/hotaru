@@ -77,12 +77,12 @@ Do not turn on this export for hotaru itself: each export would cause the next.
 
 They are under `vars` in `wrangler.jsonc`. Deploy again after a change.
 
-| Name           | Default | What it does                                                                  |
-| -------------- | ------- | ----------------------------------------------------------------------------- |
-| `HISTORY_SIZE` | `20000` | number of latest calls to keep                                                |
-| `LOGS_SIZE`    | `0`     | number of latest logs to keep. Read "Show logs" in the main README first      |
-| `MCP`          | `false` | `true` lets AI agents read everything at `/mcp`. They have to pass Access too |
-| `SPLIT_BY`     |         | `environment`, `namespace` or both, to tell apart services of the same name   |
+| Name           | Default | What it does                                                                                   |
+| -------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `HISTORY_SIZE` | `20000` | number of latest calls to keep                                                                 |
+| `LOGS_SIZE`    | `0`     | number of latest logs to keep. Read "Show logs" in the main README first                       |
+| `MCP`          | `false` | `true` lets AI agents read everything at `/mcp`. They have to pass Access too                  |
+| `SPLIT_BY`     |         | `environment`, `namespace` or `environment,namespace`, to tell apart services of the same name |
 
 A Durable Object has 128 MB of memory. With 20,000 calls the Go server took
 about 50 MB in our measurement, with 50,000 about 76 MB, and 10,000 logs of 500

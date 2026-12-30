@@ -32,7 +32,9 @@ export async function passedAccess(request: Request, options: AccessOptions): Pr
       audience: options.aud,
     });
     return true;
-  } catch {
+  } catch (error) {
+    // 設定の間違いも、ここに来る
+    console.warn("Cloudflare Access token refused", error);
     return false;
   }
 }
