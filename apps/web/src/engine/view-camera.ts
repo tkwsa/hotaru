@@ -48,6 +48,12 @@ export class ViewCamera {
     }
   }
 
+  /** 利用者のズーム・パンを解除して、bounds 全体が収まる表示に戻す */
+  refit(bounds: Bounds | undefined): void {
+    this.movedByUser = false;
+    this.fit(bounds);
+  }
+
   panBy(dx: number, dy: number): void {
     this.camera.panBy(dx, dy);
     this.apply();
