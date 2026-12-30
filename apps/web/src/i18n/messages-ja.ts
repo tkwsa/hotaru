@@ -5,6 +5,7 @@ import type { Messages } from "./messages.ts";
 import { JA_PLACES } from "./place-messages.ts";
 import { JA_TIME_BAR } from "./time-bar-messages.ts";
 import { JA_TRACE_LIST } from "./trace-list-messages.ts";
+import { JA_TRAFFIC } from "./traffic-messages.ts";
 
 /** 日本語 */
 export const JA_MESSAGES: Messages = {
@@ -21,6 +22,7 @@ export const JA_MESSAGES: Messages = {
   touchHint: "2 本指でズーム / ドラッグで移動 / タップで詳細",
   languageSwitch: "言語",
   canvas: {
+    arranging: "配置を計算中…",
     initError(message) {
       return `描画を初期化できなかった: ${message}`;
     },
@@ -39,19 +41,16 @@ export const JA_MESSAGES: Messages = {
     noTraffic: "まだ通信がない",
     protocol: "プロトコル",
     lastOperation: "直近の操作",
-    count: "件数",
-    errorRate: "エラー率",
     errorCount(count) {
       return `${count.toLocaleString("ja")} 件`;
     },
-    averageLatency: "平均レイテンシ",
-    maxLatency: "最大レイテンシ",
   },
   incident: JA_INCIDENT,
   logs: JA_LOGS,
   places: JA_PLACES,
   kinds: JA_KINDS,
   timeBar: JA_TIME_BAR,
+  traffic: JA_TRAFFIC,
   traces: {
     label: "トレース",
     list: JA_TRACE_LIST,

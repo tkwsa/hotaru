@@ -21,7 +21,8 @@ export function useTopologyRenderer(
   source: GraphSource,
   { selection, replay, kinds, onSelectionChange }: RendererView,
 ): RendererState {
-  const { renderer, initError } = useRenderer(host, onSelectionChange);
+  const state = useRenderer(host, onSelectionChange);
+  const { renderer } = state;
 
   useEffect(
     function applySelection() {
@@ -32,7 +33,7 @@ export function useTopologyRenderer(
 
   useEffect(
     function applyReplay() {
-      renderer?.setReplay(replay);
+      renderer?.traffic.play(replay);
     },
     [renderer, replay],
   );
@@ -51,10 +52,11 @@ export function useTopologyRenderer(
       }
       // トポロジーも React の state を経由させずに渡す。state を挟むと、スナップショットの直後に届いた
       // イベントが反映前の古いグラフに描かれ、遅れて来たトポロジーのリセットで消えてしまう
+      const { traffic } = renderer;
       const stopTopology = source.subscribeTopology(renderer.setTopology.bind(renderer));
-      const stopEvents = source.subscribeEvents(renderer.emit.bind(renderer));
+      const stopEvents = source.subscribeEvents(traffic.emit.bind(traffic));
       const stopRoutes = source.subscribeRoutes(renderer.include);
-      const stopJumps = source.subscribeJumps(renderer.clearTraffic.bind(renderer));
+      const stopJumps = source.subscribeJumps(traffic.clearShown.bind(traffic));
       return function disconnectSource() {
         stopJumps();
         stopRoutes();
@@ -65,5 +67,5 @@ export function useTopologyRenderer(
     [renderer, source],
   );
 
-  return { renderer, initError };
+  return state;
 }

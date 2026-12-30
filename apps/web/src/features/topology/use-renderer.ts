@@ -5,6 +5,8 @@ import type { Selection } from "../../model/selection.ts";
 export type RendererState = {
   renderer: TopologyRenderer | undefined;
   initError: string | undefined;
+  /** 最初の配置が決まるのを待っている */
+  isArranging: boolean;
 };
 
 /** host に PixiJS の描画を作り、画面から消えるときに片付ける */
@@ -14,6 +16,7 @@ export function useRenderer(
 ): RendererState {
   const onSelect = useEffectEvent(onSelectionChange);
   const [renderer, setRenderer] = useState<TopologyRenderer>();
+  const [isArranging, setIsArranging] = useState(false);
   const [initError, setInitError] = useState<string>();
 
   useEffect(
@@ -24,7 +27,7 @@ export function useRenderer(
       }
       let disposed = false;
       let created: TopologyRenderer | undefined;
-      TopologyRenderer.create(element, { onSelect }).then(
+      TopologyRenderer.create(element, { onSelect, onWaitingChange: setIsArranging }).then(
         function adopt(instance) {
           if (disposed) {
             instance.destroy();
@@ -45,10 +48,11 @@ export function useRenderer(
         disposed = true;
         created?.destroy();
         setRenderer(undefined);
+        setIsArranging(false);
       };
     },
     [host],
   );
 
-  return { renderer, initError };
+  return { renderer, initError, isArranging };
 }

@@ -45,6 +45,11 @@ export function selectEdges(state: CommunicationStatsState): Edges {
   return state.past ?? state.live;
 }
 
+/** 過去を見ていなければ undefined */
+export function selectPast(state: CommunicationStatsState): Edges | undefined {
+  return state.past;
+}
+
 export function selectIsPast(state: CommunicationStatsState): boolean {
   return state.past !== undefined;
 }

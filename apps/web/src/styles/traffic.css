@@ -1,0 +1,33 @@
+.traffic-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.traffic-table th,
+.traffic-table td {
+  padding: 2px 0 2px 12px;
+  color: var(--wanoiro-muted);
+  font-weight: normal;
+  text-align: right;
+}
+
+.traffic-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.traffic-table tbody td {
+  color: inherit;
+  font-family: ui-monospace, monospace;
+}
+
+.traffic-table tbody .detail-error {
+  color: var(--error-text);
+}
+
+/* 桁数が変わっても、パネルの幅は変えない */
+.hud .hud-traffic {
+  width: 0;
+  min-width: 100%;
+  font-variant-numeric: tabular-nums;
+}

@@ -28,13 +28,31 @@
     monospace;
 }
 
-.topology-canvas-error {
+.topology-canvas-error,
+.topology-canvas-note:not(:empty) {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   margin: 0;
   color: var(--error-text);
+}
+
+/* 配置はたいていすぐ決まるので、待たせたときだけ出して、ちらつかせない */
+.topology-canvas-note:not(:empty) {
+  color: var(--wanoiro-muted);
+  pointer-events: none;
+  animation: appear 0s 300ms both;
+}
+
+.topology-canvas-note:empty {
+  margin: 0;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
 }
 
 /*

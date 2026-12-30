@@ -54,7 +54,7 @@ export class Traffic {
     this.liveLayer.alpha = isDimmed ? DIMMED_LIVE_ALPHA : 1;
   }
 
-  /** 普段の光の玉だけを消す */
+  /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す。1 つのトレースの再生は続ける */
   clearShown(): void {
     this.live.clear();
   }

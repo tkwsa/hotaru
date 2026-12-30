@@ -18,6 +18,14 @@ describe("MESSAGES", () => {
     expect(MESSAGES.ja.detail.errorCount(1234)).toBe("1,234 件");
   });
 
+  it("tells the state of all traffic with its base", () => {
+    const { en, ja } = MESSAGES;
+    expect(en.traffic.overview(9, 25)).toBe("9 of 25 failed (36.0%)");
+    expect(ja.traffic.overview(1234, 5678)).toBe("5,678 件中 1,234 件が失敗（21.7%）");
+    expect(en.traffic.perSecond(0.83)).toBe("0.8/s");
+    expect(ja.traffic.perSecond(1234.5)).toBe("1,235 件/秒");
+  });
+
   it("shows how many calls a failure rate is based on", () => {
     expect(MESSAGES.en.incident.summary(9, 25)).toBe(
       "9 of 25 calls failed here first in 30 s (36%)",

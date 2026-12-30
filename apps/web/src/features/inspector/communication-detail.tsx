@@ -9,7 +9,7 @@ import { HostDetail } from "./host-detail.tsx";
 import { PlaceTable } from "./place-table.tsx";
 import { PeerList, TrafficTable } from "./traffic-table.tsx";
 
-/** 選択したサービス・通信経路・ホストの、これまでの通信の集計を表示する。 */
+/** 選択したサービス・通信経路・ホストの、通信の集計を表示する。 */
 export function CommunicationDetail({ selection }: { selection: Selection }) {
   if (selection.kind === "node") {
     return <NodeDetail nodeId={selection.id} />;
@@ -35,13 +35,13 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
       {kind !== undefined && <p className="detail-kind">{t.kinds[kind]}</p>}
       <section>
         <h3>{t.detail.incoming}</h3>
-        <TrafficTable summary={stats.incoming} />
+        <TrafficTable total={stats.incoming} ends={{ target: nodeId }} />
         <PeerList label={t.detail.callers} peers={stats.callers} />
       </section>
       <PlaceTable places={stats.places} />
       <section>
         <h3>{t.detail.outgoing}</h3>
-        <TrafficTable summary={stats.outgoing} />
+        <TrafficTable total={stats.outgoing} ends={{ source: nodeId }} />
         <PeerList label={t.detail.callees} peers={stats.callees} />
       </section>
     </>
@@ -60,7 +60,7 @@ function EdgeDetail({ source, target }: { source: string; target: string }) {
   }
   return (
     <section>
-      <TrafficTable summary={stats} />
+      <TrafficTable total={stats} ends={{ source, target }} />
       <dl className="detail-list">
         <dt>{t.detail.protocol}</dt>
         <dd>{stats.protocol}</dd>
