@@ -70,6 +70,8 @@ export class CanvasHost {
       this.camera.keepCenter(oldSize, { width, height });
     }
     this.layout.adaptToScreen();
+    // 大きさを変えると canvas は空になる。次のフレームまで待つと、図が一瞬消える
+    this.app.render();
   }
 
   private changeResolution(resolution: number): void {

@@ -36,3 +36,15 @@
   margin: 0;
   color: var(--error-text);
 }
+
+/*
+ * 詳細パネル（detail.css）の下に図が隠れないよう、描画の領域ごと左に縮める。
+ * 右の余白はパネルの幅 354px と、その外側の 16px。
+ * 縮めた幅が engine/layout-direction.ts の NARROW_WIDTH（640px）以下になると
+ * 図の向きが変わってしまうので、少し余裕をみて 670px より広く残る画面だけにする。
+ */
+@media (width > 1040px) and (height > 480px) {
+  .app:has(.detail) .topology-canvas {
+    right: 370px;
+  }
+}

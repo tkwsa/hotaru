@@ -1,5 +1,6 @@
 import type { Container, FederatedPointerEvent, Rectangle } from "pixi.js";
 import type { Selection } from "../model/selection.ts";
+import { ClickFilter } from "./click-filter.ts";
 import { DragGesture, dragNodeTo, grabNodeAt, type NodeGrab } from "./drag-gesture.ts";
 import { selectionAt } from "./hit-test.ts";
 import type { LayoutScheduler } from "./layout-scheduler.ts";
@@ -26,6 +27,7 @@ export class PointerInput {
   private gesture: DragGesture | undefined;
   private grab: NodeGrab | undefined;
   private readonly pinch: PinchInput;
+  private readonly clicks = new ClickFilter();
 
   constructor(stage: Container, screen: Rectangle, parts: InputParts) {
     this.stage = stage;
@@ -81,7 +83,7 @@ export class PointerInput {
     }
     const nodeId = this.grab?.nodeId;
     this.endDrag();
-    if (!gesture.moved) {
+    if (!gesture.moved && !this.clicks.isRepeat(gesture.start, performance.now())) {
       const { scene, camera } = this.parts;
       const world = camera.screenToWorld(gesture.start);
       const tolerance = EDGE_HIT_TOLERANCE_PX / camera.scale;
