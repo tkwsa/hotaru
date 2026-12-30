@@ -1,6 +1,4 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import { endsOf, type Grouping } from "./grouping.ts";
-import { edgeKey } from "./topology.ts";
 import { MAX_OMITTED_CALLS, type Trace } from "./trace.ts";
 
 /** ある時点のトレースを、表示用に開始順へ並べたもの */
@@ -39,14 +37,4 @@ export function buildTimeline(trace: Trace): TraceTimeline {
     omittedCount: trace.omitted.size,
     isCountCapped: trace.omitted.size >= MAX_OMITTED_CALLS,
   };
-}
-
-/** トレースが通った経路（キーは edgeKey） */
-export function edgesOf(timeline: TraceTimeline, grouping: Grouping): ReadonlySet<string> {
-  const edges = new Set<string>();
-  for (const event of timeline.events) {
-    const { source, target } = endsOf(event, grouping);
-    edges.add(edgeKey(source, target));
-  }
-  return edges;
 }

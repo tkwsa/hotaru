@@ -55,6 +55,9 @@ export const JA_MESSAGES: Messages = {
     failed: "失敗",
     replay: "再生",
     stopReplay: "止める",
+    replaying(seconds) {
+      return `${seconds} 秒に合わせて再生中`;
+    },
     searchById: "トレース ID で探す",
     notInHistory: "履歴にない",
     searching: "履歴を検索中…",

@@ -28,6 +28,7 @@ export class NodeView {
   readonly height = NODE_HEIGHT;
   private readonly box = new Graphics();
   private readonly label: Text;
+  private emphasis: NodeEmphasis | undefined;
 
   constructor(node: TopologyNode) {
     this.container.label = node.id;
@@ -63,6 +64,10 @@ export class NodeView {
   }
 
   setEmphasis(emphasis: NodeEmphasis): void {
+    if (emphasis === this.emphasis) {
+      return;
+    }
+    this.emphasis = emphasis;
     // 下の線が透けないよう、塗りは薄くしない
     const alpha = emphasis === "dimmed" ? DIMMED_ALPHA : 1;
     this.label.alpha = alpha;

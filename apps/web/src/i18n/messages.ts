@@ -63,6 +63,8 @@ export type Messages = {
     failed: string;
     replay: string;
     stopReplay: string;
+    /** 実際の所要時間とは違う長さで再生していることを示す */
+    replaying: (seconds: number) => string;
     searchById: string;
     /** 履歴まで探しても無かった */
     notInHistory: string;

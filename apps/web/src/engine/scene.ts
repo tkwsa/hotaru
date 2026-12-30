@@ -49,6 +49,7 @@ export class Scene {
     const view = new NodeView({ id, label });
     const point = { ...position };
     view.moveTo(point);
+    view.setEmphasis(nodeEmphasis(this.selection, id));
     this.positions.set(id, point);
     this.nodeViews.set(id, view);
     this.nodeLayer.addChild(view.container);

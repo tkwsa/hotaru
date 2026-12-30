@@ -7,6 +7,9 @@ import { ParticleSystem } from "./particle-system.ts";
 import { ReplayPlayer } from "./replay-player.ts";
 import type { Scene } from "./scene.ts";
 
+/** トレースを見ているあいだの、普段の光の玉の濃さ */
+const DIMMED_LIVE_ALPHA = 0.12;
+
 /**
  * 光の玉で見せる通信。届いた通信をそのまま流す普段の表示と、選んだトレースの再生を切り替える。
  * 再生中も普段の光の玉は隠したまま進め、終わったらすぐ今の流れに戻れるようにする。
@@ -44,6 +47,11 @@ export class Traffic {
   play(replay: Replay | undefined): void {
     this.liveLayer.visible = replay === undefined;
     this.player.play(replay);
+  }
+
+  /** トレースを見ているあいだは、関係のない通信と紛れないよう普段の光の玉を薄くする */
+  dimLive(isDimmed: boolean): void {
+    this.liveLayer.alpha = isDimmed ? DIMMED_LIVE_ALPHA : 1;
   }
 
   /** 普段の光の玉だけを消す */
