@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { SourceStatus } from "../model/communication-source.ts";
 import type { TrafficReport } from "../model/traffic-report.ts";
 import { useCommunicationStats } from "./communication-stats.ts";
 import { recordRoutes } from "./grouping.ts";
@@ -14,6 +15,13 @@ type DrawingState = {
 export const useDrawing = create<DrawingState>()(function initDrawing() {
   return { reports: [] };
 });
+
+/** 接続が切れたら、それまでの割合は忘れる */
+export function forgetDrawing(status: SourceStatus): void {
+  if (status === "reconnecting") {
+    useDrawing.setState({ reports: [] });
+  }
+}
 
 /** 今の通信を、集計と経路に足す */
 export function recordLiveTraffic(report: TrafficReport): void {

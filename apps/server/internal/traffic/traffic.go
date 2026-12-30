@@ -3,17 +3,12 @@
 package traffic
 
 import (
-	"cmp"
+	"maps"
 	"slices"
 	"sync"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
-
-type routeKey struct {
-	source, target, sourceHost string
-	targetPlace                event.Place
-}
 
 // Counter collects the traffic for the next report. It is safe for concurrent
 // use.
@@ -21,11 +16,11 @@ type Counter struct {
 	mu       sync.Mutex
 	calls    int
 	heldBack int
-	routes   map[routeKey]*Route
+	routes   routeSet
 }
 
 // NewCounter returns a Counter with no traffic.
-func NewCounter() *Counter { return &Counter{routes: map[routeKey]*Route{}} }
+func NewCounter() *Counter { return &Counter{routes: routeSet{}} }
 
 // Add counts e.
 func (c *Counter) Add(e event.CommunicationEvent) {
@@ -38,15 +33,9 @@ func (c *Counter) Add(e event.CommunicationEvent) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	route, ok := c.routes[key]
-	if !ok {
-		route = &Route{Source: e.Source, Target: e.Target, TargetPlace: e.TargetPlace}
-		if key.sourceHost != "" {
-			route.SourcePlace = &event.Place{Host: key.sourceHost}
-		}
-		c.routes[key] = route
-	}
 	c.calls++
+	route := c.routes.get(key)
+	route.lastCall = c.calls
 	route.Protocol, route.LastOperation = e.Protocol, e.Operation
 	route.Count++
 	if e.Status == event.StatusError {
@@ -63,22 +52,18 @@ func (c *Counter) HoldBack() {
 	c.heldBack++
 }
 
-// Take returns the traffic since the last Take, the routes sorted by name.
+// Take returns the traffic since the last Take. Routes between the same services
+// are in the order of their latest calls, so the last one has the latest operation.
 func (c *Counter) Take() Report {
 	c.mu.Lock()
 	report := Report{Calls: c.calls, HeldBack: c.heldBack}
 	routes := c.routes
-	c.calls, c.heldBack, c.routes = 0, 0, map[routeKey]*Route{}
+	c.calls, c.heldBack, c.routes = 0, 0, routeSet{}
 	c.mu.Unlock()
 
 	report.Routes = make([]Route, 0, len(routes))
-	for _, route := range routes {
-		report.Routes = append(report.Routes, *route)
+	for _, route := range slices.SortedFunc(maps.Values(routes), compareRoutes) {
+		report.Routes = append(report.Routes, route.Route)
 	}
-	slices.SortFunc(report.Routes, compareRoutes)
 	return report
-}
-
-func compareRoutes(a, b Route) int {
-	return cmp.Or(cmp.Compare(a.Source, b.Source), cmp.Compare(a.Target, b.Target))
 }

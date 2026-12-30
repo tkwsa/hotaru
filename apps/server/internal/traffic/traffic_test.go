@@ -1,6 +1,7 @@
 package traffic
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -38,5 +39,44 @@ func TestCounterAddsUpEachRouteAndPlace(t *testing.T) {
 	}
 	if got := c.Take(); got.Calls != 0 || got.HeldBack != 0 || got.Routes == nil || len(got.Routes) != 0 {
 		t.Errorf("second Take() = %+v, want an empty report", got)
+	}
+}
+
+func callTo(instance, operation string) event.CommunicationEvent {
+	return event.CommunicationEvent{
+		Source: "web", Target: "api", TargetPlace: &event.Place{Instance: instance},
+		Operation: operation, Status: event.StatusOK,
+	}
+}
+
+func TestTakePutsTheLatestCallOfARouteLast(t *testing.T) {
+	c := NewCounter()
+	for i := range 20 {
+		c.Add(callTo(fmt.Sprintf("api-%d", i), "GET /"))
+	}
+	c.Add(callTo("api-3", "POST /"))
+	routes := c.Take().Routes
+	if last := routes[len(routes)-1]; len(routes) != 20 || last.LastOperation != "POST /" || last.Count != 2 {
+		t.Errorf("last of %d routes = %+v, want the one with the latest call", len(routes), last)
+	}
+}
+
+func TestCounterDropsPlacesRatherThanCallsWhenThereAreTooMany(t *testing.T) {
+	c := NewCounter()
+	const extra = 50
+	for i := range maxPlacedRoutes + extra {
+		c.Add(callTo(fmt.Sprintf("api-%d", i), "GET /"))
+	}
+	report := c.Take()
+	last := report.Routes[len(report.Routes)-1]
+	if len(report.Routes) != maxPlacedRoutes+1 || last.TargetPlace != nil || last.Count != extra {
+		t.Errorf("%d routes, the last %+v, want %d calls without a place", len(report.Routes), last, extra)
+	}
+	total := 0
+	for _, route := range report.Routes {
+		total += route.Count
+	}
+	if total != report.Calls || total != maxPlacedRoutes+extra {
+		t.Errorf("routes add up to %d of %d calls", total, report.Calls)
 	}
 }

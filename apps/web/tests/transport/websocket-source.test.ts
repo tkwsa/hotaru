@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import eventFixture from "../../../../schemas/fixtures/event-message.json?raw";
 import snapshotFixture from "../../../../schemas/fixtures/snapshot-message.json?raw";
+import statsFixture from "../../../../schemas/fixtures/stats-message.json?raw";
 import type { SourceStatus } from "../../src/model/communication-source.ts";
 import { reconnectDelayMs, type SocketHandlers } from "../../src/transport/browser-socket.ts";
 import { createWebSocketSource } from "../../src/transport/websocket-source.ts";
@@ -62,6 +63,18 @@ describe("createWebSocketSource", () => {
       expect.objectContaining({ edges: [{ source: "api-gateway", target: "order-service" }] }),
     );
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ id: "event-1" }));
+  });
+
+  it("delivers the traffic counted by the server", () => {
+    const server = fakeServer();
+    const source = createWebSocketSource({ url: "ws://test/ws", openSocket: server.openSocket });
+    const traffic = vi.fn();
+    const stop = source.subscribeTraffic(traffic);
+    server.latest().onOpen();
+    server.latest().onMessage(statsFixture);
+    expect(traffic).toHaveBeenCalledWith(expect.objectContaining({ calls: 3, heldBack: 1 }));
+    stop();
+    expect(server.latest().closed).toBe(true);
   });
 
   it("replays the latest topology and status to late subscribers", () => {
