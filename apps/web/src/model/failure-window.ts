@@ -1,5 +1,5 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import { type FailureGraph, linkFailures } from "./failure-path.ts";
+import { type FailureSpread, linkFailures, spreadOf } from "./failure-path.ts";
 import { RecentCalls } from "./recent-calls.ts";
 
 /** 判定に使う長さ */
@@ -7,18 +7,24 @@ export const WINDOW_SECONDS = 30;
 
 type Failure = { event: CommunicationEvent; second: number };
 
-/** あるサービスが起点になった失敗 */
-export type ServiceFailures = {
-  failures: readonly CommunicationEvent[];
-  /** 成功も含めて、このサービスが受けた通信の件数 */
+/** あるサービスが起点になった、直近の失敗 */
+export type ServiceFailures = FailureSpread & {
+  failureCount: number;
+  /** 成功も含めて、このサービスが同じあいだに受けた通信の件数 */
   callCount: number;
-};
-export type RecentFailures = {
-  services: ReadonlyMap<string, ServiceFailures>;
-  graph: FailureGraph;
+  /** 最初の失敗の開始時刻 */
+  since: number;
+  /** 直近の失敗のトレース */
+  traceId: string;
 };
 
-/** 直近の失敗と、サービスごとの通信の件数 */
+/** 起点になったサービスごとの、直近の失敗 */
+export type RecentFailures = ReadonlyMap<string, ServiceFailures>;
+
+/**
+ * 直近の失敗と、サービスごとの通信の件数。サーバーの無いデモで使う。
+ * サーバーは同じことを apps/server/internal/failures で行い、schemas/fixtures/failure-cases.json で両方を確かめる。
+ */
 export class FailureWindow {
   private readonly failures = new Map<string, Failure>();
   private readonly calls = new RecentCalls();
@@ -32,7 +38,7 @@ export class FailureWindow {
     this.settleSeconds = settleSeconds;
   }
 
-  /** サーバーとブラウザの時計はずれうるので、開始時刻ではなく届いた時刻で数える */
+  /** 記録した側とブラウザの時計はずれうるので、開始時刻ではなく届いた時刻で数える */
   add(event: CommunicationEvent, now: number): void {
     const second = Math.floor(now / 1000);
     this.calls.add(event, second);
@@ -50,20 +56,29 @@ export class FailureWindow {
     const events = Array.from(this.failures.values(), eventOf);
     const graph = linkFailures(events, this.calls.hasSucceeded.bind(this.calls));
     const passedOn = new Set(graph.callers.values());
-    const services = new Map<string, { failures: CommunicationEvent[]; callCount: number }>();
+    const origins = new Map<string, CommunicationEvent[]>();
     for (const { event, second: arrived } of this.failures.values()) {
       if (arrived < from || arrived >= to || passedOn.has(event)) {
         continue;
       }
-      const known = services.get(event.target);
+      const known = origins.get(event.target);
       if (known === undefined) {
-        const callCount = this.calls.count(event.target, from, to);
-        services.set(event.target, { failures: [event], callCount });
+        origins.set(event.target, [event]);
       } else {
-        known.failures.push(event);
+        known.push(event);
       }
     }
-    return { services, graph };
+    const services = new Map<string, ServiceFailures>();
+    for (const [service, failures] of origins) {
+      services.set(service, {
+        ...spreadOf(service, failures, graph),
+        failureCount: failures.length,
+        callCount: this.calls.count(service, from, to),
+        since: failures.reduce(earlier, Number.POSITIVE_INFINITY),
+        traceId: failures.at(-1)?.traceId ?? "",
+      });
+    }
+    return services;
   }
 
   private expire(second: number): void {
@@ -79,4 +94,8 @@ export class FailureWindow {
 
 function eventOf({ event }: Failure): CommunicationEvent {
   return event;
+}
+
+function earlier(since: number, { startedAt }: CommunicationEvent): number {
+  return Math.min(since, startedAt);
 }

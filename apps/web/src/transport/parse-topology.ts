@@ -11,7 +11,7 @@ function parseNode(value: unknown): TopologyNode {
   };
 }
 
-function parseEdge(value: unknown): TopologyEdge {
+export function parseEdge(value: unknown): TopologyEdge {
   if (!isObject(value)) {
     throw new ServerMessageError("a topology edge must be an object");
   }

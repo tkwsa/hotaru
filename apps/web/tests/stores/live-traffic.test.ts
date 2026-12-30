@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { trafficOf } from "../../src/model/traffic-report.ts";
 import { selectEdges, useCommunicationStats } from "../../src/stores/communication-stats.ts";
 import {
-  forgetDrawing,
+  forgetReports,
   recordLiveTraffic,
   selectDrawnPercent,
   useDrawing,
@@ -57,9 +57,9 @@ describe("recordLiveTraffic", () => {
 
   it("forgets the share when the connection is lost", () => {
     report(500, 400);
-    forgetDrawing("open");
+    forgetReports("open");
     expect(drawnPercent()).toBe(20);
-    forgetDrawing("reconnecting");
+    forgetReports("reconnecting");
     expect(drawnPercent()).toBeUndefined();
   });
 

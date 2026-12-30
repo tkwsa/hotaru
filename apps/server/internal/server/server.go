@@ -8,6 +8,7 @@ import (
 
 	"github.com/tkwsa/hotaru/apps/server/internal/agent"
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/failures"
 	"github.com/tkwsa/hotaru/apps/server/internal/history"
 	"github.com/tkwsa/hotaru/apps/server/internal/logs"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
@@ -23,6 +24,7 @@ const healthPath = "/healthz"
 type Server struct {
 	topology *topology.Manager
 	traffic  *traffic.Counter
+	failures *failures.Window
 	hub      *websocket.Hub
 	history  *history.Store
 	logs     *logs.Store
@@ -41,6 +43,7 @@ func New(opts Options) *Server {
 	s := &Server{
 		topology:       topology.NewManager(),
 		traffic:        traffic.NewCounter(),
+		failures:       failures.NewWindow(failures.DefaultSettle),
 		hub:            websocket.NewHub(websocket.DefaultBufferSize),
 		history:        history.NewStore(opts.HistorySize),
 		logs:           logs.NewStore(opts.LogsSize),

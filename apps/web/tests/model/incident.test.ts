@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
+import { FailureWindow } from "../../src/model/failure-window.ts";
 import { IncidentDetector } from "../../src/model/incident.ts";
 import { edgeKey } from "../../src/model/topology.ts";
 import { DEMO_ROUTES } from "../../src/transport/demo-topology.ts";
@@ -9,12 +10,19 @@ const START = 1_000_000;
 const SETTLE_SECONDS = 5;
 let now = START;
 let sequence = 0;
+let calls: FailureWindow;
 let detector: IncidentDetector;
+
+function startDetector(settleSeconds: number): void {
+  const window = new FailureWindow(settleSeconds);
+  calls = window;
+  detector = new IncidentDetector(() => window.read(now));
+}
 
 beforeEach(() => {
   now = START;
   sequence = 0;
-  detector = new IncidentDetector(SETTLE_SECONDS, () => now);
+  startDetector(SETTLE_SECONDS);
 });
 
 function call(change: Partial<CommunicationEvent>): CommunicationEvent {
@@ -49,7 +57,7 @@ function requestFailingAtDb(): CommunicationEvent[] {
 }
 
 function record(events: readonly CommunicationEvent[]): void {
-  for (const event of events) detector.record(event);
+  for (const event of events) calls.add(event, now);
 }
 
 function repeat(count: number, make: () => CommunicationEvent[]): void {
@@ -89,13 +97,13 @@ describe("IncidentDetector", () => {
   });
 
   it("still blames the callee when its failures keep arriving late", () => {
-    detector = new IncidentDetector(15, () => now);
+    startDetector(15);
     const waiting: { at: number; event: CommunicationEvent }[] = [];
     for (let second = 0; second < 90; second++) {
       const [entry, query] = requestFailingAtDb();
-      if (entry !== undefined) detector.record(entry);
+      if (entry !== undefined) calls.add(entry, now);
       if (query !== undefined) waiting.push({ at: now + 11_000, event: query });
-      for (const { at, event } of waiting) if (at === now) detector.record(event);
+      for (const { at, event } of waiting) if (at === now) calls.add(event, now);
       expect([undefined, "db"]).toContain(detector.check()?.cause);
       now += 1000;
     }
@@ -128,7 +136,8 @@ describe("IncidentDetector", () => {
   it("does not count a caller that is not told about the failure", () => {
     repeat(6, () => {
       const entry = call({ status: "ok" });
-      return [entry, call({ parentSpanId: entry.calleeSpanId, source: "api", target: "worker" })];
+      const { traceId, calleeSpanId: parentSpanId } = entry;
+      return [entry, call({ traceId, parentSpanId, source: "api", target: "worker" })];
     });
     now += 6000;
     expect(detector.check()).toMatchObject({ cause: "worker", affected: [] });
@@ -166,9 +175,9 @@ describe("IncidentDetector", () => {
     repeat(6, () => {
       const [x, y] = [`x${sequence}`, `y${sequence}`];
       return [
-        call({ spanId: x, parentSpanId: y }),
-        call({ spanId: y, parentSpanId: x }),
-        call({ parentSpanId: x, target: "db" }),
+        call({ traceId: x, spanId: x, parentSpanId: y }),
+        call({ traceId: x, spanId: y, parentSpanId: x }),
+        call({ traceId: x, parentSpanId: x, target: "db" }),
       ];
     });
     now += 6000;

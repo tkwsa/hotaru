@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
+	"github.com/tkwsa/hotaru/apps/server/internal/failures"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
 	"github.com/tkwsa/hotaru/apps/server/internal/traffic"
 )
@@ -34,6 +35,8 @@ type EventMessage struct {
 type StatsMessage struct {
 	Type string `json:"type"`
 	traffic.Report
+	// Failures has the services where the recent failures began.
+	Failures []failures.Service `json:"failures"`
 }
 
 // EncodeSnapshot encodes the snapshot message for t.
@@ -46,9 +49,9 @@ func EncodeEvent(e event.CommunicationEvent) ([]byte, error) {
 	return encode(TypeEvent, EventMessage{Type: TypeEvent, Event: e})
 }
 
-// EncodeStats encodes the stats message for r.
-func EncodeStats(r traffic.Report) ([]byte, error) {
-	return encode(TypeStats, StatsMessage{Type: TypeStats, Report: r})
+// EncodeStats encodes the stats message for r and the recent failures.
+func EncodeStats(r traffic.Report, failed []failures.Service) ([]byte, error) {
+	return encode(TypeStats, StatsMessage{Type: TypeStats, Report: r, Failures: failed})
 }
 
 func encode(messageType string, message any) ([]byte, error) {

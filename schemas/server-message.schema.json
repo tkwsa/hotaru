@@ -30,7 +30,7 @@
     "StatsMessage": {
       "description": "The calls the server took since the stats before, including those it did not send as events.",
       "type": "object",
-      "required": ["type", "calls", "heldBack", "routes"],
+      "required": ["type", "calls", "heldBack", "routes", "failures"],
       "additionalProperties": false,
       "properties": {
         "type": { "const": "stats" },
@@ -40,7 +40,12 @@
           "type": "integer",
           "minimum": 0
         },
-        "routes": { "type": "array", "items": { "$ref": "#/$defs/RouteTraffic" } }
+        "routes": { "type": "array", "items": { "$ref": "#/$defs/RouteTraffic" } },
+        "failures": {
+          "description": "The services where the recent failures began, those with the most failures first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/ServiceFailures" }
+        }
       }
     },
     "RouteTraffic": {
@@ -74,6 +79,44 @@
         "errorCount": { "type": "integer", "minimum": 0 },
         "totalDurationMs": { "type": "number", "minimum": 0 },
         "maxDurationMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "ServiceFailures": {
+      "description": "The failures of the last 30 seconds that began at one service.",
+      "type": "object",
+      "required": [
+        "service",
+        "failureCount",
+        "callCount",
+        "since",
+        "traceId",
+        "affected",
+        "routes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "service": { "type": "string", "minLength": 1 },
+        "failureCount": { "type": "integer", "minimum": 1 },
+        "callCount": {
+          "description": "Every call the service took in the same time.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "since": {
+          "description": "When the first of the failures started, in Unix milliseconds.",
+          "type": "integer"
+        },
+        "traceId": { "description": "The trace of the latest failure.", "type": "string" },
+        "affected": {
+          "description": "The services the failures reached, the nearest first.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "routes": {
+          "description": "The routes the failures took.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/TopologyEdge" }
+        }
       }
     },
     "TraceResponse": {

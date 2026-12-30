@@ -20,7 +20,9 @@ func (s *Server) Record(e event.CommunicationEvent) error {
 	}
 	s.topology.Observe(normalized)
 	s.traffic.Add(normalized)
-	s.history.Add(normalized, time.Now())
+	now := time.Now()
+	s.failures.Add(normalized, now)
+	s.history.Add(normalized, now)
 	return nil
 }
 
