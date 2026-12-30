@@ -5,9 +5,11 @@ import type { FindTraceEvents } from "../../model/history.ts";
 import { selectIsPast, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { selectDrawnPercent, useDrawing } from "../../stores/live-traffic.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { FilterSwitch } from "../graph-filter/filter-switch.tsx";
+import type { ShownPart } from "../graph-filter/use-graph-part.ts";
 import type { Inspector } from "../inspector/use-inspector.ts";
 import { LanguageSwitch } from "../locale/language-switch.tsx";
-import { TraceSearch } from "../traces/trace-search.tsx";
+import { SearchBox } from "../search/search-box.tsx";
 import { GroupingSwitch } from "./grouping-switch.tsx";
 import { ScenarioSelect } from "./scenario-select.tsx";
 import { TrafficOverview } from "./traffic-overview.tsx";
@@ -20,10 +22,22 @@ type HudProps = {
   hasScenarios: boolean;
   findInHistory: FindTraceEvents;
   inspector: Inspector;
+  /** 選んでいるノード */
+  pickedId: string | undefined;
+  shown: ShownPart | undefined;
+  onFind: (nodeId: string) => void;
 };
 
-/** 左上のパネル。接続の状態、凡例、切り替え、操作の説明、トレースの検索 */
-export function Hud({ status, hasScenarios, findInHistory, inspector }: HudProps) {
+/** 左上のパネル。接続の状態、凡例、切り替え、操作の説明、検索、絞り込み */
+export function Hud({
+  status,
+  hasScenarios,
+  findInHistory,
+  inspector,
+  pickedId,
+  shown,
+  onFind,
+}: HudProps) {
   const t = useMessages();
   const drawnPercent = useDrawing(selectDrawnPercent);
   // 過去は履歴から全件を再生するので、今の間引きは関係ない
@@ -58,7 +72,8 @@ export function Hud({ status, hasScenarios, findInHistory, inspector }: HudProps
       </div>
       <p className="hint hint-mouse">{t.hint}</p>
       <p className="hint hint-touch">{t.touchHint}</p>
-      <TraceSearch findInHistory={findInHistory} inspector={inspector} />
+      <SearchBox findInHistory={findInHistory} inspector={inspector} onFind={onFind} />
+      <FilterSwitch pickedId={pickedId} shown={shown} />
     </header>
   );
 }

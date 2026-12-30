@@ -1,6 +1,7 @@
 import { Container } from "pixi.js";
+import type { Highlight } from "../model/highlight.ts";
 import type { NodeKinds } from "../model/node-kind.ts";
-import { type Highlight, nodeEmphasis } from "../model/selection.ts";
+import { nodeEmphasis } from "../model/selection.ts";
 import type { Point, TopologyNode } from "../model/topology.ts";
 import { NodeView } from "./node.ts";
 

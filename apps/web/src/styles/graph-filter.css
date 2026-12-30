@@ -1,0 +1,39 @@
+.graph-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+}
+
+/* 文の長さでパネルの幅が変わらないよう、幅は 0 から広げる */
+.hud .graph-filter p {
+  order: 1;
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 文が無いあいだは、折り返して 1 行分の高さを取らないようにする */
+.hud .graph-filter p:empty {
+  display: none;
+}
+
+.segmented button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* HUD は下の描画への操作を通すので、ボタンだけ押せるようにする */
+.filter-clear {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 6px;
+  background: var(--wanoiro-surface);
+  color: var(--wanoiro-foreground);
+  font-size: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+}

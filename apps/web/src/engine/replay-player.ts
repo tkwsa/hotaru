@@ -41,7 +41,9 @@ export class ReplayPlayer {
     const now = performance.now() - this.replay.startedAt;
     this.particles.update(now - Math.max(this.elapsedMs, 0));
     for (const step of stepsStartedBetween(this.replay, this.elapsedMs, now)) {
-      this.particles.launchCall(this.scene, step.event, step.flightMs, now - step.startMs);
+      this.particles.launchCall(this.scene, step.event, step.flightMs, {
+        elapsedMs: now - step.startMs,
+      });
     }
     this.elapsedMs = now;
   }

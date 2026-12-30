@@ -1,4 +1,5 @@
 import type { Grouping } from "../../model/grouping.ts";
+import { clearFilter } from "../../stores/graph-filter.ts";
 import { selectGrouping, selectHasHosts, useGrouping } from "../../stores/grouping.ts";
 import { useMessages } from "../../stores/locale.ts";
 
@@ -21,6 +22,8 @@ export function GroupingSwitch() {
             type="button"
             aria-pressed={option === grouping}
             onClick={function choose() {
+              // 別のまとめ方のグラフには、絞り込みの対象が無い
+              clearFilter();
               useGrouping.getState().setGrouping(option);
             }}
           >

@@ -1,6 +1,6 @@
 import type { CommunicationEvent } from "./communication-event.ts";
 import { endsOf, type Grouping } from "./grouping.ts";
-import type { Highlight, TraceHighlight } from "./selection.ts";
+import type { Highlight, TraceHighlight } from "./highlight.ts";
 import { edgeKey } from "./topology.ts";
 import type { TraceTimeline } from "./trace-timeline.ts";
 

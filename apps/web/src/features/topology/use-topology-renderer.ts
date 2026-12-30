@@ -1,7 +1,8 @@
 import { useEffect } from "react";
+import type { Highlight } from "../../model/highlight.ts";
 import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
-import type { Highlight, Selection } from "../../model/selection.ts";
+import type { Selection } from "../../model/selection.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
 import { type RendererState, useRenderer } from "./use-renderer.ts";
 
@@ -9,6 +10,8 @@ type RendererView = {
   selection: Highlight | undefined;
   replay: Replay | undefined;
   kinds: NodeKinds;
+  /** 画面の中央に出すノード。同じノードでも、渡すたびに新しい値にする */
+  target: { id: string } | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
 };
 
@@ -19,7 +22,7 @@ type RendererView = {
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: GraphSource,
-  { selection, replay, kinds, onSelectionChange }: RendererView,
+  { selection, replay, kinds, target, onSelectionChange }: RendererView,
 ): RendererState {
   const state = useRenderer(host, onSelectionChange);
   const { renderer } = state;
@@ -38,6 +41,14 @@ export function useTopologyRenderer(
     [renderer, replay],
   );
 
+  useEffect(
+    function showTarget() {
+      if (target !== undefined) {
+        renderer?.showNode(target.id);
+      }
+    },
+    [renderer, target],
+  );
   useEffect(
     function applyKinds() {
       renderer?.setKinds(kinds);

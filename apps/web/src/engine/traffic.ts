@@ -1,13 +1,15 @@
 import { Container } from "pixi.js";
 import type { CommunicationEvent } from "../model/communication-event.ts";
+import type { Highlight } from "../model/highlight.ts";
 import type { Replay } from "../model/replay.ts";
+import { isEdgeHighlighted, isEdgeInPart } from "../model/selection.ts";
 import { animationDurationMs } from "./animation.ts";
 import type { LayoutScheduler } from "./layout-scheduler.ts";
 import { ParticleSystem } from "./particle-system.ts";
 import { ReplayPlayer } from "./replay-player.ts";
 import type { Scene } from "./scene.ts";
 
-/** トレースを見ているあいだの、普段の光の玉の濃さ */
+/** トレースを見ているあいだと、絞り込みから外れた経路の、普段の光の玉の濃さ */
 const DIMMED_LIVE_ALPHA = 0.12;
 
 /**
@@ -20,6 +22,7 @@ export class Traffic {
   private readonly liveLayer = new Container();
   private readonly live: ParticleSystem;
   private readonly player: ReplayPlayer;
+  private highlight: Highlight | undefined;
 
   constructor(scene: Scene, layout: LayoutScheduler) {
     const replayLayer = new Container();
@@ -40,7 +43,8 @@ export class Traffic {
     // 非表示タブでは ticker が止まり粒子が解放されないため、表示されない通信は描かない
     // 配置を待つあいだも描かない。描画が止まっていて、再開したときに一斉に流れ出してしまう
     if (!document.hidden && this.scene.world.visible) {
-      this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs));
+      const opacity = this.isFilteredOut(event) ? DIMMED_LIVE_ALPHA : 1;
+      this.live.launchCall(this.scene, event, animationDurationMs(event.durationMs), { opacity });
     }
   }
 
@@ -51,8 +55,18 @@ export class Traffic {
   }
 
   /** トレースを見ているあいだは、関係のない通信と紛れないよう普段の光の玉を薄くする */
-  dimLive(isDimmed: boolean): void {
-    this.liveLayer.alpha = isDimmed ? DIMMED_LIVE_ALPHA : 1;
+  setSelection(selection: Highlight | undefined): void {
+    this.highlight = selection;
+    this.liveLayer.alpha = selection?.kind === "trace" ? DIMMED_LIVE_ALPHA : 1;
+  }
+
+  private isFilteredOut(event: CommunicationEvent): boolean {
+    const { highlight } = this;
+    return (
+      highlight?.kind === "filtered" &&
+      !isEdgeInPart(highlight, event) &&
+      !isEdgeHighlighted(highlight, event)
+    );
   }
 
   /** 見ている時刻が飛んだとき、流れている途中の光の玉を消す。1 つのトレースの再生は続ける */
