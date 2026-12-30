@@ -1,15 +1,17 @@
 import { orderByCaller } from "../../model/call-tree.ts";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
 import { REPLAY_SPAN_MS } from "../../model/replay.ts";
-import type { TraceTimeline } from "../../model/trace.ts";
+import type { TraceTimeline } from "../../model/trace-timeline.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { CallRow } from "./call-row.tsx";
 import { formatDuration } from "./format-duration.ts";
+import type { BackfillStatus } from "./use-backfill.ts";
 import { useFocusOnMount } from "./use-focus-on-mount.ts";
 import type { ReplayControl } from "./use-replay.ts";
 
 type TraceDetailProps = {
   timeline: TraceTimeline;
+  backfill: BackfillStatus;
   replayControl: ReplayControl;
   focused: CommunicationEvent | undefined;
   onFocus: (event: CommunicationEvent | undefined) => void;
@@ -19,14 +21,15 @@ type TraceDetailProps = {
 
 /** 1 つのトレースの通信を、呼び出し元の下に字下げして横棒で並べる。行を選ぶとグラフでその経路だけを強調する */
 export function TraceDetail(props: TraceDetailProps) {
-  const { timeline, replayControl, focused, onFocus, onBack } = props;
+  const { timeline, backfill, replayControl, focused, onFocus, onBack } = props;
   const { replay, start, stop } = replayControl;
   const isReplaying = replay !== undefined;
   const t = useMessages();
   const backRef = useFocusOnMount<HTMLButtonElement>();
   // 「戻る」が無いときは、検索欄に残ったフォーカスをこちらで受け取る
   const summaryRef = useFocusOnMount<HTMLParagraphElement>(onBack === undefined);
-  const { id, events, durationMs, callCount, errorCount, omittedCount } = timeline;
+  const { id, events, durationMs, callCount, errorCount, omittedCount, isCountCapped } = timeline;
+  const calls = t.traces.callCount(callCount);
   return (
     <>
       <div className="trace-actions">
@@ -44,7 +47,7 @@ export function TraceDetail(props: TraceDetailProps) {
         </button>
       </div>
       <p ref={summaryRef} tabIndex={-1} className="trace-summary">
-        {formatDuration(durationMs)} / {t.traces.callCount(callCount)}
+        {formatDuration(durationMs)} / {isCountCapped ? t.traces.atLeast(calls) : calls}
         {errorCount > 0 && (
           <>
             {" / "}
@@ -74,6 +77,9 @@ export function TraceDetail(props: TraceDetailProps) {
           <div className="trace-playhead" style={{ animationDuration: `${REPLAY_SPAN_MS}ms` }} />
         )}
       </div>
+      <p role="status" className="trace-backfill">
+        {t.traces.backfill[backfill]}
+      </p>
       {omittedCount > 0 && <p className="detail-empty">{t.traces.omitted(omittedCount)}</p>}
     </>
   );

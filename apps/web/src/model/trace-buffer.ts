@@ -1,7 +1,7 @@
 import type { CommunicationEvent } from "./communication-event.ts";
 import { isCallOf } from "./grouping.ts";
 import type { Selection } from "./selection.ts";
-import { addToTrace, createTrace, normalizeTraceId, type Trace } from "./trace.ts";
+import { addToTrace, createTrace, mergeTrace, normalizeTraceId, type Trace } from "./trace.ts";
 
 const MAX_TRACES = 200;
 
@@ -44,10 +44,7 @@ export class TraceBuffer {
     if (trace !== undefined) {
       const current = this.traces.get(trace.id);
       if (current !== undefined && current !== trace) {
-        for (const event of current.events) {
-          addToTrace(trace, event);
-        }
-        trace.omittedCount += current.omittedCount;
+        mergeTrace(trace, current);
       }
       this.traces.set(trace.id, trace);
     }

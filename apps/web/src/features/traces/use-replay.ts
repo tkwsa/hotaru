@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createReplay, type Replay } from "../../model/replay.ts";
-import type { TraceTimeline } from "../../model/trace.ts";
+import type { TraceTimeline } from "../../model/trace-timeline.ts";
 
 export type ReplayControl = {
   replay: Replay | undefined;

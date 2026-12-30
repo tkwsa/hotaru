@@ -24,6 +24,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   const {
     selection,
     timeline,
+    backfill,
     replayControl,
     focusedCall,
     hasReturned,
@@ -54,6 +55,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
         <TraceDetail
           key={timeline.id}
           timeline={timeline}
+          backfill={backfill}
           replayControl={replayControl}
           focused={focusedCall}
           onFocus={focusCall}
