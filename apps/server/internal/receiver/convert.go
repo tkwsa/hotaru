@@ -8,7 +8,7 @@ import (
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
 )
 
-func convertSpan(span *tracepb.Span, service string) (Span, bool) {
+func convertSpan(span *tracepb.Span, service, name string) (Span, bool) {
 	var side Side
 	switch span.GetKind() {
 	case tracepb.Span_SPAN_KIND_CLIENT, tracepb.Span_SPAN_KIND_PRODUCER:
@@ -44,6 +44,7 @@ func convertSpan(span *tracepb.Span, service string) (Span, bool) {
 		ParentSpanID: hex.EncodeToString(span.GetParentSpanId()),
 		Side:         side,
 		Service:      service,
+		ServiceName:  name,
 		Protocol:     protocol,
 		Operation:    operationOf(span.GetName(), attrs),
 		Peer:         peerOf(attrs, protocol, terminal),

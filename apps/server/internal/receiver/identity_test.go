@@ -60,7 +60,7 @@ func TestPeerOfASplitService(t *testing.T) {
 	a := NewAssembler(time.Minute, 10)
 	now := time.Now()
 	caller := Span{TraceID: "t", SpanID: "1", Side: SideCaller, Terminal: true, Service: "staging/web", ServiceName: "web", PeerKind: event.KindUnreported}
-	a.Add(now, Span{TraceID: "t", SpanID: "0", Side: SideInternal, Service: "staging/orders", ServiceName: "orders"})
+	a.Add(now, Span{TraceID: "t", SpanID: "0", Side: SideCallee, Service: "staging/orders", ServiceName: "orders"})
 
 	caller.Peer = "orders"
 	if got := a.Add(now, caller); len(got) != 1 || got[0].Target != "orders" || got[0].TargetKind != event.KindService {

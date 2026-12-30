@@ -70,8 +70,8 @@ func SpansFromTraces(data *tracepb.TracesData, identity Identity) []Span {
 		service, name, place := identity.serviceID(attrs), serviceName(attrs), placeOf(attrs)
 		for _, scopeSpans := range resourceSpans.GetScopeSpans() {
 			for _, span := range scopeSpans.GetSpans() {
-				if s, ok := convertSpan(span, service); ok {
-					s.ServiceName, s.Place = name, place
+				if s, ok := convertSpan(span, service, name); ok {
+					s.Place = place
 					spans = append(spans, s)
 				}
 			}

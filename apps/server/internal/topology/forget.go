@@ -46,3 +46,12 @@ func (m *Manager) forgetQuietest() {
 		}
 	}
 }
+
+// later is needed because events recorded at the same time can come in the
+// other order.
+func later(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
+}

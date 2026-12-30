@@ -52,7 +52,8 @@ func (m *Manager) Observe(e event.CommunicationEvent, now time.Time) {
 	defer m.mu.Unlock()
 	m.observe(e.Source, event.KindService, now)
 	m.observe(e.Target, e.TargetKind, now)
-	m.edges[Edge{Source: e.Source, Target: e.Target}] = now
+	route := Edge{Source: e.Source, Target: e.Target}
+	m.edges[route] = later(m.edges[route], now)
 }
 
 func (m *Manager) observe(id string, kind event.Kind, now time.Time) {
@@ -63,7 +64,7 @@ func (m *Manager) observe(id string, kind event.Kind, now time.Time) {
 	if !ok || kind.Outranks(known.Kind) {
 		known.Node = Node{ID: id, Label: id, Kind: kind}
 	}
-	known.lastSeen = now
+	known.lastSeen = later(known.lastSeen, now)
 	m.nodes[id] = known
 }
 

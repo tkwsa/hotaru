@@ -12,6 +12,7 @@ func TestForgetsWhatHasNoCallsForADay(t *testing.T) {
 	m.Observe(call("web", "api"), start)
 	m.Observe(call("web", "old"), start)
 	m.Observe(call("web", "api"), start.Add(time.Hour))
+	m.Observe(call("web", "api"), start.Add(time.Minute)) // took the lock late
 
 	if got := m.Snapshot(start.Add(keepFor)); len(got.Nodes) != 3 || len(got.Edges) != 2 {
 		t.Errorf("after a day: %+v, want everything", got)
