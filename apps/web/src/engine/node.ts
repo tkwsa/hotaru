@@ -26,6 +26,7 @@ export class NodeView {
   readonly container = new Container();
   readonly width: number;
   readonly height = NODE_HEIGHT;
+  readonly radius = NODE_RADIUS;
   private readonly box = new Graphics();
   private readonly label: Text;
   private emphasis: NodeEmphasis | undefined;
@@ -73,7 +74,7 @@ export class NodeView {
     this.label.alpha = alpha;
     this.box
       .clear()
-      .roundRect(-this.width / 2, -this.height / 2, this.width, this.height, NODE_RADIUS)
+      .roundRect(-this.width / 2, -this.height / 2, this.width, this.height, this.radius)
       .fill({ color: NODE_FILL })
       .stroke({ width: 2, color: STROKES[emphasis], alpha });
   }

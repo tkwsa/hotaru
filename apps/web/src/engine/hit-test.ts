@@ -1,7 +1,7 @@
 import type { Selection } from "../model/selection.ts";
 import type { Point, TopologyEdge } from "../model/topology.ts";
-import { type EdgeSource, routeOf } from "./edge.ts";
-import { type EdgeRoute, vertexAt } from "./edge-path.ts";
+import { type EdgePath, vertexAt } from "./edge-path.ts";
+import { type EdgeSource, pathOf } from "./edge-source.ts";
 
 export function distanceToSegment(point: Point, from: Point, to: Point): number {
   const dx = to.x - from.x;
@@ -18,11 +18,11 @@ export function distanceToSegment(point: Point, from: Point, to: Point): number 
 }
 
 /** 折れ線の経路と point の距離。いちばん近い区間までの距離 */
-export function distanceToPath(point: Point, from: Point, to: Point, route: EdgeRoute): number {
+export function distanceToPath(point: Point, path: EdgePath): number {
   let nearest = Number.POSITIVE_INFINITY;
-  vertexAt(from, to, route, 0, start);
-  for (let i = 1; i <= route.length + 1; i++) {
-    vertexAt(from, to, route, i, end);
+  vertexAt(path, 0, start);
+  for (let i = 1; i <= path.route.length + 1; i++) {
+    vertexAt(path, i, end);
     nearest = Math.min(nearest, distanceToSegment(point, start, end));
     start.x = end.x;
     start.y = end.y;
@@ -36,19 +36,17 @@ const end: Point = { x: 0, y: 0 };
 /** point から tolerance 以内にある接続線のうち、もっとも近いものを返す。 */
 export function findEdgeAt(
   point: Point,
-  { graph, positions, routes }: EdgeSource,
+  source: EdgeSource,
   tolerance: number,
 ): TopologyEdge | undefined {
   let nearest: TopologyEdge | undefined;
   let nearestDistance = tolerance;
-  for (const edge of graph.edges) {
-    const from = positions.get(edge.source);
-    const to = positions.get(edge.target);
-    if (from === undefined || to === undefined) {
+  for (const edge of source.graph.edges) {
+    const path = pathOf(source, edge);
+    if (path === undefined) {
       continue;
     }
-    const route = routeOf(routes, edge.source, edge.target);
-    const distance = distanceToPath(point, from, to, route);
+    const distance = distanceToPath(point, path);
     if (distance <= nearestDistance) {
       nearest = edge;
       nearestDistance = distance;

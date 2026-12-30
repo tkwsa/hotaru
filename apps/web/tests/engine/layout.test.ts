@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { routeOf } from "../../src/engine/edge.ts";
+import { pathOf } from "../../src/engine/edge-source.ts";
 import { distanceToPath } from "../../src/engine/hit-test.ts";
-import { layeredLayout } from "../../src/engine/layout.ts";
+import { type LayoutResult, layeredLayout } from "../../src/engine/layout.ts";
 import { alignToPrevious } from "../../src/engine/layout-plan.ts";
 
 const size = { width: 140, height: 44 };
+
+function redisPath(positions: LayoutResult["positions"], routes: LayoutResult["routes"]) {
+  const shape = { ...size, radius: 10 };
+  const nodeViews = new Map([
+    ["users", shape],
+    ["redis", shape],
+  ]);
+  const path = pathOf({ positions, nodeViews, routes }, { source: "users", target: "redis" });
+  if (path === undefined) throw new Error("missing path");
+  return path;
+}
 
 describe("layeredLayout", () => {
   it("places callers to the left of callees", async () => {
@@ -69,10 +80,10 @@ describe("layeredLayout", () => {
     if (users === undefined || postgres === undefined || redis === undefined) {
       throw new Error("missing position");
     }
-    const route = routeOf(routes, "users", "redis");
-    expect(route.length).toBeGreaterThan(0);
+    const path = redisPath(positions, routes);
+    expect(path.route.length).toBeGreaterThan(0);
     // the drawn path must stay clear of the postgres box
-    expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.height / 2);
+    expect(distanceToPath(postgres, path)).toBeGreaterThan(size.height / 2);
   });
 
   it("places callees below their callers and routes around nodes when going down", async () => {
@@ -98,8 +109,8 @@ describe("layeredLayout", () => {
     expect(users.y).toBeLessThan(postgres.y);
     expect(postgres.y).toBeLessThan(redis.y);
     // the drawn path must stay clear of the postgres box
-    const route = routeOf(routes, "users", "redis");
-    expect(distanceToPath(postgres, users, redis, route)).toBeGreaterThan(size.width / 2);
+    const path = redisPath(positions, routes);
+    expect(distanceToPath(postgres, path)).toBeGreaterThan(size.width / 2);
   });
 
   it("draws edges between neighbouring layers straight, even next to a wider node", async () => {

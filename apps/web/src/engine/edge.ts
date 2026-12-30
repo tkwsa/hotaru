@@ -1,77 +1,77 @@
-import type { Graphics, StrokeStyle } from "pixi.js";
+import type { Graphics } from "pixi.js";
 import {
   dimsOtherEdges,
   type Highlight,
   isEdgeFailed,
   isEdgeHighlighted,
 } from "../model/selection.ts";
-import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
-import { type EdgeRoute, STRAIGHT, vertexAt } from "./edge-path.ts";
+import type { Point } from "../model/topology.ts";
+import { type EdgePath, vertexAt } from "./edge-path.ts";
+import { type EdgeSource, pathOf } from "./edge-source.ts";
 import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
 import { themeColor } from "./theme.ts";
 
-export const EDGE_STYLE: StrokeStyle = { width: 2, color: themeColor("border"), alpha: 0.8 };
-export const HIGHLIGHTED_EDGE_STYLE: StrokeStyle = { width: 3, color: SELECTION_COLOR, alpha: 0.9 };
-const FAILED_EDGE_STYLE: StrokeStyle = { width: 3, color: STATUS_COLORS.error, alpha: 0.6 };
+type EdgeStyle = { width: number; color: string; alpha: number };
+const EDGE_STYLE: EdgeStyle = { width: 2, color: themeColor("border"), alpha: 0.8 };
+const HIGHLIGHTED_EDGE_STYLE: EdgeStyle = { width: 3, color: SELECTION_COLOR, alpha: 0.9 };
+const FAILED_EDGE_STYLE: EdgeStyle = { width: 3, color: STATUS_COLORS.error, alpha: 0.6 };
 /** 障害やトレースと関わりのない線の濃さ */
 const DIMMED_ALPHA = 0.35;
-
-/** 接続線を描くのに使うもの。Scene がそのまま当てはまる */
-export type EdgeSource = {
-  graph: { edges: Iterable<TopologyEdge> };
-  positions: ReadonlyMap<string, Point>;
-  routes: ReadonlyMap<string, EdgeRoute>;
-};
+/** 矢印の大きさ。線の太さに対する倍率 */
+const ARROW_LENGTH = 5;
+const ARROW_HALF_WIDTH = 2.5;
 
 const vertex: Point = { x: 0, y: 0 };
+const tip: Point = { x: 0, y: 0 };
 
-/** source → target の線の経路。折れ点が無ければ直線 */
-export function routeOf(
-  routes: ReadonlyMap<string, EdgeRoute>,
-  source: string,
-  target: string,
-): EdgeRoute {
-  return routes.get(edgeKey(source, target)) ?? STRAIGHT;
-}
-
-/** サービス間の接続線を、折れ点を通る折れ線で描く。複数の線を 1 つの Graphics にまとめて描画コストを抑える */
-export function drawEdge(
-  graphics: Graphics,
-  from: Point,
-  to: Point,
-  route: EdgeRoute,
-  style = EDGE_STYLE,
-): void {
-  graphics.moveTo(from.x, from.y);
-  for (let i = 1; i <= route.length + 1; i++) {
-    vertexAt(from, to, route, i, vertex);
+/**
+ * サービス間の接続線を、折れ点を通る折れ線で描く。呼び出し先の側に矢印を付けるので、互いに呼び合う
+ * サービスでは両端に付く。複数の線を 1 つの Graphics にまとめて描画コストを抑える
+ */
+function drawEdge(graphics: Graphics, path: EdgePath, { width, color, alpha }: EdgeStyle): void {
+  const last = path.route.length + 1;
+  vertexAt(path, 0, vertex);
+  graphics.moveTo(vertex.x, vertex.y);
+  for (let i = 1; i < last; i++) {
+    vertexAt(path, i, vertex);
     graphics.lineTo(vertex.x, vertex.y);
   }
-  graphics.stroke(style);
+  vertexAt(path, last, tip);
+  const length = Math.hypot(tip.x - vertex.x, tip.y - vertex.y) || 1;
+  // ノードが近すぎて線が矢印より短いときは、線の長さまで縮める
+  const arrowLength = Math.min(ARROW_LENGTH * width, length);
+  const ux = (tip.x - vertex.x) / length;
+  const uy = (tip.y - vertex.y) / length;
+  // 半透明の線と矢印が重なって濃くならないよう、線は矢印の根元で止める
+  const baseX = tip.x - ux * arrowLength;
+  const baseY = tip.y - uy * arrowLength;
+  graphics.lineTo(baseX, baseY).stroke({ width, color, alpha });
+  const sideX = -uy * ARROW_HALF_WIDTH * width;
+  const sideY = ux * ARROW_HALF_WIDTH * width;
+  graphics
+    .poly([tip.x, tip.y, baseX + sideX, baseY + sideY, baseX - sideX, baseY - sideY])
+    .fill({ color, alpha });
 }
 
 /** 全ての接続線を描き直す。選択に関わる線は強調用のレイヤーにも重ねて描く */
 export function drawEdges(
   edgeLayer: Graphics,
   highlightLayer: Graphics,
-  { graph, positions, routes }: EdgeSource,
+  source: EdgeSource,
   selection: Highlight | undefined,
 ): void {
   edgeLayer.clear();
   highlightLayer.clear();
   edgeLayer.alpha = dimsOtherEdges(selection) ? DIMMED_ALPHA : 1;
-  for (const edge of graph.edges) {
-    const from = positions.get(edge.source);
-    const to = positions.get(edge.target);
-    if (from === undefined || to === undefined) {
+  for (const edge of source.graph.edges) {
+    const path = pathOf(source, edge);
+    if (path === undefined) {
       continue;
     }
-    const route = routeOf(routes, edge.source, edge.target);
-    drawEdge(edgeLayer, from, to, route);
+    drawEdge(edgeLayer, path, EDGE_STYLE);
     if (isEdgeHighlighted(selection, edge)) {
       const isFailed = isEdgeFailed(selection, edge);
-      const style = isFailed ? FAILED_EDGE_STYLE : HIGHLIGHTED_EDGE_STYLE;
-      drawEdge(highlightLayer, from, to, route, style);
+      drawEdge(highlightLayer, path, isFailed ? FAILED_EDGE_STYLE : HIGHLIGHTED_EDGE_STYLE);
     }
   }
 }

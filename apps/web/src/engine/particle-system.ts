@@ -1,6 +1,6 @@
-import type { Container } from "pixi.js";
-import type { CommunicationEvent } from "../model/communication-event.ts";
-import { routeOf } from "./edge.ts";
+import { Container, type Texture } from "pixi.js";
+import type { CommunicationEvent, CommunicationStatus } from "../model/communication-event.ts";
+import { pathOf } from "./edge-source.ts";
 import { createGlowTexture } from "./glow-texture.ts";
 import { Particle } from "./particle.ts";
 import { ParticlePool } from "./particle-pool.ts";
@@ -9,24 +9,20 @@ import { STATUS_COLORS } from "./status-colors.ts";
 
 const MAX_ACTIVE_PARTICLES = 2000;
 
+type Flight = { particle: Particle; status: CommunicationStatus };
+
 /** 飛行中の光の玉を管理する。使い終わった玉はプールに戻して再利用する */
 export class ParticleSystem {
-  private readonly pool: ParticlePool<Particle>;
-  private readonly active = new Set<Particle>();
+  private readonly pools: Record<CommunicationStatus, ParticlePool<Particle>>;
+  private readonly active = new Set<Flight>();
   private readonly texture = createGlowTexture();
 
   constructor(layer: Container) {
-    const texture = this.texture;
-    this.pool = new ParticlePool(
-      function createParticle() {
-        const particle = new Particle(texture);
-        layer.addChild(particle.sprite);
-        return particle;
-      },
-      function resetParticle(particle) {
-        particle.reset();
-      },
-    );
+    // 後から足したほうが手前に描かれる。混んでいても、失敗が正常な通信に隠れないようにする
+    this.pools = {
+      ok: createPool(layer, this.texture, STATUS_COLORS.ok),
+      error: createPool(layer, this.texture, STATUS_COLORS.error),
+    };
   }
 
   get size(): number {
@@ -38,31 +34,29 @@ export class ParticleSystem {
     if (event.source === event.target) {
       return;
     }
-    const from = scene.positions.get(event.source);
-    const to = scene.positions.get(event.target);
-    if (from === undefined || to === undefined || this.active.size >= MAX_ACTIVE_PARTICLES) {
+    const path = pathOf(scene, event);
+    if (path === undefined || this.active.size >= MAX_ACTIVE_PARTICLES) {
       return;
     }
-    const particle = this.pool.acquire();
-    const route = routeOf(scene.routes, event.source, event.target);
-    particle.launch(from, to, route, durationMs, STATUS_COLORS[event.status]);
+    const particle = this.pools[event.status].acquire();
+    particle.launch(path, durationMs);
     particle.update(elapsedMs);
-    this.active.add(particle);
+    this.active.add({ particle, status: event.status });
   }
 
   update(deltaMs: number): void {
-    for (const particle of this.active) {
-      if (particle.update(deltaMs)) {
+    for (const flight of this.active) {
+      if (flight.particle.update(deltaMs)) {
         continue;
       }
-      this.active.delete(particle);
-      this.pool.release(particle);
+      this.active.delete(flight);
+      this.pools[flight.status].release(flight.particle);
     }
   }
 
   clear(): void {
-    for (const particle of this.active) {
-      this.pool.release(particle);
+    for (const { particle, status } of this.active) {
+      this.pools[status].release(particle);
     }
     this.active.clear();
   }
@@ -71,4 +65,19 @@ export class ParticleSystem {
   destroy(): void {
     this.texture.destroy(true);
   }
+}
+
+function createPool(parent: Container, texture: Texture, color: string): ParticlePool<Particle> {
+  const layer = new Container();
+  parent.addChild(layer);
+  return new ParticlePool(
+    function createParticle() {
+      const particle = new Particle(texture, color);
+      layer.addChild(particle.sprite);
+      return particle;
+    },
+    function resetParticle(particle) {
+      particle.reset();
+    },
+  );
 }
