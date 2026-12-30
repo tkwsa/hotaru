@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { CallEnds } from "../model/communication-event.ts";
 import { endsOf, type Grouping, UNKNOWN_HOST } from "../model/grouping.ts";
 import { SeenRoutes } from "../model/seen-routes.ts";
+import { recordKinds } from "./node-kinds.ts";
 
 type GroupingState = {
   grouping: Grouping;
@@ -28,6 +29,7 @@ export const SEEN: Readonly<Record<Grouping, SeenRoutes>> = {
 
 /** 今の通信も、過去から再生した通信も覚える */
 export function recordRoutes(ends: CallEnds): void {
+  recordKinds(ends);
   const hosts = endsOf(ends, "host");
   SEEN.service.include(ends);
   SEEN.host.include(hosts);

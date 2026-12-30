@@ -7,13 +7,6 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
-// Defaults for an Assembler. The OpenTelemetry SDKs export spans every 5
-// seconds by default, so the two ends of a call can arrive that far apart.
-const (
-	DefaultPairTimeout = 10 * time.Second
-	DefaultMaxPending  = 100_000
-)
-
 // Assembler pairs each caller span with the callee span whose parent it is,
 // and turns the pair into one communication event: the caller's service is
 // the source and the callee's service is the target. It is safe for
@@ -44,6 +37,8 @@ type Assembler struct {
 	undrawn ancestry
 	// answered outlives the spans of a call, which may be sent again.
 	answered answeredCalls
+	// reporters are the services that sent any span, even one without a caller.
+	reporters map[string]struct{}
 	// overflow counts spans dropped because maxPending was reached.
 	overflow int
 }
@@ -57,6 +52,7 @@ func NewAssembler(pairTimeout time.Duration, maxPending int) *Assembler {
 		callers:     map[spanKey]*pendingCaller{},
 		callees:     map[spanKey][]pendingCallee{},
 		undrawn:     ancestry{capacity: maxPending, parents: map[spanKey]undrawnParent{}},
+		reporters:   map[string]struct{}{},
 		answered:    newAnsweredCalls(answeredWindow, answeredCapacity),
 	}
 }
@@ -69,6 +65,7 @@ func (a *Assembler) Add(now time.Time, spans ...Span) []event.CommunicationEvent
 	defer a.mu.Unlock()
 
 	for i := range spans {
+		a.reporters[spans[i].Service] = struct{}{}
 		if spans[i].Side == SideInternal {
 			a.undrawn.add(spans[i], spans[i].ParentSpanID, now)
 		}

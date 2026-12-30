@@ -1,5 +1,6 @@
 import type { SourceStatus } from "../model/communication-source.ts";
 import type { IncidentMessages } from "./incident-messages.ts";
+import type { KindMessages } from "./kind-messages.ts";
 import type { LogMessages } from "./log-messages.ts";
 import { EN_MESSAGES } from "./messages-en.ts";
 import { JA_MESSAGES } from "./messages-ja.ts";
@@ -56,6 +57,7 @@ export type Messages = {
   incident: IncidentMessages;
   logs: LogMessages;
   places: PlaceMessages;
+  kinds: KindMessages;
   timeBar: TimeBarMessages;
   traces: {
     label: string;

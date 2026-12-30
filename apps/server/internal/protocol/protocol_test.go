@@ -70,8 +70,12 @@ func TestEncodeSnapshotMatchesFixtureAndSchema(t *testing.T) {
 		Nodes: []topology.Node{
 			{ID: "api-gateway", Label: "api-gateway"},
 			{ID: "order-service", Label: "order-service"},
+			{ID: "postgresql", Label: "postgresql", Kind: event.KindDatabase},
 		},
-		Edges: []topology.Edge{{Source: "api-gateway", Target: "order-service"}},
+		Edges: []topology.Edge{
+			{Source: "api-gateway", Target: "order-service"},
+			{Source: "order-service", Target: "postgresql"},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +110,18 @@ func TestEncodeEventMatchesFixtureAndSchema(t *testing.T) {
 	validate(t, compileSchema(t, ""), got)
 }
 
+func TestEncodeEventWithKindMatchesSchema(t *testing.T) {
+	for _, kind := range []event.Kind{event.KindDatabase, event.KindCache, event.KindMessaging, event.KindUnreported} {
+		call := failedOrder
+		call.TargetKind = kind
+		got, err := EncodeEvent(call)
+		if err != nil {
+			t.Fatal(err)
+		}
+		validate(t, compileSchema(t, ""), got)
+	}
+}
+
 func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 	counter := traffic.NewCounter()
 	ok := failedOrder
@@ -113,7 +129,7 @@ func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 	counter.Add(ok)
 	counter.Add(failedOrder)
 	counter.Add(event.CommunicationEvent{
-		Source: "order-service", Target: "postgresql", Protocol: "postgresql",
+		Source: "order-service", Target: "postgresql", TargetKind: event.KindDatabase, Protocol: "postgresql",
 		Operation: "SELECT", DurationMs: 2, Status: event.StatusOK,
 	})
 	counter.HoldBack()

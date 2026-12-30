@@ -13,8 +13,9 @@ import (
 
 // Node is a service.
 type Node struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
+	ID    string     `json:"id"`
+	Label string     `json:"label"`
+	Kind  event.Kind `json:"kind,omitempty"`
 }
 
 // Edge is a directed route from the caller to the callee.
@@ -46,12 +47,15 @@ func NewManager() *Manager {
 func (m *Manager) Observe(e event.CommunicationEvent) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, id := range []string{e.Source, e.Target} {
-		if _, ok := m.nodes[id]; !ok {
-			m.nodes[id] = Node{ID: id, Label: id}
-		}
-	}
+	m.observe(e.Source, event.KindService)
+	m.observe(e.Target, e.TargetKind)
 	m.edges[Edge{Source: e.Source, Target: e.Target}] = struct{}{}
+}
+
+func (m *Manager) observe(id string, kind event.Kind) {
+	if known, ok := m.nodes[id]; !ok || kind.Outranks(known.Kind) {
+		m.nodes[id] = Node{ID: id, Label: id, Kind: kind}
+	}
 }
 
 // Snapshot returns a copy sorted by ID, so equal topologies encode equally.

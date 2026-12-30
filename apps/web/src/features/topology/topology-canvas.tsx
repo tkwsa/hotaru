@@ -1,13 +1,20 @@
 import { useRef } from "react";
+import type { Grouping } from "../../model/grouping.ts";
+import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
 import { useRenderStats } from "./use-render-stats.ts";
 import { useTopologyRenderer } from "./use-topology-renderer.ts";
 
+/** ホストには種類が無い */
+const HOST_KINDS: NodeKinds = new Map();
+
 type TopologyCanvasProps = {
   source: GraphSource;
+  grouping: Grouping;
   selection: Highlight | undefined;
   replay: Replay | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
@@ -18,15 +25,18 @@ type TopologyCanvasProps = {
 /** PixiJS の描画領域を React に載せる。描画そのものは TopologyRenderer に任せる */
 export function TopologyCanvas({
   source,
+  grouping,
   selection,
   replay,
   onSelectionChange,
   showStats = false,
 }: TopologyCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const kinds = useNodeKinds(selectKinds);
   const { renderer, initError } = useTopologyRenderer(hostRef, source, {
     selection,
     replay,
+    kinds: grouping === "service" ? kinds : HOST_KINDS,
     onSelectionChange,
   });
   const stats = useRenderStats(renderer, showStats);

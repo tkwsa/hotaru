@@ -77,6 +77,7 @@ export function createDummyTrace(sequence: number, config: DummyTraceConfig): Co
       sourcePlace: caller?.targetPlace,
       target: route.target,
       targetPlace: place,
+      targetKind: route.targetKind,
       protocol: route.protocol,
       operation: pick(route.operations, random),
       startedAt,

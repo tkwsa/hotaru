@@ -1,5 +1,12 @@
 import type { Topology, TopologyEdge, TopologyNode } from "../model/topology.ts";
-import { field, isNonEmptyString, isObject, isString, ServerMessageError } from "./json-guards.ts";
+import {
+  field,
+  isNonEmptyString,
+  isObject,
+  isOptionalKind,
+  isString,
+  ServerMessageError,
+} from "./json-guards.ts";
 
 function parseNode(value: unknown): TopologyNode {
   if (!isObject(value)) {
@@ -8,6 +15,7 @@ function parseNode(value: unknown): TopologyNode {
   return {
     id: field(value, "id", isNonEmptyString, "a non-empty string"),
     label: field(value, "label", isString, "a string"),
+    kind: field(value, "kind", isOptionalKind, "a known kind"),
   };
 }
 

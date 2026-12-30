@@ -76,3 +76,8 @@
 .trace-backfill:empty {
   margin: 0;
 }
+
+.detail-kind {
+  margin: 4px 0 8px;
+  color: var(--wanoiro-muted);
+}

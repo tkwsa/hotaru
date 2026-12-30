@@ -10,6 +10,8 @@ type Route struct {
 	// apart, and every pair of pods would be a route of its own.
 	SourcePlace *event.Place `json:"sourcePlace,omitempty"`
 	TargetPlace *event.Place `json:"targetPlace,omitempty"`
+	// TargetKind is what the target is. Empty for a service that reports.
+	TargetKind event.Kind `json:"targetKind,omitempty"`
 	// Protocol and LastOperation are those of the latest call.
 	Protocol        string  `json:"protocol"`
 	LastOperation   string  `json:"lastOperation"`

@@ -80,3 +80,18 @@ func TestCounterDropsPlacesRatherThanCallsWhenThereAreTooMany(t *testing.T) {
 		t.Errorf("routes add up to %d of %d calls", total, report.Calls)
 	}
 }
+
+func TestTakeReportsTheBestEvidenceOfKind(t *testing.T) {
+	lost := event.CommunicationEvent{Source: "web", Target: "api", TargetKind: event.KindUnreported, Status: event.StatusOK}
+	paired := lost
+	paired.TargetKind = event.KindService
+	for _, calls := range [][]event.CommunicationEvent{{lost, paired}, {paired, lost}} {
+		c := NewCounter()
+		for _, call := range calls {
+			c.Add(call)
+		}
+		if got := c.Take().Routes; len(got) != 1 || got[0].TargetKind != event.KindService {
+			t.Errorf("Routes = %+v, want one to a service", got)
+		}
+	}
+}

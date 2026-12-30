@@ -4,6 +4,7 @@ import { edgeKey } from "../../model/topology.ts";
 import { summarizeNode } from "../../model/traffic-stats.ts";
 import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
+import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import { HostDetail } from "./host-detail.tsx";
 import { PlaceTable } from "./place-table.tsx";
 import { PeerList, TrafficTable } from "./traffic-table.tsx";
@@ -21,6 +22,7 @@ export function CommunicationDetail({ selection }: { selection: Selection }) {
 
 function NodeDetail({ nodeId }: { nodeId: string }) {
   const t = useMessages();
+  const kind = useNodeKinds(selectKinds).get(nodeId);
   const edges = useCommunicationStats(selectEdges);
   const stats = useMemo(
     function summarize() {
@@ -30,6 +32,7 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
   );
   return (
     <>
+      {kind !== undefined && <p className="detail-kind">{t.kinds[kind]}</p>}
       <section>
         <h3>{t.detail.incoming}</h3>
         <TrafficTable summary={stats.incoming} />

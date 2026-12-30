@@ -37,6 +37,9 @@ func (c *Counter) Add(e event.CommunicationEvent) {
 	route := c.routes.get(key)
 	route.lastCall = c.calls
 	route.Protocol, route.LastOperation = e.Protocol, e.Operation
+	if route.Count == 0 || e.TargetKind.Outranks(route.TargetKind) {
+		route.TargetKind = e.TargetKind
+	}
 	route.Count++
 	if e.Status == event.StatusError {
 		route.ErrorCount++

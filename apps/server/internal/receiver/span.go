@@ -48,6 +48,8 @@ type Span struct {
 	// Peer names the callee from the caller's attributes. It is used when no
 	// callee span arrives, such as for a database that is not instrumented.
 	Peer string
+	// PeerKind is what Peer is.
+	PeerKind event.Kind
 	// Terminal is true for calls whose callee never reports spans of its
 	// own (database clients), so the event need not wait for one. Only
 	// caller spans read it.

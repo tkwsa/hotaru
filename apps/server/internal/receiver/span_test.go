@@ -7,6 +7,8 @@ import (
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 	resourcepb "go.opentelemetry.io/proto/otlp/resource/v1"
 	tracepb "go.opentelemetry.io/proto/otlp/trace/v1"
+
+	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
 var (
@@ -83,6 +85,7 @@ func TestSpansFromTraces(t *testing.T) {
 		Protocol:     "http",
 		Operation:    "POST",
 		Peer:         "payments.internal",
+		PeerKind:     event.KindUnreported,
 		Start:        time.Unix(0, int64(startNano)),
 		Duration:     12 * time.Millisecond,
 		Error:        true,

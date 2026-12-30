@@ -34,24 +34,28 @@
     {
       "source": "user-service",
       "target": "postgres",
+      "targetKind": "database",
       "protocol": "postgresql",
       "operations": ["SELECT users"]
     },
     {
       "source": "order-service",
       "target": "postgres",
+      "targetKind": "database",
       "protocol": "postgresql",
       "operations": ["INSERT orders"]
     },
     {
       "source": "user-service",
       "target": "redis",
+      "targetKind": "cache",
       "protocol": "redis",
       "operations": ["GET session"]
     },
     {
       "source": "inventory-service",
       "target": "redis",
+      "targetKind": "cache",
       "protocol": "redis",
       "operations": ["DECR stock"]
     }
@@ -66,6 +70,7 @@
     {
       "source": "notification-service",
       "target": "mail-provider",
+      "targetKind": "unreported",
       "protocol": "http",
       "operations": ["POST /v1/messages"]
     }

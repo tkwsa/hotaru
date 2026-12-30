@@ -36,6 +36,8 @@ type CommunicationEvent struct {
 	// target handled it. Nil if unknown.
 	SourcePlace *Place `json:"sourcePlace,omitempty"`
 	TargetPlace *Place `json:"targetPlace,omitempty"`
+	// TargetKind is what the target is. Empty for a service that reports.
+	TargetKind Kind `json:"targetKind,omitempty"`
 
 	Protocol  string `json:"protocol"`
 	Operation string `json:"operation"`

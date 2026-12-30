@@ -1,3 +1,5 @@
+import type { PeerKind } from "./node-kind.ts";
+
 export type Point = {
   x: number;
   y: number;
@@ -6,6 +8,7 @@ export type Point = {
 export type TopologyNode = {
   id: string;
   label: string;
+  kind?: PeerKind;
 };
 
 export type TopologyEdge = {

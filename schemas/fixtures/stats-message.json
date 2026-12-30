@@ -23,6 +23,7 @@
     {
       "source": "order-service",
       "target": "postgresql",
+      "targetKind": "database",
       "protocol": "postgresql",
       "lastOperation": "SELECT",
       "count": 1,

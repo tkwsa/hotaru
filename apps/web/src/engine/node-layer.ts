@@ -1,0 +1,60 @@
+import { Container } from "pixi.js";
+import type { NodeKinds } from "../model/node-kind.ts";
+import { type Highlight, nodeEmphasis } from "../model/selection.ts";
+import type { Point, TopologyNode } from "../model/topology.ts";
+import { NodeView } from "./node.ts";
+
+/** ノードの表示をまとめて持つ。あとから足したノードにも、今の強調と種類を付ける */
+export class NodeLayer {
+  readonly container = new Container();
+  readonly views = new Map<string, NodeView>();
+  private selection: Highlight | undefined;
+  private kinds: NodeKinds = new Map();
+
+  add(node: TopologyNode, position: Point): void {
+    const view = new NodeView(node);
+    view.moveTo(position);
+    view.setEmphasis(nodeEmphasis(this.selection, node.id));
+    view.setKind(this.kinds.get(node.id));
+    this.views.set(node.id, view);
+    this.container.addChild(view.container);
+  }
+
+  clear(): void {
+    for (const view of this.views.values()) {
+      view.destroy();
+    }
+    this.views.clear();
+  }
+
+  setSelection(selection: Highlight | undefined): void {
+    this.selection = selection;
+    for (const [id, view] of this.views) {
+      view.setEmphasis(nodeEmphasis(selection, id));
+    }
+  }
+
+  setKinds(kinds: NodeKinds): void {
+    this.kinds = kinds;
+    for (const [id, view] of this.views) {
+      view.setKind(kinds.get(id));
+    }
+  }
+
+  moveTo(positions: ReadonlyMap<string, Point>): void {
+    for (const [id, view] of this.views) {
+      const point = positions.get(id);
+      if (point !== undefined) {
+        view.moveTo(point);
+      }
+    }
+  }
+
+  /** ノードの container は label にノード ID を持つ（NodeView 参照）。 */
+  idAt(target: unknown): string | undefined {
+    if (!(target instanceof Container) || target.parent !== this.container) {
+      return undefined;
+    }
+    return this.views.has(target.label) ? target.label : undefined;
+  }
+}

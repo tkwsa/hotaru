@@ -6,6 +6,13 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
+// Defaults for an Assembler. The OpenTelemetry SDKs export spans every 5
+// seconds by default, so the two ends of a call can arrive that far apart.
+const (
+	DefaultPairTimeout = 10 * time.Second
+	DefaultMaxPending  = 100_000
+)
+
 type spanKey struct {
 	traceID string
 	spanID  string

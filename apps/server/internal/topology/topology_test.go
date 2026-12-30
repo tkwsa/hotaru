@@ -39,6 +39,36 @@ func TestSnapshotIsSortedAndDeduplicated(t *testing.T) {
 	}
 }
 
+func TestSnapshotKeepsTheBestEvidenceOfKind(t *testing.T) {
+	m := NewManager()
+	to := func(source, target string, kind event.Kind) {
+		e := call(source, target)
+		e.TargetKind = kind
+		m.Observe(e)
+	}
+	to("api", "db", event.KindDatabase)
+	to("api", "db", event.KindUnreported)
+	// Its span was lost once, but it reports.
+	to("api", "stock", event.KindUnreported)
+	to("api", "stock", event.KindService)
+	to("api", "stock", event.KindUnreported)
+	// It makes calls of its own, so it reports.
+	to("api", "mail", event.KindUnreported)
+	to("mail", "smtp", event.KindUnreported)
+
+	got := map[string]event.Kind{}
+	for _, node := range m.Snapshot().Nodes {
+		got[node.ID] = node.Kind
+	}
+	want := map[string]event.Kind{
+		"api": event.KindService, "db": event.KindDatabase, "stock": event.KindService,
+		"mail": event.KindService, "smtp": event.KindUnreported,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("kinds = %v, want %v", got, want)
+	}
+}
+
 func TestSnapshotOfEmptyManagerEncodesEmptyArrays(t *testing.T) {
 	got := NewManager().Snapshot()
 	if got.Nodes == nil || got.Edges == nil {
