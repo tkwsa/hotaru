@@ -230,6 +230,12 @@ Patterns only find what they describe: a password with a space in it, or a
 person's name, gets through. Try them on your own logs first, and leave `-logs`
 off if a leak would be serious.
 
+### Run it on Cloudflare
+
+hotaru also runs on Cloudflare Workers, with no server of your own to look
+after. Cloudflare Access signs people in, and applications send traces with a
+token. See [apps/cloudflare](apps/cloudflare/README.md).
+
 ## How it works
 
 ```mermaid

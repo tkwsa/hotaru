@@ -43,6 +43,23 @@ jobs:
       - run: go -C ../../tools/nofunclit run . "$PWD"
       - run: go test -race ./...
 
+  cloudflare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: jdx/mise-action@v5
+      # The files built for WebAssembly are skipped by the server job.
+      - run: golangci-lint run ./cmd/hotaru-worker
+        working-directory: apps/server
+        env: { GOOS: js, GOARCH: wasm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hotaru/cloudflare run deploy --dry-run
+
   docker:
     runs-on: ubuntu-latest
     steps:
