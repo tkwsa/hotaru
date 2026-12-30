@@ -3,7 +3,7 @@ import type { CommunicationSource } from "../../model/communication-source.ts";
 import type { History } from "../../model/history.ts";
 import { forgetServiceRoutes } from "../../stores/grouping.ts";
 import { DEMO_FAILURES, recordDemoCall } from "../../stores/incidents.ts";
-import { forgetReports, recordLiveTraffic } from "../../stores/live-traffic.ts";
+import { followConnection, recordLiveTraffic } from "../../stores/live-traffic.ts";
 import { recordKinds, resetKinds } from "../../stores/node-kinds.ts";
 import { startRefreshing } from "../../stores/recent-traffic.ts";
 import { TRACES } from "../../stores/traces.ts";
@@ -11,8 +11,8 @@ import { TRACES } from "../../stores/traces.ts";
 /** 届いた通信を、画面の各所が読む記録に渡し続ける */
 export function useRecording(source: CommunicationSource, history: History): void {
   useEffect(
-    function forgetReportsOnClose() {
-      return source.subscribeStatus(forgetReports);
+    function followSource() {
+      return source.subscribeStatus(followConnection);
     },
     [source],
   );

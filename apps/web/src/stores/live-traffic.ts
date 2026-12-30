@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { SourceStatus } from "../model/communication-source.ts";
 import type { TrafficReport } from "../model/traffic-report.ts";
 import { useCommunicationStats } from "./communication-stats.ts";
+import { measureGap, noteReport } from "./connection-gap.ts";
 import { recordRoutes } from "./grouping.ts";
 import { reportFailures } from "./incidents.ts";
 import { forgetRecent, recordRecent } from "./recent-traffic.ts";
@@ -19,7 +20,8 @@ export const useDrawing = create<DrawingState>()(function initDrawing() {
 });
 
 /** 接続が切れたら、直近の報告から分かったことは忘れる */
-export function forgetReports(status: SourceStatus): void {
+export function followConnection(status: SourceStatus): void {
+  measureGap(status);
   if (status === "reconnecting") {
     useDrawing.setState({ reports: [] });
     reportFailures(undefined);
@@ -29,6 +31,7 @@ export function forgetReports(status: SourceStatus): void {
 
 /** 今の通信を、集計と経路に足す */
 export function recordLiveTraffic(report: TrafficReport): void {
+  noteReport();
   useCommunicationStats.getState().record(report.routes);
   recordRecent(report.routes);
   report.routes.forEach(recordRoutes);

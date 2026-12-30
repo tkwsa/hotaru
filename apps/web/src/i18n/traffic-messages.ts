@@ -7,6 +7,8 @@ export type TrafficMessages = {
   maxLatency: string;
   recent: (seconds: number) => string;
   sinceOpened: string;
+  /** 接続が切れていた時間があるとき、sinceOpened に何が入っていないか */
+  missed: (seconds: number) => string;
   /** 過去を見ているときの集計。選んだ時刻から今までに再生した分 */
   played: string;
   /** 期間の後ろに続ける、全体の状況 */
@@ -24,6 +26,17 @@ function formatRate(rate: number, locale: string): string {
   });
 }
 
+/** 桁の大きい秒数は読めないので、2 分からは分、2 時間からは時間で出す */
+function formatDuration(seconds: number, locale: string): string {
+  const [value, unit] =
+    seconds < 120
+      ? [seconds, "second"]
+      : seconds < 7200
+        ? [seconds / 60, "minute"]
+        : [seconds / 3600, "hour"];
+  return Math.round(value).toLocaleString(locale, { style: "unit", unit, unitDisplay: "long" });
+}
+
 export const EN_TRAFFIC: TrafficMessages = {
   count: "Calls",
   errors: "Errors",
@@ -34,6 +47,9 @@ export const EN_TRAFFIC: TrafficMessages = {
     return `Last ${seconds} s`;
   },
   sinceOpened: "Since opened",
+  missed(seconds) {
+    return `"Since opened" misses the calls of ${formatDuration(seconds, "en")} without a connection.`;
+  },
   played: "Played so far",
   overview(errors, calls) {
     const percent = ((errors / calls) * 100).toFixed(1);
@@ -55,6 +71,9 @@ export const JA_TRAFFIC: TrafficMessages = {
     return `直近 ${seconds} 秒`;
   },
   sinceOpened: "開いてから",
+  missed(seconds) {
+    return `接続が切れていた ${formatDuration(seconds, "ja")}の通信は、「開いてから」に入っていない。`;
+  },
   played: "再生した分",
   overview(errors, calls) {
     const percent = ((errors / calls) * 100).toFixed(1);

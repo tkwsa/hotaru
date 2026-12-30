@@ -15,12 +15,15 @@ const DefaultCapacity = 100_000
 // Store is a ring buffer of events: once full, each new event replaces the
 // oldest. It is safe for concurrent use.
 type Store struct {
-	capacity int
+	capacity  int
+	createdAt time.Time
 
 	mu      sync.RWMutex
 	entries []entry
 	// oldest is the index of the oldest event once the store is full.
 	oldest int
+	// dropped is true once an event was replaced.
+	dropped bool
 }
 
 type entry struct {
@@ -33,7 +36,7 @@ type entry struct {
 // NewStore returns a Store that keeps the latest capacity events. It keeps
 // none if capacity is 0 or less.
 func NewStore(capacity int) *Store {
-	return &Store{capacity: capacity}
+	return &Store{capacity: capacity, createdAt: time.Now()}
 }
 
 // Enabled reports whether the store keeps anything.
@@ -51,6 +54,7 @@ func (s *Store) Add(e event.CommunicationEvent, now time.Time) {
 		s.entries = append(s.entries, added)
 		return
 	}
+	s.dropped = true
 	s.entries[s.oldest] = added
 	s.oldest = (s.oldest + 1) % s.capacity
 }

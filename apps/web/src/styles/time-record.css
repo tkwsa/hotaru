@@ -1,0 +1,11 @@
+/* 帯の見出しの右端に出す、記録の始まり。狭い画面では操作の案内のほうを縮める */
+.time-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.time-record {
+  margin-left: auto;
+  color: var(--wanoiro-muted);
+  font-variant-numeric: tabular-nums;
+}

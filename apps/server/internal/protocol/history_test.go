@@ -9,10 +9,12 @@ import (
 
 func TestEncodeTimelineMatchesFixtureAndSchema(t *testing.T) {
 	got, err := EncodeTimeline(history.Timeline{
-		From:      1765713600000,
-		To:        1765713660000,
-		SettledTo: 1765713640000,
-		Buckets:   []history.Bucket{{Count: 3, Errors: 1}, {}},
+		From:         1765713600000,
+		To:           1765713660000,
+		SettledTo:    1765713640000,
+		RecordedFrom: 1765713500000,
+		Dropped:      true,
+		Buckets:      []history.Bucket{{Count: 3, Errors: 1}, {}},
 	})
 	if err != nil {
 		t.Fatal(err)

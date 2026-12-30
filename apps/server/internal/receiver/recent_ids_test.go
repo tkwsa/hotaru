@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-func TestAnsweredCallsRemembersForTheWindow(t *testing.T) {
-	c := newAnsweredCalls(time.Minute, 10)
+func TestRecentIDsRememberForTheWindow(t *testing.T) {
+	c := newRecentIDs(time.Minute, 10)
 	c.add("a", arrival)
 	c.add("b", arrival.Add(59*time.Second))
 	c.add("c", arrival.Add(time.Minute))
@@ -19,8 +19,17 @@ func TestAnsweredCallsRemembersForTheWindow(t *testing.T) {
 	}
 }
 
-func TestAnsweredCallsIsBounded(t *testing.T) {
-	c := newAnsweredCalls(time.Minute, 2)
+func TestRecentIDsForgetAfterASilence(t *testing.T) {
+	c := newRecentIDs(time.Minute, 10)
+	c.add("a", arrival)
+	c.add("b", arrival.Add(time.Hour))
+	if c.has("a") || !c.has("b") {
+		t.Error("want only the ID added after the silence")
+	}
+}
+
+func TestRecentIDsAreBounded(t *testing.T) {
+	c := newRecentIDs(time.Minute, 2)
 	for _, id := range []string{"a", "b", "c", "d", "e"} {
 		c.add(id, arrival)
 	}

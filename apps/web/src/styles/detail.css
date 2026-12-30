@@ -81,3 +81,8 @@
   margin: 4px 0 8px;
   color: var(--wanoiro-muted);
 }
+
+.detail-note {
+  margin: 12px 0 0;
+  color: var(--wanoiro-muted);
+}

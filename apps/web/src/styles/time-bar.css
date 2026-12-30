@@ -27,8 +27,8 @@
   white-space: nowrap;
 }
 
-/* 狭い画面で縮むのは、省略できる警告だけにする */
-.time-controls > :not(.time-warning) {
+/* 狭い画面で縮むのは、省略できる警告と操作の案内だけにする */
+.time-controls > :not(.time-warning, .time-hint) {
   flex: none;
 }
 

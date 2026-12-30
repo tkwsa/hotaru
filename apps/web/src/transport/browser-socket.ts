@@ -30,9 +30,13 @@ export function openBrowserSocket(url: string, handlers: SocketHandlers): Socket
   return socket;
 }
 
-/** 再接続の待ち時間。失敗が続くほど倍にして上限で止める。 */
+/**
+ * 再接続の待ち時間。失敗が続くほど倍にして上限で止める。
+ * サーバーが再起動したときに全員が同時につなぎに来ないよう、その半分から全部までの間でばらつかせる。
+ */
 export function reconnectDelayMs(attempt: number, minMs = 500, maxMs = 10_000): number {
-  return Math.min(maxMs, minMs * 2 ** attempt);
+  const longest = Math.min(maxMs, minMs * 2 ** attempt);
+  return (longest / 2) * (1 + Math.random());
 }
 
 /**

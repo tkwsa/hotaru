@@ -2,6 +2,8 @@
   "from": 1765713600000,
   "to": 1765713660000,
   "settledTo": 1765713640000,
+  "recordedFrom": 1765713500000,
+  "dropped": true,
   "buckets": [
     {
       "count": 3,

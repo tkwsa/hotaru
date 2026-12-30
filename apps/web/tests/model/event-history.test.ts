@@ -57,9 +57,15 @@ describe("createEventHistory", () => {
 
   it("starts the timeline at the oldest call it still keeps", async () => {
     const events = [call("a1", NOW - 60_000), call("a2", NOW - 40_000), call("a3", NOW - 20_000)];
-    expect((await historyOf(events).fetchTimeline()).from).toBe(NOW - 60_000);
+    const all = await historyOf(events).fetchTimeline();
+    expect(all).toMatchObject({ from: NOW - 60_000, dropped: false, recordedFrom: NOW });
     const full = historyOf(events, 2);
-    expect((await full.fetchTimeline()).from).toBe(NOW - 40_000);
+    const kept = NOW - 40_000;
+    expect(await full.fetchTimeline()).toMatchObject({
+      from: kept,
+      dropped: true,
+      recordedFrom: kept,
+    });
     expect(ids(await full.findTraceEvents("trace-a"))).toEqual(["a2", "a3"]);
   });
 
