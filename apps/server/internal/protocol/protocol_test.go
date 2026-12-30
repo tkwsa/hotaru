@@ -11,6 +11,7 @@ import (
 
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
+	"github.com/tkwsa/hotaru/apps/server/internal/traffic"
 )
 
 // The fixtures are shared with the TypeScript tests in apps/web, so these
@@ -101,6 +102,31 @@ func TestEncodeEventMatchesFixtureAndSchema(t *testing.T) {
 	}
 	assertSameJSON(t, got, readFixture(t, "event-message.json"))
 	validate(t, compileSchema(t, ""), got)
+}
+
+func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
+	counter := traffic.NewCounter()
+	ok := failedOrder
+	ok.Status, ok.DurationMs = event.StatusOK, 30
+	counter.Add(ok)
+	counter.Add(failedOrder)
+	counter.Add(event.CommunicationEvent{
+		Source: "order-service", Target: "postgresql", Protocol: "postgresql",
+		Operation: "SELECT", DurationMs: 2, Status: event.StatusOK,
+	})
+	counter.HoldBack()
+	got, err := EncodeStats(counter.Take())
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertSameJSON(t, got, readFixture(t, "stats-message.json"))
+	validate(t, compileSchema(t, ""), got)
+
+	empty, err := EncodeStats(counter.Take())
+	if err != nil {
+		t.Fatal(err)
+	}
+	validate(t, compileSchema(t, ""), empty)
 }
 
 func TestEncodeTraceMatchesFixtureAndSchema(t *testing.T) {

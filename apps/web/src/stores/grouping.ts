@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { CommunicationEvent } from "../model/communication-event.ts";
+import type { CallEnds } from "../model/communication-event.ts";
 import { endsOf, type Grouping, UNKNOWN_HOST } from "../model/grouping.ts";
 import { SeenRoutes } from "../model/seen-routes.ts";
 
@@ -27,9 +27,9 @@ export const SEEN: Readonly<Record<Grouping, SeenRoutes>> = {
 };
 
 /** 今の通信も、過去から再生した通信も覚える */
-export function recordRoutes(event: CommunicationEvent): void {
-  const hosts = endsOf(event, "host");
-  SEEN.service.include(event);
+export function recordRoutes(ends: CallEnds): void {
+  const hosts = endsOf(ends, "host");
+  SEEN.service.include(ends);
   SEEN.host.include(hosts);
   const isKnown = hosts.source !== UNKNOWN_HOST || hosts.target !== UNKNOWN_HOST;
   if (isKnown && !useGrouping.getState().hasHosts) {

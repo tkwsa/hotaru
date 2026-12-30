@@ -1,4 +1,4 @@
-import type { CommunicationEvent, Place } from "./communication-event.ts";
+import type { CallEnds, CommunicationEvent, Place } from "./communication-event.ts";
 import type { Replay, ReplayStep } from "./replay.ts";
 import { type Highlight, isEdgeHighlighted, type Selection } from "./selection.ts";
 import type { TopologyEdge } from "./topology.ts";
@@ -14,8 +14,8 @@ export function hostOf(place: Place | undefined): string {
 }
 
 /** グラフに描くときの、通信の両端のノード */
-export function endsOf(event: CommunicationEvent, grouping: Grouping): TopologyEdge {
-  const { source, target, sourcePlace, targetPlace } = event;
+export function endsOf(call: CallEnds, grouping: Grouping): TopologyEdge {
+  const { source, target, sourcePlace, targetPlace } = call;
   return grouping === "service"
     ? { source, target }
     : { source: hostOf(sourcePlace), target: hostOf(targetPlace) };

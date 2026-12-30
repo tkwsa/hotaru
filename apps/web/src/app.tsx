@@ -10,15 +10,9 @@ import { useGroupedReplay } from "./features/topology/use-grouped-replay.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
 import { selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
-import { selectRecord, useCommunicationStats } from "./stores/communication-stats.ts";
-import {
-  forgetServiceRoutes,
-  recordRoutes,
-  SEEN,
-  selectGrouping,
-  useGrouping,
-} from "./stores/grouping.ts";
+import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
 import { INCIDENTS } from "./stores/incidents.ts";
+import { forgetDrawing, recordLiveTraffic } from "./stores/live-traffic.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
@@ -45,17 +39,16 @@ export function App() {
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident(inspector.highlight, grouping);
   const [status, setStatus] = useState<SourceStatus>();
-  const recordEvent = useCommunicationStats(selectRecord);
 
   useEffect(function followStatus() {
     return SOURCE.subscribeStatus(setStatus);
   }, []);
-  useEffect(
-    function recordStats() {
-      return SOURCE.subscribeEvents(recordEvent);
-    },
-    [recordEvent],
-  );
+  useEffect(function forgetDrawingOnClose() {
+    return SOURCE.subscribeStatus(forgetDrawing);
+  }, []);
+  useEffect(function recordTraffic() {
+    return SOURCE.subscribeTraffic(recordLiveTraffic);
+  }, []);
   useEffect(function recordTraces() {
     return SOURCE.subscribeEvents(TRACES.record);
   }, []);
@@ -64,9 +57,6 @@ export function App() {
   }, []);
   useEffect(function followSnapshots() {
     return SOURCE.subscribeTopology(forgetServiceRoutes);
-  }, []);
-  useEffect(function recordSeenRoutes() {
-    return SOURCE.subscribeEvents(recordRoutes);
   }, []);
   useEffect(function recordHistory() {
     return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);

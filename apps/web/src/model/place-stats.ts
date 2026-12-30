@@ -1,5 +1,6 @@
-import type { CommunicationEvent, Place } from "./communication-event.ts";
+import type { Place } from "./communication-event.ts";
 import { compareFailures, type FailureCount } from "./failure-ranking.ts";
+import type { RouteTraffic } from "./traffic-report.ts";
 
 /** 1 つの場所で受けた通信の集計 */
 export type PlaceStats = FailureCount & {
@@ -14,31 +15,26 @@ export type Places = ReadonlyMap<string, PlaceStats>;
  * 同時に動く台数より小さいと、動いている場所まで捨てて数え直しになる。
  */
 const MAX_PLACES = 1000;
-export const NO_PLACES: Places = new Map();
 
 function keyOf(place: Place | undefined): string {
   return `${place?.instance ?? ""}\u0000${place?.host ?? ""}`;
 }
 
-/** 通信 1 件を足し込む。React が変化を検知できるよう新しい Map を返す */
-export function recordPlace(places: Places, { targetPlace, status }: CommunicationEvent): Places {
-  const key = keyOf(targetPlace);
+/** 通信を places に足し込む */
+export function addPlace(places: Map<string, PlaceStats>, traffic: RouteTraffic): void {
+  const key = keyOf(traffic.targetPlace);
   const current = places.get(key);
-  const next = new Map(places);
   // 最近使った場所を後ろに置き、上限を超えたら先頭から捨てる
-  next.delete(key);
-  next.set(key, {
-    place: targetPlace,
-    count: (current?.count ?? 0) + 1,
-    errorCount: (current?.errorCount ?? 0) + (status === "error" ? 1 : 0),
+  places.delete(key);
+  places.set(key, {
+    place: traffic.targetPlace,
+    count: (current?.count ?? 0) + traffic.count,
+    errorCount: (current?.errorCount ?? 0) + traffic.errorCount,
   });
-  for (const oldest of next.keys()) {
-    if (next.size <= MAX_PLACES) {
-      break;
-    }
-    next.delete(oldest);
+  if (places.size > MAX_PLACES) {
+    const [oldest = key] = places.keys();
+    places.delete(oldest);
   }
-  return next;
 }
 
 /** 経路ごとの集計を、サービス全体にまとめる。場所が 1 つも分からなければ空 */

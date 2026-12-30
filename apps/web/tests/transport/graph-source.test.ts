@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
 import { SeenRoutes } from "../../src/model/seen-routes.ts";
 import type { Topology } from "../../src/model/topology.ts";
+import { reportOf } from "../../src/model/traffic-report.ts";
 import { forgetServiceRoutes, recordRoutes, SEEN, useGrouping } from "../../src/stores/grouping.ts";
 import { playPast, showPast } from "../../src/stores/past-view.ts";
 import { createHostSource, createServiceSource } from "../../src/transport/graph-source.ts";
@@ -30,7 +31,7 @@ function call(source: string, target: string, from?: string, to?: string): Commu
 function connect() {
   const live = new SourceHub("open", { retain() {}, release() {} });
   live.subscribeTopology(forgetServiceRoutes);
-  live.subscribeEvents(recordRoutes);
+  live.subscribeTraffic(({ routes }) => routes.forEach(recordRoutes));
   return { live, view: new ViewSource(live) };
 }
 
@@ -49,7 +50,7 @@ describe("createServiceSource", () => {
     const { live, view } = connect();
     const graph = createServiceSource(view, SEEN.service);
     live.publishTopology(EMPTY);
-    live.publishEvent(call("web", "api"));
+    live.publishTraffic(reportOf(call("web", "api")));
     const seen: Topology[] = [];
     graph.subscribeTopology((topology) => seen.push(topology));
     expect(seen[0]?.edges).toEqual([{ source: "web", target: "api" }]);
@@ -65,8 +66,8 @@ describe("createServiceSource", () => {
 describe("createHostSource", () => {
   it("starts with every host seen and follows the view, live or past", () => {
     const { live, view } = connect();
-    live.publishEvent(call("web", "api", "node-a", "node-b"));
-    live.publishEvent(call("api", "db", "node-c", "node-c"));
+    live.publishTraffic(reportOf(call("web", "api", "node-a", "node-b")));
+    live.publishTraffic(reportOf(call("api", "db", "node-c", "node-c")));
     const graph = createHostSource(view, SEEN.host);
     const topologies: Topology[] = [];
     graph.subscribeTopology((topology) => topologies.push(topology));
@@ -83,10 +84,25 @@ describe("createHostSource", () => {
   });
 });
 
+describe("subscribeRoutes", () => {
+  it("tells the routes that were never drawn, but not while the past is shown", () => {
+    const { live, view } = connect();
+    const services: unknown[] = [];
+    const hosts: unknown[] = [];
+    createServiceSource(view, SEEN.service).subscribeRoutes((route) => services.push(route.target));
+    createHostSource(view, SEEN.host).subscribeRoutes((route) => hosts.push(route));
+    live.publishTraffic(reportOf(call("web", "api", "node-a", "node-b")));
+    view.showPast();
+    live.publishTraffic(reportOf(call("web", "db")));
+    expect(services).toEqual(["api"]);
+    expect(hosts).toEqual([{ source: "node-a", target: "node-b" }]);
+  });
+});
+
 describe("hasHosts", () => {
   it("turns on once a host is known, also from the past", () => {
     const { live, view } = connect();
-    live.publishEvent(call("web", "api"));
+    live.publishTraffic(reportOf(call("web", "api")));
     expect(useGrouping.getState().hasHosts).toBe(false);
     showPast(view);
     playPast(view, [call("web", "api", undefined, "node-b")]);

@@ -1,6 +1,7 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
 import type { CommunicationSource, SourceStatus } from "../model/communication-source.ts";
 import type { Topology } from "../model/topology.ts";
+import type { TrafficReport } from "../model/traffic-report.ts";
 import { ListenerSet } from "./listener-set.ts";
 
 export type SourceHubHooks = {
@@ -16,12 +17,14 @@ export type SourceHubHooks = {
  */
 export class SourceHub implements CommunicationSource {
   private readonly events = new ListenerSet<CommunicationEvent>();
+  private readonly reports = new ListenerSet<TrafficReport>();
   private readonly topologies = new ListenerSet<Topology>();
   private readonly statuses = new ListenerSet<SourceStatus>();
   private readonly hooks: SourceHubHooks;
   // 購読の関数は this を束縛して公開する。CommunicationSource はプロパティの型なので、
   // `const { subscribeStatus } = source` のように取り出して呼ばれても動くようにする
   readonly subscribeEvents = this.addEventListener.bind(this);
+  readonly subscribeTraffic = this.addTrafficListener.bind(this);
   readonly subscribeTopology = this.addTopologyListener.bind(this);
   readonly subscribeStatus = this.addStatusListener.bind(this);
   private status: SourceStatus;
@@ -33,11 +36,17 @@ export class SourceHub implements CommunicationSource {
   }
 
   get subscriberCount(): number {
-    return this.events.size + this.topologies.size + this.statuses.size;
+    return this.events.size + this.reports.size + this.topologies.size + this.statuses.size;
   }
 
   private addEventListener(listener: (event: CommunicationEvent) => void): () => void {
     const unsubscribe = this.events.add(listener, this.hooks.release);
+    this.hooks.retain();
+    return unsubscribe;
+  }
+
+  private addTrafficListener(listener: (report: TrafficReport) => void): () => void {
+    const unsubscribe = this.reports.add(listener, this.hooks.release);
     this.hooks.retain();
     return unsubscribe;
   }
@@ -68,6 +77,10 @@ export class SourceHub implements CommunicationSource {
   publishTopology(topology: Topology): void {
     this.topology = topology;
     this.topologies.emit(topology);
+  }
+
+  publishTraffic(report: TrafficReport): void {
+    this.reports.emit(report);
   }
 
   publishEvent(event: CommunicationEvent): void {

@@ -12,6 +12,9 @@ export const JA_MESSAGES: Messages = {
     open: "サーバーから受信中",
     reconnecting: "サーバーとの接続が切れた。再接続中…",
   },
+  drawnPart(percent) {
+    return `混雑中: 光の玉は約 ${percent}%、件数は全件`;
+  },
   hint: "ホイールでズーム / ドラッグで移動 / クリックで詳細",
   touchHint: "2 本指でズーム / ドラッグで移動 / タップで詳細",
   languageSwitch: "言語",

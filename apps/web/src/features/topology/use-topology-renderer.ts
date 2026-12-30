@@ -81,9 +81,11 @@ export function useTopologyRenderer(
       // イベントが反映前の古いグラフに描かれ、遅れて来たトポロジーのリセットで消えてしまう
       const stopTopology = source.subscribeTopology(renderer.setTopology.bind(renderer));
       const stopEvents = source.subscribeEvents(renderer.emit.bind(renderer));
+      const stopRoutes = source.subscribeRoutes(renderer.include);
       const stopJumps = source.subscribeJumps(renderer.clearTraffic.bind(renderer));
       return function disconnectSource() {
         stopJumps();
+        stopRoutes();
         stopEvents();
         stopTopology();
       };

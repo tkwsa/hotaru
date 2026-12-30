@@ -29,6 +29,9 @@ func (r *Receiver) send(e event.CommunicationEvent, now time.Time) {
 	}
 	if !r.limiter.allow(now) {
 		r.limited.Add(1)
+		if r.holdBack != nil {
+			r.holdBack(e)
+		}
 		return
 	}
 	if err := r.publish(e); err != nil {

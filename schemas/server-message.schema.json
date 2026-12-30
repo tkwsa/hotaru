@@ -2,8 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tkwsa/hotaru/schemas/server-message.schema.json",
   "title": "ServerMessage",
-  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse, TimelineResponse, EventsResponse and LogsResponse are not WebSocket messages but the bodies of GET /api/traces/{id}, /api/timeline, /api/events and /api/logs.",
-  "oneOf": [{ "$ref": "#/$defs/SnapshotMessage" }, { "$ref": "#/$defs/EventMessage" }],
+  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events, and stats once a second, follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse, TimelineResponse, EventsResponse and LogsResponse are not WebSocket messages but the bodies of GET /api/traces/{id}, /api/timeline, /api/events and /api/logs.",
+  "oneOf": [
+    { "$ref": "#/$defs/SnapshotMessage" },
+    { "$ref": "#/$defs/EventMessage" },
+    { "$ref": "#/$defs/StatsMessage" }
+  ],
   "$defs": {
     "SnapshotMessage": {
       "type": "object",
@@ -21,6 +25,55 @@
       "properties": {
         "type": { "const": "event" },
         "event": { "$ref": "#/$defs/CommunicationEvent" }
+      }
+    },
+    "StatsMessage": {
+      "description": "The calls the server took since the stats before, including those it did not send as events.",
+      "type": "object",
+      "required": ["type", "calls", "heldBack", "routes"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "stats" },
+        "calls": { "type": "integer", "minimum": 0 },
+        "heldBack": {
+          "description": "How many calls were not sent as events, to spare the browsers.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "routes": { "type": "array", "items": { "$ref": "#/$defs/RouteTraffic" } }
+      }
+    },
+    "RouteTraffic": {
+      "description": "The calls from one service on one host to another in one place.",
+      "type": "object",
+      "required": [
+        "source",
+        "target",
+        "protocol",
+        "lastOperation",
+        "count",
+        "errorCount",
+        "totalDurationMs",
+        "maxDurationMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "sourcePlace": {
+          "description": "Only the host. Absent if the source did not report it.",
+          "$ref": "#/$defs/Place"
+        },
+        "targetPlace": {
+          "description": "Absent if the target did not report it.",
+          "$ref": "#/$defs/Place"
+        },
+        "protocol": { "type": "string" },
+        "lastOperation": { "type": "string" },
+        "count": { "type": "integer", "minimum": 1 },
+        "errorCount": { "type": "integer", "minimum": 0 },
+        "totalDurationMs": { "type": "number", "minimum": 0 },
+        "maxDurationMs": { "type": "number", "minimum": 0 }
       }
     },
     "TraceResponse": {

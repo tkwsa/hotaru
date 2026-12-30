@@ -21,6 +21,18 @@ describe("createDemoSource", () => {
     expect(status).toHaveBeenCalledWith("demo");
   });
 
+  it("reports every event as traffic", () => {
+    const source = createDemoSource();
+    const events = vi.fn();
+    const traffic = vi.fn();
+    source.subscribeEvents(events);
+    source.subscribeTraffic(traffic);
+    vi.advanceTimersByTime(1000);
+    expect(traffic.mock.calls.length).toBeGreaterThan(0);
+    expect(traffic).toHaveBeenCalledTimes(events.mock.calls.length);
+    expect(traffic).toHaveBeenCalledWith(expect.objectContaining({ calls: 1, heldBack: 0 }));
+  });
+
   it("streams dummy events until unsubscribed", () => {
     const source = createDemoSource();
     const events = vi.fn();

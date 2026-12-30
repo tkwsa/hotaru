@@ -10,14 +10,16 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 )
 
-// Record normalizes e and keeps it in the history. It is separate from
-// Publish because a producer may hold back events to spare the browsers, and
-// the history should have those too.
+// Record normalizes e, counts it, and keeps it in the topology and the history.
+// It is separate from Publish because a producer may hold back events to spare
+// the browsers, and all of these should have those too.
 func (s *Server) Record(e event.CommunicationEvent) error {
 	normalized, err := event.Normalize(e)
 	if err != nil {
 		return err
 	}
+	s.topology.Observe(normalized)
+	s.traffic.Add(normalized)
 	s.history.Add(normalized, time.Now())
 	return nil
 }

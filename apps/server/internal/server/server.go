@@ -12,6 +12,7 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/logs"
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 	"github.com/tkwsa/hotaru/apps/server/internal/topology"
+	"github.com/tkwsa/hotaru/apps/server/internal/traffic"
 	"github.com/tkwsa/hotaru/apps/server/internal/websocket"
 )
 
@@ -21,6 +22,7 @@ const healthPath = "/healthz"
 // browsers.
 type Server struct {
 	topology *topology.Manager
+	traffic  *traffic.Counter
 	hub      *websocket.Hub
 	history  *history.Store
 	logs     *logs.Store
@@ -38,6 +40,7 @@ func New(opts Options) *Server {
 	}
 	s := &Server{
 		topology:       topology.NewManager(),
+		traffic:        traffic.NewCounter(),
 		hub:            websocket.NewHub(websocket.DefaultBufferSize),
 		history:        history.NewStore(opts.HistorySize),
 		logs:           logs.NewStore(opts.LogsSize),
@@ -73,7 +76,7 @@ func healthz(w http.ResponseWriter, _ *http.Request) {
 // the web UI.
 func (s *Server) Handler() http.Handler { return s.handler }
 
-// Publish normalizes e, records its route and sends it to every browser.
+// Publish normalizes e and sends it to every browser to draw. Record it first.
 func (s *Server) Publish(e event.CommunicationEvent) error {
 	normalized, err := event.Normalize(e)
 	if err != nil {
@@ -83,8 +86,6 @@ func (s *Server) Publish(e event.CommunicationEvent) error {
 	if err != nil {
 		return err
 	}
-	// Record the route only for events that reach the browsers.
-	s.topology.Observe(normalized)
 	s.hub.Broadcast(msg)
 	return nil
 }

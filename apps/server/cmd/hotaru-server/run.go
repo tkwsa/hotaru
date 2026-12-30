@@ -32,9 +32,10 @@ func run(cfg config, logger *slog.Logger) error {
 		MCP:            cfg.mcp,
 		Logger:         logger,
 	})
+	go srv.Run(ctx)
 	httpServers := []*http.Server{newHTTPServer(cfg.addr, srv.Handler())}
 	if cfg.otlpAddr != "" {
-		opts := receiver.Options{Record: srv.Record, Publish: srv.Publish, Logger: logger}
+		opts := receiver.Options{Record: srv.Record, Publish: srv.Publish, HoldBack: srv.HoldBack, Logger: logger}
 		if cfg.logs > 0 {
 			opts.RecordLog = srv.RecordLog
 		}

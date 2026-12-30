@@ -12,6 +12,9 @@ export const EN_MESSAGES: Messages = {
     open: "Receiving from the server",
     reconnecting: "Lost the connection to the server. Reconnecting…",
   },
+  drawnPart(percent) {
+    return `Busy: about ${percent}% of calls drawn, all counted`;
+  },
   hint: "Scroll to zoom / drag to move / click for details",
   touchHint: "Pinch to zoom / drag to move / tap for details",
   languageSwitch: "Language",

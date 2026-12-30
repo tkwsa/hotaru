@@ -11,7 +11,8 @@ import { servicesOn } from "../../src/model/host-stats.ts";
 import { createReplay } from "../../src/model/replay.ts";
 import { addToTrace, createTrace } from "../../src/model/trace.ts";
 import { buildTimeline } from "../../src/model/trace-timeline.ts";
-import { type EdgeStats, recordEvent } from "../../src/model/traffic-stats.ts";
+import { trafficOf } from "../../src/model/traffic-report.ts";
+import { recordTraffic } from "../../src/model/traffic-stats.ts";
 
 function call(overrides: Partial<CommunicationEvent> = {}): CommunicationEvent {
   return {
@@ -74,7 +75,7 @@ describe("servicesOn", () => {
       call({ target: "mail", status: "error" }),
       call({ target: "db", targetPlace: undefined }),
     ];
-    const edges = events.reduce<ReadonlyMap<string, EdgeStats>>(recordEvent, new Map());
+    const edges = recordTraffic(new Map(), events.map(trafficOf));
     expect(servicesOn(edges.values(), "node-b")).toEqual([
       { service: "mail", count: 1, errorCount: 1 },
       { service: "api", count: 2, errorCount: 0 },

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
 import { edgeKey } from "../../src/model/topology.ts";
-import { type EdgeStats, recordEvent, summarizeNode } from "../../src/model/traffic-stats.ts";
+import { trafficOf } from "../../src/model/traffic-report.ts";
+import { type EdgeStats, recordTraffic, summarizeNode } from "../../src/model/traffic-stats.ts";
 
 function event(overrides: Partial<CommunicationEvent>): CommunicationEvent {
   return {
@@ -20,10 +21,10 @@ function event(overrides: Partial<CommunicationEvent>): CommunicationEvent {
 }
 
 function record(events: CommunicationEvent[]): ReadonlyMap<string, EdgeStats> {
-  return events.reduce<ReadonlyMap<string, EdgeStats>>(recordEvent, new Map());
+  return recordTraffic(new Map(), events.map(trafficOf));
 }
 
-describe("recordEvent", () => {
+describe("recordTraffic", () => {
   it("accumulates traffic per route", () => {
     const edges = record([
       event({ durationMs: 10 }),
@@ -43,11 +44,20 @@ describe("recordEvent", () => {
     });
   });
 
-  it("returns a new map without mutating the input", () => {
-    const before = new Map<string, EdgeStats>();
-    const after = recordEvent(before, event({}));
-    expect(after).not.toBe(before);
-    expect(before.size).toBe(0);
+  it("adds to what was there without mutating it, and leaves other routes as they are", () => {
+    const place = { host: "node-a" };
+    const before = record([event({ targetPlace: place }), event({ target: "c" })]);
+    const traffic = { ...trafficOf(event({ targetPlace: place })), count: 5, errorCount: 2 };
+    const after = recordTraffic(before, [traffic, traffic]);
+    expect(before.get(edgeKey("a", "b"))).toMatchObject({ count: 1, errorCount: 0 });
+    expect([...(before.get(edgeKey("a", "b"))?.places.values() ?? [])]).toEqual([
+      { place, count: 1, errorCount: 0 },
+    ]);
+    expect(after.get(edgeKey("a", "b"))).toMatchObject({ count: 11, errorCount: 4 });
+    expect([...(after.get(edgeKey("a", "b"))?.places.values() ?? [])]).toEqual([
+      { place, count: 11, errorCount: 4 },
+    ]);
+    expect(after.get(edgeKey("a", "c"))).toBe(before.get(edgeKey("a", "c")));
   });
 });
 

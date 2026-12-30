@@ -42,7 +42,7 @@ func TestBrowserGetsSnapshotThenEvents(t *testing.T) {
 	defer cancel()
 
 	s := New(Options{})
-	if err := s.Publish(call("1", "web", "api")); err != nil {
+	if err := s.Record(call("1", "web", "api")); err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(s.Handler())
@@ -67,10 +67,13 @@ func TestBrowserGetsSnapshotThenEvents(t *testing.T) {
 	}
 }
 
-func TestPublishRejectsInvalidEvents(t *testing.T) {
+func TestRejectsInvalidEvents(t *testing.T) {
 	s := New(Options{})
 	if err := s.Publish(call("1", "", "api")); !errors.Is(err, event.ErrInvalid) {
 		t.Errorf("Publish() error = %v, want ErrInvalid", err)
+	}
+	if err := s.Record(call("1", "", "api")); !errors.Is(err, event.ErrInvalid) {
+		t.Errorf("Record() error = %v, want ErrInvalid", err)
 	}
 	if got := s.topology.Snapshot(); len(got.Nodes) != 0 {
 		t.Errorf("invalid event changed the topology: %+v", got)

@@ -1,5 +1,6 @@
-import type { CommunicationEvent } from "../model/communication-event.ts";
+import type { CallEnds, CommunicationEvent } from "../model/communication-event.ts";
 import type { CommunicationSource } from "../model/communication-source.ts";
+import type { TrafficReport } from "../model/traffic-report.ts";
 import { ListenerSet } from "./listener-set.ts";
 
 /**
@@ -8,6 +9,7 @@ import { ListenerSet } from "./listener-set.ts";
  */
 export class ViewSource implements CommunicationSource {
   readonly subscribeTopology: CommunicationSource["subscribeTopology"];
+  readonly subscribeTraffic: CommunicationSource["subscribeTraffic"];
   readonly subscribeStatus: CommunicationSource["subscribeStatus"];
   readonly subscribeEvents = this.addEventListener.bind(this);
   private readonly live: CommunicationSource;
@@ -18,6 +20,7 @@ export class ViewSource implements CommunicationSource {
   constructor(live: CommunicationSource) {
     this.live = live;
     this.subscribeTopology = live.subscribeTopology;
+    this.subscribeTraffic = live.subscribeTraffic;
     this.subscribeStatus = live.subscribeStatus;
   }
 
@@ -25,6 +28,18 @@ export class ViewSource implements CommunicationSource {
     const passLive = this.passLive.bind(this, listener);
     const stopLive = this.live.subscribeEvents(passLive);
     return this.pastEvents.add(listener, stopLive);
+  }
+
+  /** 今の通信の経路。間引かれて 1 件も届かなかったものも含む。過去を見ているあいだは流さない */
+  subscribeRoutes(listener: (ends: CallEnds) => void): () => void {
+    const passRoutes = this.passRoutes.bind(this, listener);
+    return this.live.subscribeTraffic(passRoutes);
+  }
+
+  private passRoutes(listener: (ends: CallEnds) => void, { routes }: TrafficReport): void {
+    if (!this.isPast) {
+      routes.forEach(listener);
+    }
   }
 
   private passLive(listener: (event: CommunicationEvent) => void, event: CommunicationEvent): void {
