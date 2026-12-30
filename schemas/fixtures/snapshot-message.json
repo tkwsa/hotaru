@@ -3,8 +3,12 @@
   "topology": {
     "nodes": [
       { "id": "api-gateway", "label": "api-gateway" },
-      { "id": "order-service", "label": "order-service" }
+      { "id": "order-service", "label": "order-service" },
+      { "id": "postgresql", "label": "postgresql", "kind": "database" }
     ],
-    "edges": [{ "source": "api-gateway", "target": "order-service" }]
+    "edges": [
+      { "source": "api-gateway", "target": "order-service" },
+      { "source": "order-service", "target": "postgresql" }
+    ]
   }
 }

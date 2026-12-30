@@ -13,6 +13,7 @@ import type { Selection } from "./model/selection.ts";
 import { forgetServiceRoutes, SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
 import { DEMO_FAILURES, recordDemoCall } from "./stores/incidents.ts";
 import { forgetReports, recordLiveTraffic } from "./stores/live-traffic.ts";
+import { resetKinds } from "./stores/node-kinds.ts";
 import { TRACES } from "./stores/traces.ts";
 import { createCommunicationSource } from "./transport/create-source.ts";
 import { createHostSource, createServiceSource } from "./transport/graph-source.ts";
@@ -58,6 +59,9 @@ export function App() {
   useEffect(function followSnapshots() {
     return SOURCE.subscribeTopology(forgetServiceRoutes);
   }, []);
+  useEffect(function followKinds() {
+    return SOURCE.subscribeTopology(resetKinds);
+  }, []);
   useEffect(function recordHistory() {
     return HISTORY.record && SOURCE.subscribeEvents(HISTORY.record);
   }, []);
@@ -70,6 +74,7 @@ export function App() {
     <main className="app">
       <TopologyCanvas
         source={GRAPHS[grouping]}
+        grouping={grouping}
         selection={highlight}
         replay={replay}
         onSelectionChange={selectOnGraph}

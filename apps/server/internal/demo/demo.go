@@ -63,6 +63,7 @@ func (g *Generator) Next() event.CommunicationEvent {
 		SpanID:     fmt.Sprintf("%016x", g.rand.Uint64()),
 		Source:     route.Source,
 		Target:     route.Target,
+		TargetKind: route.TargetKind,
 		Protocol:   route.Protocol,
 		Operation:  route.Operations[g.rand.IntN(len(route.Operations))],
 		StartedAt:  g.now().UnixMilli(),

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { RenderStats, TopologyRenderer } from "../../engine/renderer.ts";
+import type { RenderStats } from "../../engine/render-stats.ts";
+import type { TopologyRenderer } from "../../engine/renderer.ts";
 
 const STATS_INTERVAL_MS = 500;
 

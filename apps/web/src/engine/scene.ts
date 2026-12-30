@@ -1,9 +1,9 @@
 import { Container, Graphics } from "pixi.js";
-import { type Highlight, nodeEmphasis } from "../model/selection.ts";
+import type { Highlight } from "../model/selection.ts";
 import type { Point, Topology } from "../model/topology.ts";
 import type { EdgeRoute } from "./bend.ts";
 import { drawEdges } from "./edge.ts";
-import { NodeView } from "./node.ts";
+import { NodeLayer } from "./node-layer.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 
 /**
@@ -17,15 +17,22 @@ export class Scene {
   readonly positions = new Map<string, Point>();
   /** 接続線の折れ点（キーは edgeKey）。無い線は直線で描く */
   routes: ReadonlyMap<string, EdgeRoute> = new Map();
-  readonly nodeViews = new Map<string, NodeView>();
-  private readonly nodeLayer = new Container();
+  private readonly nodes = new NodeLayer();
+  readonly nodeViews = this.nodes.views;
+  readonly setKinds = this.nodes.setKinds.bind(this.nodes);
+  readonly nodeIdAt = this.nodes.idAt.bind(this.nodes);
   private readonly edgeLayer = new Graphics();
   private readonly highlightLayer = new Graphics();
   private selection: Highlight | undefined;
   private edgesDirty = false;
 
   constructor() {
-    this.world.addChild(this.edgeLayer, this.highlightLayer, this.particleLayer, this.nodeLayer);
+    this.world.addChild(
+      this.edgeLayer,
+      this.highlightLayer,
+      this.particleLayer,
+      this.nodes.container,
+    );
     // 初回のレイアウトが決まるまでは全ノードが原点に重なるので隠しておく
     this.world.visible = false;
   }
@@ -34,10 +41,7 @@ export class Scene {
     this.graph.reset(topology);
     this.positions.clear();
     this.routes = new Map();
-    for (const view of this.nodeViews.values()) {
-      view.destroy();
-    }
-    this.nodeViews.clear();
+    this.nodes.clear();
     for (const node of this.graph.nodes) {
       this.addNode(node.id, node.label, { x: 0, y: 0 });
     }
@@ -46,31 +50,20 @@ export class Scene {
   }
 
   addNode(id: string, label: string, position: Point): void {
-    const view = new NodeView({ id, label });
     const point = { ...position };
-    view.moveTo(point);
-    view.setEmphasis(nodeEmphasis(this.selection, id));
     this.positions.set(id, point);
-    this.nodeViews.set(id, view);
-    this.nodeLayer.addChild(view.container);
+    this.nodes.add({ id, label }, point);
   }
 
   setSelection(selection: Highlight | undefined): void {
     this.selection = selection;
-    for (const [id, view] of this.nodeViews) {
-      view.setEmphasis(nodeEmphasis(selection, id));
-    }
+    this.nodes.setSelection(selection);
     this.edgesDirty = true;
   }
 
   /** ノードの座標を書き換えたあとに呼ぶ。ノードの表示を合わせ、次のフレームで線を描き直す */
   syncNodes(): void {
-    for (const [id, view] of this.nodeViews) {
-      const point = this.positions.get(id);
-      if (point !== undefined) {
-        view.moveTo(point);
-      }
-    }
+    this.nodes.moveTo(this.positions);
     this.edgesDirty = true;
   }
 
@@ -91,13 +84,5 @@ export class Scene {
     }
     this.edgesDirty = false;
     drawEdges(this.edgeLayer, this.highlightLayer, this, this.selection);
-  }
-
-  /** ノードの container は label にノード ID を持つ（NodeView 参照）。 */
-  nodeIdAt(target: unknown): string | undefined {
-    if (!(target instanceof Container) || target.parent !== this.nodeLayer) {
-      return undefined;
-    }
-    return this.nodeViews.has(target.label) ? target.label : undefined;
   }
 }

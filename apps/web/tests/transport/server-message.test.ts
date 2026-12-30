@@ -14,8 +14,12 @@ describe("parseServerMessage", () => {
         nodes: [
           { id: "api-gateway", label: "api-gateway" },
           { id: "order-service", label: "order-service" },
+          { id: "postgresql", label: "postgresql", kind: "database" },
         ],
-        edges: [{ source: "api-gateway", target: "order-service" }],
+        edges: [
+          { source: "api-gateway", target: "order-service" },
+          { source: "order-service", target: "postgresql" },
+        ],
       },
     });
   });
@@ -82,6 +86,12 @@ describe("parseServerMessage", () => {
     expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
     delete message.event.targetPlace;
     expect(parseServerMessage(JSON.stringify(message))).toMatchObject({ event: { id: "event-1" } });
+  });
+
+  it("rejects a kind it does not know", () => {
+    const message = JSON.parse(eventFixture);
+    message.event.targetKind = "service-mesh";
+    expect(() => parseServerMessage(JSON.stringify(message))).toThrow(/targetKind/);
   });
 
   it("accepts an event that does not tell what called it", () => {

@@ -1,3 +1,5 @@
+import type { PeerKind } from "./node-kind.ts";
+
 export type CommunicationStatus = "ok" | "error";
 
 /** サービスが動いている場所。少なくとも片方はある */
@@ -24,6 +26,8 @@ export type CommunicationEvent = {
   target: string;
   /** 受けた側が動いている場所。分からなければ無い */
   targetPlace?: Place;
+  /** 受けた側の種類。自分の記録を送ってくるサービスなら無い */
+  targetKind?: PeerKind;
 
   protocol: string;
   operation: string;
@@ -34,10 +38,10 @@ export type CommunicationEvent = {
   status: CommunicationStatus;
 };
 
-/** 通信の両端のサービスと、それが動いている場所 */
+/** 通信の両端のサービスと、それが動いている場所、受けた側の種類 */
 export type CallEnds = Pick<
   CommunicationEvent,
-  "source" | "sourcePlace" | "target" | "targetPlace"
+  "source" | "sourcePlace" | "target" | "targetPlace" | "targetKind"
 >;
 
 export type CommunicationEventListener = (event: CommunicationEvent) => void;

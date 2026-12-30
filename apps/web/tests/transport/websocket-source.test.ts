@@ -60,7 +60,7 @@ describe("createWebSocketSource", () => {
     server.latest().onMessage(snapshotFixture);
     server.latest().onMessage(eventFixture);
     expect(topologies).toHaveBeenCalledWith(
-      expect.objectContaining({ edges: [{ source: "api-gateway", target: "order-service" }] }),
+      expect.objectContaining({ edges: JSON.parse(snapshotFixture).topology.edges }),
     );
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ id: "event-1" }));
   });

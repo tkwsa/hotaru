@@ -1,20 +1,31 @@
 // ルートはサーバーの -demo モードと共有する（apps/server/internal/demo がテストで突き合わせる）
 import demoRoutes from "../../../../schemas/demo-routes.json";
+import { addKinds, type NodeKinds, PEER_KINDS, type PeerKind } from "../model/node-kind.ts";
 import type { Topology, TopologyEdge, TopologyNode } from "../model/topology.ts";
 
 /** ダミー通信イベントを流すためのサービス間ルート。 */
 export type DemoRoute = {
   source: string;
   target: string;
+  targetKind?: PeerKind;
   protocol: string;
   operations: readonly string[];
 };
 
 /** 起動時点で分かっているサービス間ルート。 */
-export const DEMO_INITIAL_ROUTES: readonly DemoRoute[] = demoRoutes.initialRoutes;
+export const DEMO_INITIAL_ROUTES: readonly DemoRoute[] = demoRoutes.initialRoutes.map(toRoute);
 
 /** 起動後の通信で初めて見つかるサービス間ルート。ノードの動的追加を見せるために使う。 */
-export const DEMO_DISCOVERED_ROUTES: readonly DemoRoute[] = demoRoutes.discoveredRoutes;
+export const DEMO_DISCOVERED_ROUTES: readonly DemoRoute[] =
+  demoRoutes.discoveredRoutes.map(toRoute);
+
+/** JSON の文字列は型が広いので、知っている種類に絞る */
+function toRoute(route: Omit<DemoRoute, "targetKind"> & { targetKind?: string }): DemoRoute {
+  const targetKind = PEER_KINDS.find(function isSame(kind) {
+    return kind === route.targetKind;
+  });
+  return { ...route, targetKind };
+}
 
 export const DEMO_ROUTES: readonly DemoRoute[] = [
   ...DEMO_INITIAL_ROUTES,
@@ -22,16 +33,15 @@ export const DEMO_ROUTES: readonly DemoRoute[] = [
 ];
 
 export function topologyFromRoutes(routes: readonly DemoRoute[]): Topology {
-  const nodeIds = new Set<string>();
+  let kinds: NodeKinds = new Map();
   const edges: TopologyEdge[] = [];
-  for (const { source, target } of routes) {
-    nodeIds.add(source);
-    nodeIds.add(target);
+  for (const { source, target, targetKind } of routes) {
+    kinds = addKinds(kinds, { source, target, targetKind });
     edges.push({ source, target });
   }
   const nodes: TopologyNode[] = [];
-  for (const id of nodeIds) {
-    nodes.push({ id, label: id });
+  for (const [id, kind] of kinds) {
+    nodes.push({ id, label: id, kind });
   }
   return { nodes, edges };
 }

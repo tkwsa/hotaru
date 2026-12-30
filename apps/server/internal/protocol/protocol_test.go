@@ -70,8 +70,12 @@ func TestEncodeSnapshotMatchesFixtureAndSchema(t *testing.T) {
 		Nodes: []topology.Node{
 			{ID: "api-gateway", Label: "api-gateway"},
 			{ID: "order-service", Label: "order-service"},
+			{ID: "postgresql", Label: "postgresql", Kind: event.KindDatabase},
 		},
-		Edges: []topology.Edge{{Source: "api-gateway", Target: "order-service"}},
+		Edges: []topology.Edge{
+			{Source: "api-gateway", Target: "order-service"},
+			{Source: "order-service", Target: "postgresql"},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +117,7 @@ func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 	counter.Add(ok)
 	counter.Add(failedOrder)
 	counter.Add(event.CommunicationEvent{
-		Source: "order-service", Target: "postgresql", Protocol: "postgresql",
+		Source: "order-service", Target: "postgresql", TargetKind: event.KindDatabase, Protocol: "postgresql",
 		Operation: "SELECT", DurationMs: 2, Status: event.StatusOK,
 	})
 	counter.HoldBack()

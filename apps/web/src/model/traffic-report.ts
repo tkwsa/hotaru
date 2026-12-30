@@ -20,12 +20,14 @@ export type TrafficReport = {
 };
 
 export function trafficOf(event: CommunicationEvent): RouteTraffic {
-  const { source, sourcePlace, target, targetPlace, protocol, operation, durationMs } = event;
+  const { source, sourcePlace, target, targetPlace, targetKind } = event;
+  const { protocol, operation, durationMs } = event;
   return {
     source,
     sourcePlace,
     target,
     targetPlace,
+    targetKind,
     protocol,
     lastOperation: operation,
     count: 1,

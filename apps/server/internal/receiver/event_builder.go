@@ -20,7 +20,11 @@ func pairEvent(caller, callee Span) []event.CommunicationEvent {
 }
 
 func peerEvent(caller Span) []event.CommunicationEvent {
-	return newEvent(caller, eventID(caller), caller.Peer, caller.Protocol, caller.Operation, caller.Error)
+	events := newEvent(caller, eventID(caller), caller.Peer, caller.Protocol, caller.Operation, caller.Error)
+	for i := range events {
+		events[i].TargetKind = caller.PeerKind
+	}
+	return events
 }
 
 func eventID(caller Span) string { return caller.TraceID + "-" + caller.SpanID }

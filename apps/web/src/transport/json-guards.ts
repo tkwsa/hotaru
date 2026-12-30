@@ -1,4 +1,5 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
+import { PEER_KINDS, type PeerKind } from "../model/node-kind.ts";
 
 /** サーバーからのメッセージが形式に合わないときに投げる */
 export class ServerMessageError extends Error {
@@ -56,6 +57,12 @@ export function isNonNegativeNumber(value: unknown): value is number {
 
 export function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
+}
+
+/** 知らない種類なら、普通のサービスと取り違えないよう形式の誤りにする */
+export function isOptionalKind(value: unknown): value is PeerKind | undefined {
+  const kinds: readonly unknown[] = PEER_KINDS;
+  return value === undefined || kinds.includes(value);
 }
 
 export function isStatus(value: unknown): value is CommunicationEvent["status"] {

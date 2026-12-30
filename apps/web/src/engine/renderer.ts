@@ -7,13 +7,12 @@ import { CanvasHost, createApplication } from "./canvas-host.ts";
 import { LayoutScheduler } from "./layout-scheduler.ts";
 import { nodeBounds } from "./node-bounds.ts";
 import { PointerInput } from "./pointer-input.ts";
+import type { RenderStats } from "./render-stats.ts";
 import { Scene } from "./scene.ts";
 import { Traffic } from "./traffic.ts";
 import { ViewCamera } from "./view-camera.ts";
 
 export type TopologyRendererOptions = { onSelect: (selection: Selection | undefined) => void };
-/** 計測用。直近のフレームレートと、飛行中の光の玉の数（再生の玉は含まない） */
-export type RenderStats = { fps: number; particles: number };
 
 /**
  * PixiJS で通信トポロジーを描画する。描画物は Scene、光の玉は Traffic、配置は LayoutScheduler、
@@ -28,6 +27,7 @@ export class TopologyRenderer {
   private readonly layout: LayoutScheduler;
   private readonly canvasHost: CanvasHost;
   readonly include: LayoutScheduler["include"];
+  readonly setKinds = this.scene.setKinds.bind(this.scene);
 
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;

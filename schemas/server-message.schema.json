@@ -73,6 +73,7 @@
           "description": "Absent if the target did not report it.",
           "$ref": "#/$defs/Place"
         },
+        "targetKind": { "$ref": "#/$defs/NodeKind" },
         "protocol": { "type": "string" },
         "lastOperation": { "type": "string" },
         "count": { "type": "integer", "minimum": 1 },
@@ -209,8 +210,13 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "minLength": 1 },
-        "label": { "type": "string" }
+        "label": { "type": "string" },
+        "kind": { "$ref": "#/$defs/NodeKind" }
       }
+    },
+    "NodeKind": {
+      "description": "What a node is, told by the attributes of the calls and never by its name. Absent for a service that reports spans of its own. unreported is any other callee that sent none: a third party or a service without instrumentation.",
+      "enum": ["database", "cache", "messaging", "unreported"]
     },
     "TopologyEdge": {
       "type": "object",
@@ -273,6 +279,7 @@
           "description": "Where the target handled the call. Absent if the target did not report it.",
           "$ref": "#/$defs/Place"
         },
+        "targetKind": { "$ref": "#/$defs/NodeKind" },
         "protocol": { "type": "string" },
         "operation": { "type": "string" },
         "startedAt": { "description": "Unix time in milliseconds.", "type": "integer" },

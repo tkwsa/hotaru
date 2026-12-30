@@ -1,62 +1,27 @@
-import { useEffect, useEffectEvent, useState } from "react";
-import { TopologyRenderer } from "../../engine/renderer.ts";
+import { useEffect } from "react";
+import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Highlight, Selection } from "../../model/selection.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
+import { type RendererState, useRenderer } from "./use-renderer.ts";
 
 type RendererView = {
   selection: Highlight | undefined;
   replay: Replay | undefined;
+  kinds: NodeKinds;
   onSelectionChange: (selection: Selection | undefined) => void;
 };
-type RendererState = { renderer: TopologyRenderer | undefined; initError: string | undefined };
 
 /**
- * host に PixiJS の描画を作り、供給元のトポロジーと通信イベントを流し込む。
+ * host に作った描画へ、供給元のトポロジーと通信イベントを流し込む。
  * renderer の生成・供給元の購読・選択と再生の反映を別々の effect に分け、props の変化で WebGL を作り直さない。
  */
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: GraphSource,
-  { selection, replay, onSelectionChange }: RendererView,
+  { selection, replay, kinds, onSelectionChange }: RendererView,
 ): RendererState {
-  const onSelect = useEffectEvent(onSelectionChange);
-  const [renderer, setRenderer] = useState<TopologyRenderer>();
-  const [initError, setInitError] = useState<string>();
-
-  useEffect(
-    function createRenderer() {
-      const element = host.current;
-      if (element === null) {
-        return;
-      }
-      let disposed = false;
-      let created: TopologyRenderer | undefined;
-      TopologyRenderer.create(element, { onSelect }).then(
-        function adopt(instance) {
-          if (disposed) {
-            instance.destroy();
-            return;
-          }
-          created = instance;
-          setRenderer(instance);
-        },
-        function reportInitError(error: Error) {
-          if (disposed) {
-            return;
-          }
-          console.error("Failed to initialize the renderer", error);
-          setInitError(error.message);
-        },
-      );
-      return function destroyRenderer() {
-        disposed = true;
-        created?.destroy();
-        setRenderer(undefined);
-      };
-    },
-    [host],
-  );
+  const { renderer, initError } = useRenderer(host, onSelectionChange);
 
   useEffect(
     function applySelection() {
@@ -70,6 +35,13 @@ export function useTopologyRenderer(
       renderer?.setReplay(replay);
     },
     [renderer, replay],
+  );
+
+  useEffect(
+    function applyKinds() {
+      renderer?.setKinds(kinds);
+    },
+    [renderer, kinds],
   );
 
   useEffect(
