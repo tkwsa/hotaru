@@ -3,6 +3,7 @@ import { JA_LOGS } from "./log-messages.ts";
 import type { Messages } from "./messages.ts";
 import { JA_PLACES } from "./place-messages.ts";
 import { JA_TIME_BAR } from "./time-bar-messages.ts";
+import { JA_TRACE_LIST } from "./trace-list-messages.ts";
 
 /** 日本語 */
 export const JA_MESSAGES: Messages = {
@@ -51,8 +52,7 @@ export const JA_MESSAGES: Messages = {
   timeBar: JA_TIME_BAR,
   traces: {
     label: "トレース",
-    recent: "最近のトレース",
-    errorsOnly: "エラーのみ",
+    list: JA_TRACE_LIST,
     empty: "該当するトレースがない",
     back: "← 戻る",
     failed: "失敗",

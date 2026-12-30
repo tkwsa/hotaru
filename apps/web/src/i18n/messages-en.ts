@@ -3,6 +3,7 @@ import { EN_LOGS } from "./log-messages.ts";
 import type { Messages } from "./messages.ts";
 import { EN_PLACES } from "./place-messages.ts";
 import { EN_TIME_BAR } from "./time-bar-messages.ts";
+import { EN_TRACE_LIST } from "./trace-list-messages.ts";
 
 /** 英語（既定） */
 export const EN_MESSAGES: Messages = {
@@ -53,8 +54,7 @@ export const EN_MESSAGES: Messages = {
   timeBar: EN_TIME_BAR,
   traces: {
     label: "Trace",
-    recent: "Recent traces",
-    errorsOnly: "Errors only",
+    list: EN_TRACE_LIST,
     empty: "No matching traces",
     back: "← Back",
     failed: "Failed",
