@@ -7,10 +7,8 @@ import (
 	"github.com/tkwsa/hotaru/apps/server/internal/event"
 )
 
-// pairEvent adds the callee's span to the event ID, since a producer span makes
-// one event per consumer.
 func pairEvent(caller, callee Span) []event.CommunicationEvent {
-	events := newEvent(caller, eventID(caller)+"-"+callee.SpanID, callee.Service,
+	events := newEvent(caller, pairID(caller, callee), callee.Service,
 		cmp.Or(callee.Protocol, caller.Protocol),
 		cmp.Or(callee.Operation, caller.Operation),
 		caller.Error || callee.Error)
@@ -26,6 +24,10 @@ func peerEvent(caller Span) []event.CommunicationEvent {
 }
 
 func eventID(caller Span) string { return caller.TraceID + "-" + caller.SpanID }
+
+// pairID adds the callee's span to the event ID, since a producer span makes
+// one event per consumer.
+func pairID(caller, callee Span) string { return eventID(caller) + "-" + callee.SpanID }
 
 // newEvent times the call by the caller's span, which includes the network.
 // Calls within one service are skipped: they do not cross a boundary and
