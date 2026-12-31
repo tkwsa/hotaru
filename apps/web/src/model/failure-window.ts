@@ -1,25 +1,12 @@
 import type { CommunicationEvent } from "./communication-event.ts";
-import { type FailureSpread, linkFailures, spreadOf } from "./failure-path.ts";
+import { linkFailures, spreadOf } from "./failure-path.ts";
 import { RecentCalls } from "./recent-calls.ts";
+import type { RecentFailures, ServiceFailures } from "./service-failures.ts";
 
 /** 判定に使う長さ */
 export const WINDOW_SECONDS = 30;
 
 type Failure = { event: CommunicationEvent; second: number };
-
-/** あるサービスが起点になった、直近の失敗 */
-export type ServiceFailures = FailureSpread & {
-  failureCount: number;
-  /** 成功も含めて、このサービスが同じあいだに受けた通信の件数 */
-  callCount: number;
-  /** 最初の失敗の開始時刻 */
-  since: number;
-  /** 直近の失敗のトレース */
-  traceId: string;
-};
-
-/** 起点になったサービスごとの、直近の失敗 */
-export type RecentFailures = ReadonlyMap<string, ServiceFailures>;
 
 /**
  * 直近の失敗と、サービスごとの通信の件数。サーバーの無いデモで使う。
@@ -78,6 +65,7 @@ export class FailureWindow {
       services.set(service, {
         ...spreadOf(service, failures, graph),
         failureCount: failures.length,
+        estimated: false,
         callCount: this.calls.count(service, from, to),
         since: failures.reduce(earlier, Number.POSITIVE_INFINITY),
         traceId: failures.at(-1)?.traceId ?? "",

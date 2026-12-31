@@ -1,4 +1,4 @@
-import type { RecentFailures, ServiceFailures } from "./failure-window.ts";
+import type { RecentFailures, ServiceFailures } from "./service-failures.ts";
 
 /** 失敗が増えているところ。原因は、記録に残っている中でいちばん奥の失敗から選んだ疑い */
 export type Incident = ServiceFailures & {

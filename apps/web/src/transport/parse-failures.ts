@@ -1,7 +1,8 @@
-import type { RecentFailures, ServiceFailures } from "../model/failure-window.ts";
+import type { RecentFailures, ServiceFailures } from "../model/service-failures.ts";
 import { edgeKey } from "../model/topology.ts";
 import {
   field,
+  isBoolean,
   isInteger,
   isNonEmptyString,
   isNonNegativeInteger,
@@ -32,6 +33,7 @@ function parseService(value: unknown): [string, ServiceFailures] {
     field(value, "service", isNonEmptyString, "a non-empty string"),
     {
       failureCount: field(value, "failureCount", isNonNegativeInteger, "a non-negative integer"),
+      estimated: field(value, "estimated", isBoolean, "a boolean"),
       callCount: field(value, "callCount", isNonNegativeInteger, "a non-negative integer"),
       since: field(value, "since", isInteger, "an integer"),
       traceId: field(value, "traceId", isString, "a string"),

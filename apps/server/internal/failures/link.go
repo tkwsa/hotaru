@@ -18,7 +18,7 @@ type failure struct {
 	startedAt int64
 	// second is when it arrived.
 	second int64
-	// weight is how many failures it stands for, more than 1 if only a sample is kept.
+	// weight is how many failures it stands for, 0 if its trace may not be whole.
 	weight int
 }
 

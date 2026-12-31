@@ -88,6 +88,7 @@
       "required": [
         "service",
         "failureCount",
+        "estimated",
         "callCount",
         "since",
         "traceId",
@@ -98,6 +99,10 @@
       "properties": {
         "service": { "type": "string", "minLength": 1 },
         "failureCount": { "type": "integer", "minimum": 1 },
+        "estimated": {
+          "description": "Whether failureCount is worked out from a sample of the traces, because there were too many to keep. False if every failure was counted.",
+          "type": "boolean"
+        },
         "callCount": {
           "description": "Every call the service took in the same time.",
           "type": "integer",

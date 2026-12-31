@@ -53,6 +53,7 @@ describe("parseServerMessage", () => {
         "order-service",
         {
           failureCount: 6,
+          estimated: true,
           callCount: 20,
           since: 1765713600000,
           traceId: "4bf92f3577b34da6a3ce929d0e0e4736",

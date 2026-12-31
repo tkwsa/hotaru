@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import failureCases from "../../../../schemas/fixtures/failure-cases.json?raw";
 import type { CommunicationEvent } from "../../src/model/communication-event.ts";
-import { FailureWindow, type ServiceFailures } from "../../src/model/failure-window.ts";
+import { FailureWindow } from "../../src/model/failure-window.ts";
+import type { ServiceFailures } from "../../src/model/service-failures.ts";
 import { edgeKey, type TopologyEdge } from "../../src/model/topology.ts";
 
 type ExpectedFailures = {
   service: string;
   failureCount: number;
+  estimated: boolean;
   callCount: number;
   since: number;
   traceId: string;

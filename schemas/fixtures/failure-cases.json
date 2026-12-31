@@ -39,6 +39,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 2,
           "since": 9000,
           "traceId": "t1",
@@ -104,6 +105,7 @@
         {
           "service": "db",
           "failureCount": 2,
+          "estimated": false,
           "callCount": 2,
           "since": 10000,
           "traceId": "t2",
@@ -159,6 +161,7 @@
         {
           "service": "api",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 2,
           "since": 10000,
           "traceId": "t1",
@@ -173,6 +176,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t2",
@@ -214,6 +218,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
@@ -274,6 +279,7 @@
         {
           "service": "db",
           "failureCount": 2,
+          "estimated": false,
           "callCount": 2,
           "since": 10000,
           "traceId": "t2",
@@ -296,6 +302,7 @@
         {
           "service": "cache",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
@@ -357,6 +364,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
@@ -414,6 +422,7 @@
         {
           "service": "api",
           "failureCount": 2,
+          "estimated": false,
           "callCount": 2,
           "since": 5000,
           "traceId": "t34",
@@ -465,6 +474,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
@@ -483,6 +493,7 @@
         {
           "service": "mail",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
@@ -551,6 +562,7 @@
         {
           "service": "api",
           "failureCount": 2,
+          "estimated": false,
           "callCount": 4,
           "since": 11000,
           "traceId": "t4",
@@ -565,6 +577,7 @@
         {
           "service": "db",
           "failureCount": 1,
+          "estimated": false,
           "callCount": 1,
           "since": 10000,
           "traceId": "t1",
