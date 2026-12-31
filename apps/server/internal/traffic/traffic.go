@@ -46,6 +46,7 @@ func (c *Counter) Add(e event.CommunicationEvent) {
 	}
 	route.TotalDurationMs += e.DurationMs
 	route.MaxDurationMs = max(route.MaxDurationMs, e.DurationMs)
+	route.Durations.add(e.DurationMs)
 }
 
 // HoldBack counts a call that is not sent to the browsers.

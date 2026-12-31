@@ -1,5 +1,5 @@
+import { sumTraffic } from "../../model/sum-traffic.ts";
 import type { TrafficSummary } from "../../model/traffic-summary.ts";
-import { sumTraffic } from "../../model/traffic-window.ts";
 import { selectPast, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { selectRecent, useRecentTraffic } from "../../stores/recent-traffic.ts";

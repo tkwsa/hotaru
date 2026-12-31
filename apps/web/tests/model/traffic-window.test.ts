@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { sumTraffic } from "../../src/model/sum-traffic.ts";
 import type { RouteTraffic } from "../../src/model/traffic-report.ts";
-import { sumTraffic, TrafficWindow } from "../../src/model/traffic-window.ts";
+import { TrafficWindow } from "../../src/model/traffic-window.ts";
 
 function route(source: string, target: string, count: number, errorCount = 0): RouteTraffic {
-  const totals = { count, errorCount, totalDurationMs: count * 10, maxDurationMs: 10 };
+  const durations = new Map([[49, count]]);
+  const totals = { count, errorCount, totalDurationMs: count * 10, maxDurationMs: 10, durations };
   return { source, target, protocol: "http", lastOperation: "GET /", ...totals };
 }
 
@@ -43,7 +45,17 @@ describe("TrafficWindow", () => {
       errorCount: 1,
       totalDurationMs: 50,
       maxDurationMs: 10,
+      durations: new Map([[49, 5]]),
     });
+  });
+
+  it("reads the same again, without adding to what it keeps", () => {
+    const window = new TrafficWindow();
+    window.add([route("web", "api", 2)], START);
+    window.add([route("web", "api", 3)], START + 1000);
+    const first = window.read(START + 2000);
+    expect(window.read(START + 2000)).toEqual(first);
+    expect(first?.routes[0]?.durations).toEqual(new Map([[49, 5]]));
   });
 
   it("forgets calls after 30 seconds while empty reports arrive", () => {

@@ -1,4 +1,5 @@
 import type { CallEnds, CommunicationEvent } from "./communication-event.ts";
+import { bucketOf } from "./durations.ts";
 import type { RecentFailures } from "./service-failures.ts";
 import type { TrafficSummary } from "./traffic-summary.ts";
 
@@ -34,6 +35,7 @@ export function trafficOf(event: CommunicationEvent): RouteTraffic {
     errorCount: event.status === "error" ? 1 : 0,
     totalDurationMs: durationMs,
     maxDurationMs: durationMs,
+    durations: new Map([[bucketOf(durationMs), 1]]),
   };
 }
 

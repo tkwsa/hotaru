@@ -1,7 +1,10 @@
 import type { TopologyEdge } from "../../model/topology.ts";
 import type { TrafficSummary } from "../../model/traffic-summary.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
+import { formatAverage, formatErrorRate, formatMax, formatPercentile } from "./format-traffic.ts";
 import { type Period, usePeriods } from "./use-periods.ts";
+
+const PERCENTILES = [50, 95, 99] as const;
 
 type TrafficTableProps = {
   /** ends に合う通信の、足し込んだ集計 */
@@ -20,7 +23,7 @@ export function TrafficTable({ total, ends }: TrafficTableProps) {
 
   function renderRow(label: string, format: (summary: TrafficSummary) => string, isError = false) {
     return (
-      <tr>
+      <tr key={label}>
         <th scope="row">{label}</th>
         {periods.map(function renderCell({ label: period, summary }: Period) {
           const hasError = isError && summary.errorCount > 0;
@@ -61,25 +64,15 @@ export function TrafficTable({ total, ends }: TrafficTableProps) {
         )}
         {renderRow(t.traffic.errorRate, formatErrorRate, true)}
         {renderRow(t.traffic.averageLatency, formatAverage)}
+        {PERCENTILES.map(function renderPercentile(percent) {
+          return renderRow(t.traffic.percentile(percent), function format(summary) {
+            return formatPercentile(summary, percent, t.traffic.tooFew);
+          });
+        })}
         {renderRow(t.traffic.maxLatency, formatMax)}
       </tbody>
     </table>
   );
-}
-
-/** 割合や平均は、通信が無ければ 0 ではなく「無い」と出す */
-const NONE = "–";
-
-function formatErrorRate({ count, errorCount }: TrafficSummary): string {
-  return count === 0 ? NONE : `${((errorCount / count) * 100).toFixed(1)}%`;
-}
-
-function formatAverage({ count, totalDurationMs }: TrafficSummary): string {
-  return count === 0 ? NONE : `${(totalDurationMs / count).toFixed(1)} ms`;
-}
-
-function formatMax({ count, maxDurationMs }: TrafficSummary): string {
-  return count === 0 ? NONE : `${maxDurationMs.toFixed(0)} ms`;
 }
 
 export function PeerList({ label, peers }: { label: string; peers: readonly string[] }) {

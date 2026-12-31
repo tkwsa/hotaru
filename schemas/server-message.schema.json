@@ -59,7 +59,8 @@
         "count",
         "errorCount",
         "totalDurationMs",
-        "maxDurationMs"
+        "maxDurationMs",
+        "durations"
       ],
       "additionalProperties": false,
       "properties": {
@@ -79,7 +80,21 @@
         "count": { "type": "integer", "minimum": 1 },
         "errorCount": { "type": "integer", "minimum": 0 },
         "totalDurationMs": { "type": "number", "minimum": 0 },
-        "maxDurationMs": { "type": "number", "minimum": 0 }
+        "maxDurationMs": { "type": "number", "minimum": 0 },
+        "durations": {
+          "description": "The calls by duration, as pairs of a bucket and the number of calls in it. Bucket 0 is up to 0.1 ms, bucket n up to 0.1 * 1.1^n ms, and bucket 200 anything longer than bucket 199.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "integer", "minimum": 0, "maximum": 200 },
+              { "type": "integer", "minimum": 1 }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
       }
     },
     "ServiceFailures": {

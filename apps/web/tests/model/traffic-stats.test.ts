@@ -39,6 +39,10 @@ describe("recordTraffic", () => {
       errorCount: 1,
       totalDurationMs: 40,
       maxDurationMs: 30,
+      durations: new Map([
+        [49, 1],
+        [60, 1],
+      ]),
       places: new Map([["\u0000", { place: undefined, count: 2, errorCount: 1 }]]),
       sourceHosts: new Set(["unknown"]),
     });
@@ -74,12 +78,17 @@ describe("summarizeNode", () => {
       errorCount: 0,
       totalDurationMs: 20,
       maxDurationMs: 20,
+      durations: new Map([[56, 1]]),
     });
     expect(stats.outgoing).toEqual({
       count: 2,
       errorCount: 1,
       totalDurationMs: 6,
       maxDurationMs: 5,
+      durations: new Map([
+        [42, 1],
+        [25, 1],
+      ]),
     });
     expect(stats.callers).toEqual(["web"]);
     expect(stats.callees).toEqual(["cache", "db"]);

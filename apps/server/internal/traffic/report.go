@@ -13,12 +13,13 @@ type Route struct {
 	// TargetKind is what the target is. Empty for a service that reports.
 	TargetKind event.Kind `json:"targetKind,omitempty"`
 	// Protocol and LastOperation are those of the latest call.
-	Protocol        string  `json:"protocol"`
-	LastOperation   string  `json:"lastOperation"`
-	Count           int     `json:"count"`
-	ErrorCount      int     `json:"errorCount"`
-	TotalDurationMs float64 `json:"totalDurationMs"`
-	MaxDurationMs   float64 `json:"maxDurationMs"`
+	Protocol        string    `json:"protocol"`
+	LastOperation   string    `json:"lastOperation"`
+	Count           int       `json:"count"`
+	ErrorCount      int       `json:"errorCount"`
+	TotalDurationMs float64   `json:"totalDurationMs"`
+	MaxDurationMs   float64   `json:"maxDurationMs"`
+	Durations       Durations `json:"durations"`
 }
 
 // Report is the traffic since the report before.

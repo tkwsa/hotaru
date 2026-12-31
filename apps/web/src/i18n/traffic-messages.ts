@@ -4,6 +4,9 @@ export type TrafficMessages = {
   errors: string;
   errorRate: string;
   averageLatency: string;
+  percentile: (percent: number) => string;
+  /** 分位数を出すには件数が足りない */
+  tooFew: string;
   maxLatency: string;
   recent: (seconds: number) => string;
   sinceOpened: string;
@@ -42,6 +45,10 @@ export const EN_TRAFFIC: TrafficMessages = {
   errors: "Errors",
   errorRate: "Error rate",
   averageLatency: "Avg latency",
+  percentile(percent) {
+    return `p${percent} latency`;
+  },
+  tooFew: "too few calls",
   maxLatency: "Max latency",
   recent(seconds) {
     return `Last ${seconds} s`;
@@ -66,6 +73,10 @@ export const JA_TRAFFIC: TrafficMessages = {
   errors: "失敗",
   errorRate: "エラー率",
   averageLatency: "平均レイテンシ",
+  percentile(percent) {
+    return `p${percent} レイテンシ`;
+  },
+  tooFew: "件数不足",
   maxLatency: "最大レイテンシ",
   recent(seconds) {
     return `直近 ${seconds} 秒`;

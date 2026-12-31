@@ -10,6 +10,7 @@ import {
   type JsonObject,
   ServerMessageError,
 } from "./json-guards.ts";
+import { parseDurations } from "./parse-durations.ts";
 import { parseFailures } from "./parse-failures.ts";
 import { parsePlace } from "./parse-place.ts";
 
@@ -38,5 +39,6 @@ function parseRoute(value: unknown): RouteTraffic {
     errorCount: field(value, "errorCount", isNonNegativeInteger, "a non-negative integer"),
     totalDurationMs: field(value, "totalDurationMs", isNonNegativeNumber, "a non-negative number"),
     maxDurationMs: field(value, "maxDurationMs", isNonNegativeNumber, "a non-negative number"),
+    durations: parseDurations(value),
   };
 }
