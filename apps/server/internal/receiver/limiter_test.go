@@ -38,3 +38,23 @@ func TestLimiter(t *testing.T) {
 		t.Errorf("after a pause %d events allowed, want the burst size 3", allowed)
 	}
 }
+
+// Requests that arrive together each keep the time they were decoded at, so
+// their events ask in no order.
+func TestLimiterRefillsOnceForTimesOutOfOrder(t *testing.T) {
+	l := newLimiter(500, 128)
+	early := time.Unix(100, 0)
+	late := early.Add(10 * time.Millisecond)
+	allowed := 0
+	for range 1000 {
+		for _, now := range []time.Time{early, late} {
+			if l.allow(now) {
+				allowed++
+			}
+		}
+	}
+	// The burst, and 10 ms of refill.
+	if allowed > 128+5 {
+		t.Errorf("allowed %d events in 10 ms, want at most 133", allowed)
+	}
+}

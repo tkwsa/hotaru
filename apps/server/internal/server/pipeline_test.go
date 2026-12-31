@@ -284,4 +284,8 @@ func TestPipelineAfterReconnecting(t *testing.T) {
 	if got := p.trace(t, 2); got != 2 {
 		t.Errorf("trace 2 has %d calls after its last one arrived, want 2", got)
 	}
+	// The calls made while disconnected are counted, but not drawn late.
+	if stats, drawn := p.readStats(ctx, t); drawn != 1 || stats.Calls != capacity+1 {
+		t.Errorf("stats count %d calls and %d were drawn, want %d and 1", stats.Calls, drawn, capacity+1)
+	}
 }
