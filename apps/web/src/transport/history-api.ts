@@ -3,6 +3,7 @@ import type { History } from "../model/history.ts";
 import { defaultServerUrl, type SourceEnv } from "./create-source.ts";
 import { parseTimeline, parseTraceResponse, parseWindow } from "./parse-history.ts";
 import { parseLogs } from "./parse-logs.ts";
+import { parseTraces, traceQuery } from "./parse-traces.ts";
 
 const TIMEOUT_MS = 10_000;
 
@@ -40,6 +41,9 @@ export function createHistory(
   return {
     findTraceEvents(id, signal) {
       return get(`/api/traces/${encodeURIComponent(id)}`, parseTraceResponse, signal);
+    },
+    fetchTraces(filter, limit, signal) {
+      return get(`/api/traces?${traceQuery(filter, limit, Date.now())}`, parseTraces, signal);
     },
     fetchTimeline(signal) {
       return get("/api/timeline", parseTimeline, signal);

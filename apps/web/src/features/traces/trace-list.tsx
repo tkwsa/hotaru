@@ -1,38 +1,27 @@
-import { useCallback, useState } from "react";
-import { countOwnErrors } from "../../model/own-errors.ts";
+import { useState } from "react";
+import type { History } from "../../model/history.ts";
 import type { Selection } from "../../model/selection.ts";
-import type { Trace } from "../../model/trace.ts";
-import { buildTimeline } from "../../model/trace-timeline.ts";
-import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
-import { TRACES } from "../../stores/traces.ts";
-import { formatDuration } from "./format-duration.ts";
+import { selectIsPast, useCommunicationStats } from "../../stores/communication-stats.ts";
+import { useMessages } from "../../stores/locale.ts";
+import type { Inspector } from "../inspector/use-inspector.ts";
+import { BufferedTraces } from "./buffered-traces.tsx";
+import { RecordedTraces } from "./recorded-traces.tsx";
 import { useFocusOnMount } from "./use-focus-on-mount.ts";
-import { usePolled } from "./use-polled.ts";
 
-const LIST_LIMIT = 10;
+const MINUTE_MS = 60_000;
+const PERIODS = [5, 15, 60];
 
-type TraceListProps = {
-  selection: Selection;
-  onOpen: (trace: Trace) => void;
-  /** トレースから戻ってきたとき true。消えた「戻る」の代わりに見出しへフォーカスを移す */
-  focusOnMount: boolean;
-};
+type TraceListProps = { history: History; inspector: Inspector; selection: Selection };
 
-/** 選択したサービスか経路を通った、最近のトレースの一覧 */
-export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
+/** 選択したサービス・経路・ホストを通ったトレースの一覧。過去を見ているあいだは、再生した分だけを出す */
+export function TraceList({ history, inspector, selection }: TraceListProps) {
   const t = useMessages();
+  const isPast = useCommunicationStats(selectIsPast);
   const [errorsOnly, setErrorsOnly] = useState(false);
-  // 押そうとした行が入れ替わらないよう、ポインターかフォーカスがあるあいだは更新を止める
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const headingRef = useFocusOnMount<HTMLHeadingElement>(focusOnMount);
-  const read = useCallback(
-    function findTraces() {
-      return TRACES.find({ selection, errorsOnly, limit: LIST_LIMIT });
-    },
-    [selection, errorsOnly],
-  );
-  const traces = usePolled(read, hovered || focused);
+  const [minutes, setMinutes] = useState(0);
+  // トレースから戻ってきたときは、消えた「戻る」の代わりに見出しへフォーカスを移す
+  const headingRef = useFocusOnMount<HTMLHeadingElement>(inspector.hasReturned);
+  const periodMs = minutes === 0 ? undefined : minutes * MINUTE_MS;
 
   return (
     <section>
@@ -40,6 +29,24 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
         <h3 ref={headingRef} tabIndex={-1}>
           {t.traces.list.recent}
         </h3>
+        {!isPast && (
+          <select
+            value={minutes}
+            aria-label={t.traces.list.period}
+            onChange={function choosePeriod(event) {
+              setMinutes(Number(event.target.value));
+            }}
+          >
+            <option value={0}>{t.traces.list.allTime}</option>
+            {PERIODS.map(function renderPeriod(option) {
+              return (
+                <option key={option} value={option}>
+                  {t.traces.list.lastMinutes(option)}
+                </option>
+              );
+            })}
+          </select>
+        )}
         <label>
           <input
             type="checkbox"
@@ -51,54 +58,21 @@ export function TraceList({ selection, onOpen, focusOnMount }: TraceListProps) {
           {t.traces.list.withErrors}
         </label>
       </div>
-      {traces.length === 0 ? (
-        <p className="detail-empty">{t.traces.empty}</p>
+      {isPast ? (
+        <BufferedTraces
+          selection={selection}
+          errorsOnly={errorsOnly}
+          onOpen={inspector.openTrace}
+        />
       ) : (
-        <ul
-          className="trace-list"
-          onPointerEnter={setHovered.bind(undefined, true)}
-          onPointerLeave={setHovered.bind(undefined, false)}
-          onFocus={setFocused.bind(undefined, true)}
-          onBlur={function leaveList(event) {
-            // 行から行への移動でも発火する
-            setFocused(event.currentTarget.contains(event.relatedTarget));
-          }}
-        >
-          {traces.map(function renderTrace(trace) {
-            return (
-              <li key={trace.id}>
-                <TraceRow trace={trace} selection={selection} onOpen={onOpen} />
-              </li>
-            );
-          })}
-        </ul>
+        <RecordedTraces
+          history={history}
+          inspector={inspector}
+          selection={selection}
+          errorsOnly={errorsOnly}
+          periodMs={periodMs}
+        />
       )}
     </section>
-  );
-}
-
-type TraceRowProps = Omit<TraceListProps, "focusOnMount"> & { trace: Trace };
-
-function TraceRow({ trace, selection, onOpen }: TraceRowProps) {
-  const t = useMessages();
-  const locale = useLocale(selectLocale);
-  const timeline = buildTimeline(trace);
-  const { events, startedAt, durationMs, callCount, errorCount } = timeline;
-  const ownErrorCount = countOwnErrors(selection, timeline);
-  return (
-    <button type="button" className="trace-row" onClick={onOpen.bind(undefined, trace)}>
-      <span className="trace-row-title">{events[0]?.operation}</span>
-      <span>{formatDuration(durationMs)}</span>
-      <span className="trace-row-note">
-        {new Date(startedAt).toLocaleTimeString(locale)} / {t.traces.callCount(callCount)}
-      </span>
-      {errorCount > 0 && (
-        <span className="trace-row-errors">
-          {t.traces.list.errorCount(errorCount)}
-          {ownErrorCount !== undefined &&
-            ` / ${t.traces.list.ownErrorCount(selection.kind, ownErrorCount)}`}
-        </span>
-      )}
-    </button>
   );
 }

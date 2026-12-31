@@ -1,5 +1,5 @@
 import { hostLabel } from "../../model/grouping.ts";
-import type { FetchLogs } from "../../model/log-record.ts";
+import type { History } from "../../model/history.ts";
 import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { ServiceLogs, TraceLogs } from "../logs/log-list.tsx";
@@ -15,10 +15,10 @@ function titleOf(selection: Selection, unknownHost: string): string {
   return selection.kind === "host" ? hostLabel(selection.id, unknownHost) : selection.id;
 }
 
-type InspectorPanelProps = { inspector: Inspector; fetchLogs: FetchLogs };
+type InspectorPanelProps = { inspector: Inspector; history: History };
 
 /** 選択したサービス・経路・ホストの詳細。トレースを開いているあいだは、代わりにその中身を出す（選択が無くても開ける） */
-export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
+export function InspectorPanel({ inspector, history }: InspectorPanelProps) {
   const t = useMessages();
   const {
     selection,
@@ -26,11 +26,11 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
     backfill,
     replayControl,
     focusedCall,
-    hasReturned,
     select,
     openTrace,
     focusCall,
   } = inspector;
+  const { fetchLogs } = history;
   const isTraceOpen = timeline !== undefined;
   if (selection === undefined && !isTraceOpen) {
     return null;
@@ -69,9 +69,9 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
           <CommunicationDetail selection={selection} />
           <TraceList
             key={`${selection.kind}-${title}`}
+            history={history}
+            inspector={inspector}
             selection={selection}
-            onOpen={openTrace}
-            focusOnMount={hasReturned}
           />
           {selection.kind === "node" && (
             <ServiceLogs key={`logs-${title}`} fetchLogs={fetchLogs} service={selection.id} />

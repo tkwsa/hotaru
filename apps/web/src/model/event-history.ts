@@ -1,6 +1,7 @@
 import type { CommunicationEvent } from "./communication-event.ts";
 import { createDummyLogs } from "./dummy-logs.ts";
 import type { History, TimelineBucket } from "./history.ts";
+import { listTraces } from "./list-traces.ts";
 import { normalizeTraceId } from "./trace.ts";
 
 /** ふつうのデモ（毎秒 10 件ほど）で約 1 時間分 */
@@ -29,6 +30,10 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
   let dropped = false;
   const createdAt = now();
 
+  function recordedFrom(): number {
+    return dropped ? (events[oldest]?.startedAt ?? now()) : createdAt;
+  }
+
   return {
     record(event) {
       if (events.length < capacity) {
@@ -48,6 +53,16 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
         .sort(compareStart);
     },
 
+    async fetchTraces(filter, limit) {
+      const found = listTraces(events, filter, now());
+      return {
+        enabled: true,
+        traces: found.slice(0, limit),
+        hasMore: found.length > limit,
+        recordedFrom: recordedFrom(),
+      };
+    },
+
     async fetchTimeline() {
       const to = now();
       const from = Math.min(to - MIN_SPAN_MS, events[oldest]?.startedAt ?? to);
@@ -61,8 +76,14 @@ export function createEventHistory(capacity = DEFAULT_CAPACITY, now: () => numbe
           bucket.errors += status === "error" ? 1 : 0;
         }
       }
-      const recordedFrom = dropped ? (events[oldest]?.startedAt ?? to) : createdAt;
-      return { from, to, settledTo: to - SETTLE_MS, recordedFrom, dropped, buckets };
+      return {
+        from,
+        to,
+        settledTo: to - SETTLE_MS,
+        recordedFrom: recordedFrom(),
+        dropped,
+        buckets,
+      };
     },
 
     async fetchEvents(from, to) {
