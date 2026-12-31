@@ -35,8 +35,11 @@ function lay(count: number, direction: LayoutDirection) {
 }
 
 describe("circleLayout", () => {
-  it.each(["RIGHT", "DOWN"] as const)("keeps lines off the other nodes (%s)", (direction) => {
-    for (const count of [3, 4, 5, 8, 12]) {
+  it.each([
+    ["RIGHT", [3, 4, 5, 8, 10]],
+    ["DOWN", [3, 4, 5, 6]],
+  ] as const)("keeps lines off the other nodes (%s)", (direction, counts) => {
+    for (const count of counts) {
       const { positions, paths } = lay(count, direction);
       for (const { edge, path } of paths) {
         for (const [id, { x, y }] of positions) {
@@ -61,6 +64,27 @@ describe("circleLayout", () => {
         expect(isApart).toBe(true);
       }
     }
+  });
+
+  it.each([
+    ["RIGHT", 12, 2500],
+    ["DOWN", 8, 1600],
+  ] as const)("stays readable with long names (%s)", (direction, count, limit) => {
+    const nodes = hosts(count).map((node) => ({ ...node, width: 410 }));
+    const xs = [...circleLayout(nodes, [], direction).positions.values()].map(({ x }) => x);
+    expect(Math.max(...xs) - Math.min(...xs) + 410).toBeLessThan(limit);
+  });
+
+  it("keeps two long names apart across short ones", () => {
+    const nodes = hosts(13).map((node, index) => ({
+      ...node,
+      width: index === 5 || index === 8 ? 620 : 140,
+    }));
+    const { positions } = circleLayout(nodes, [], "DOWN");
+    const a = positions.get("host-005");
+    const b = positions.get("host-008");
+    if (a === undefined || b === undefined) throw new Error("missing position");
+    expect(Math.abs(a.x - b.x) >= 620 || Math.abs(a.y - b.y) >= SHAPE.height).toBe(true);
   });
 
   it("separates the two directions of a pair", () => {

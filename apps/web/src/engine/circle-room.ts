@@ -5,21 +5,29 @@ import type { LayoutNode } from "./layout.ts";
 const NODE_GAP = 48;
 /** 両隣を結ぶ線とノードの間隔 */
 const LINE_GAP = 24;
-/** これより多いと、線を避けきるには円が大きくなりすぎて名前が読めない */
-const MAX_CLEAR_NODES = 12;
 
 export type Placed = { point: Point; node: LayoutNode };
 
-/** ノードどうしが重ならず、数が少なければ線もノードを避けて通れるか */
-export function hasRoom(placed: readonly Placed[]): boolean {
-  const count = placed.length;
-  for (const [index, here] of placed.entries()) {
-    const next = placed[(index + 1) % count];
-    const afterNext = placed[(index + 2) % count];
-    if (isTooClose(here, next) || isTooClose(here, afterNext)) {
-      return false;
+/** ノードどうしが重ならないか。名前の長さで幅が違うので、隣だけでなく全部の組を見る */
+export function isApart(placed: readonly Placed[]): boolean {
+  for (const [index, a] of placed.entries()) {
+    for (let other = index + 1; other < placed.length; other++) {
+      if (isTooClose(a, placed[other])) {
+        return false;
+      }
     }
-    if (count >= 3 && count <= MAX_CLEAR_NODES && isOnLine(next, here, afterNext)) {
+  }
+  return true;
+}
+
+/** どの線も、ほかのノードを避けて通れるか */
+export function isClear(placed: readonly Placed[]): boolean {
+  const count = placed.length;
+  if (count < 3) {
+    return true;
+  }
+  for (const [index, from] of placed.entries()) {
+    if (isOnLine(placed[(index + 1) % count], from, placed[(index + 2) % count])) {
       return false;
     }
   }
@@ -29,7 +37,6 @@ export function hasRoom(placed: readonly Placed[]): boolean {
 function isTooClose(a: Placed, b: Placed | undefined): boolean {
   return (
     b !== undefined &&
-    a !== b &&
     Math.abs(a.point.x - b.point.x) < (a.node.width + b.node.width) / 2 + NODE_GAP &&
     Math.abs(a.point.y - b.point.y) < (a.node.height + b.node.height) / 2 + NODE_GAP
   );

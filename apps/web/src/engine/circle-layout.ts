@@ -1,16 +1,20 @@
 import { edgeKey, type Point, type TopologyEdge } from "../model/topology.ts";
 import type { EdgeRoute } from "./bend.ts";
-import { hasRoom, type Placed } from "./circle-room.ts";
+import { isApart, isClear, type Placed } from "./circle-room.ts";
 import type { LayoutNode, LayoutResult } from "./layout.ts";
 import type { LayoutDirection } from "./layout-direction.ts";
 
 /** いちばん小さい円の半径。線が短すぎると、光の玉の動きが見えない */
 const MIN_RADIUS = 280;
 const GROWTH = 1.1;
-/** 画面の形に合わせてつぶす割合と、最初のノードを置く角度 */
-const SHAPES: Record<LayoutDirection, { x: number; y: number; start: number }> = {
-  RIGHT: { x: 1, y: 0.6, start: Math.PI },
-  DOWN: { x: 0.6, y: 1, start: -Math.PI / 2 },
+/**
+ * 画面の形に合わせてつぶす割合と、最初のノードを置く角度。clearRadius は、線がノードを避けるために広げてよい半径。
+ * これより広げると、画面に収めたときに名前が読めない
+ */
+type Shape = { x: number; y: number; start: number; clearRadius: number };
+const SHAPES: Record<LayoutDirection, Shape> = {
+  RIGHT: { x: 1, y: 0.6, start: Math.PI, clearRadius: 900 },
+  DOWN: { x: 0.6, y: 1, start: -Math.PI / 2, clearRadius: 600 },
 };
 /** 行きと帰りの線を、両端を結ぶ直線からずらす長さ。向きが逆なので、反対側に分かれる */
 const PAIR_OFFSET = 10;
@@ -26,17 +30,29 @@ export function circleLayout(
   direction: LayoutDirection,
 ): LayoutResult {
   const sorted = nodes.toSorted(byId);
-  let radius = MIN_RADIUS;
-  let placed = placeAt(sorted, radius, direction);
-  while (!hasRoom(placed)) {
-    radius *= GROWTH;
-    placed = placeAt(sorted, radius, direction);
-  }
+  const placed = spread(sorted, direction);
   const positions = new Map<string, Point>();
   for (const { node, point } of placed) {
     positions.set(node.id, point);
   }
   return { positions, routes: pairRoutes(edges) };
+}
+
+/** ノードが重ならない、いちばん小さい円に置く。広げすぎずに線もノードを避けられるなら、そこまで広げる */
+function spread(nodes: readonly LayoutNode[], direction: LayoutDirection): Placed[] {
+  let radius = MIN_RADIUS;
+  let apart = placeAt(nodes, radius, direction);
+  while (!isApart(apart)) {
+    radius *= GROWTH;
+    apart = placeAt(nodes, radius, direction);
+  }
+  for (; radius <= SHAPES[direction].clearRadius; radius *= GROWTH) {
+    const placed = placeAt(nodes, radius, direction);
+    if (isClear(placed)) {
+      return placed;
+    }
+  }
+  return apart;
 }
 
 function byId(a: LayoutNode, b: LayoutNode): number {
