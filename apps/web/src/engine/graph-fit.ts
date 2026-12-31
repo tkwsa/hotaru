@@ -1,50 +1,51 @@
 import type { Bounds } from "./camera.ts";
+import { countReadable, fitFocused } from "./focus-fit.ts";
 import { nodeBounds } from "./node-bounds.ts";
-import { type Covers, centerIn, fitAround } from "./panel-covers.ts";
-import { MIN_READABLE_SCALE, type ViewCamera } from "./view-camera.ts";
+import { type Covers, fitAround, revealIn } from "./panel-covers.ts";
+import type { ViewCamera } from "./view-camera.ts";
 
 /** 全体を収めてもこの大きさで出せるなら、名前を読むのに困らないので寄らない */
 const COMFORTABLE_SCALE = 0.9;
-/** 寄るときの大きさの上限 */
-const FOCUS_MAX_SCALE = 1;
-
-type Focus = {
-  /** 調べているノード */
-  focused: ReadonlySet<string>;
-  /** そのうち、選んだノード */
-  pickedId: string | undefined;
-};
 
 /**
- * 全ノードを画面に収める。それでは名前が小さいときに、調べているノードだけを収めて大きく出す。
- * それも多くて大きくならなければ、選んだノードを中央に出す
+ * 全ノード（boxes）を画面に収める。それでは名前が小さいか、調べているノード（focused）が
+ * パネルに隠れるときは、focused だけを、隠れない所に大きく出す
  */
 export function fitGraph(
   camera: ViewCamera,
   boxes: ReadonlyMap<string, Bounds>,
-  { focused, pickedId }: Focus,
+  focused: ReadonlySet<string>,
   covers: Covers,
 ): void {
-  const all = [...boxes.values()];
-  const whole = nodeBounds(all);
-  if (whole !== undefined) {
-    fitAround(camera, whole, all, covers.fixed());
-  }
-  const shown: Bounds[] = [];
-  for (const [id, box] of boxes) {
-    if (focused.has(id)) {
-      shown.push(box);
-    }
-  }
-  const bounds = nodeBounds(shown);
-  if (bounds === undefined || camera.scale >= COMFORTABLE_SCALE) {
+  const everything = [...boxes.values()];
+  const whole = nodeBounds(everything);
+  if (whole === undefined) {
     return;
   }
-  fitAround(camera, bounds, shown, covers.all(), FOCUS_MAX_SCALE);
-  const picked = pickedId === undefined ? undefined : boxes.get(pickedId);
-  if (picked !== undefined && camera.scale < MIN_READABLE_SCALE) {
-    centerIn(camera, picked, covers.all());
-    // 利用者が動かしたわけではないので、選択が無くなれば全体表示に戻す
-    camera.movedByUser = false;
+  fitAround(camera, whole, everything, covers.fixed());
+  const nodes: Bounds[] = [];
+  for (const id of focused) {
+    const box = boxes.get(id);
+    if (box !== undefined) {
+      nodes.push(box);
+    }
+  }
+  const bounds = nodeBounds(nodes);
+  if (bounds === undefined) {
+    return;
+  }
+  const panels = covers.all();
+  const isComfortable = camera.scale >= COMFORTABLE_SCALE;
+  if (isComfortable) {
+    revealIn(camera, bounds, panels);
+  }
+  const shown = countReadable(camera, nodes, panels);
+  if (isComfortable && shown === nodes.length) {
+    return;
+  }
+  fitFocused(camera, nodes, bounds, panels);
+  if (isComfortable && countReadable(camera, nodes, panels) <= shown) {
+    // 寄っても見えるものが増えないなら、動かさない
+    fitAround(camera, whole, everything, covers.fixed());
   }
 }

@@ -47,7 +47,7 @@ export class ViewCamera {
     this.apply();
   }
 
-  /** 探したノードを中央に出している表示をやめて、全体表示に戻せるようにする */
+  /** 探したノードを中央に出していたら、利用者の操作とはみなさずにやめる */
   stopCentering(): void {
     this.movedByUser &&= !this.isCentered;
     this.isCentered = false;

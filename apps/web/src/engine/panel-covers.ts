@@ -16,7 +16,7 @@ export type Covers = {
 };
 
 /** 画面での範囲 shown の一部でも、画面の外か covers の下にあるか */
-function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
+export function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
   const isInside =
     shown.minX >= 0 && shown.minY >= 0 && shown.maxX <= screen.width && shown.maxY <= screen.height;
   return !isInside || covers.some(overlaps.bind(undefined, shown));

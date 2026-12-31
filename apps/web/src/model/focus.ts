@@ -1,35 +1,39 @@
-import type { Highlight } from "./highlight.ts";
+import { isSameSet, nearbyPart } from "./graph-filter.ts";
+import type { Highlight, TraceHighlight } from "./highlight.ts";
+import type { Selection } from "./selection.ts";
 import type { TopologyEdge } from "./topology.ts";
 
-/** 選んだものを調べるのに見えていてほしいノード。選んだものと、直接つながる相手か、トレースが通ったもの */
-export function focusedNodes(
-  highlight: Highlight | undefined,
-  edges: Iterable<TopologyEdge>,
-): ReadonlySet<string> {
-  switch (highlight?.kind) {
-    case "filtered":
-      return focusedNodes(highlight.picked, edges);
+/** 利用者が調べているもの。障害の知らせや絞り込みは含まない */
+export type Focus = Selection | TraceHighlight | undefined;
+
+export function focusOf(highlight: Highlight | undefined): Focus {
+  if (highlight?.kind === "filtered") {
+    return focusOf(highlight.picked);
+  }
+  return highlight?.kind === "incident" ? undefined : highlight;
+}
+
+/** 調べるのに見えていてほしいノード。起点か、選んだものが先頭 */
+export function focusedNodes(focus: Focus, edges: Iterable<TopologyEdge>): ReadonlySet<string> {
+  switch (focus?.kind) {
     case "trace":
-      return highlight.nodes;
+      return focus.nodes;
     case "edge":
-      return new Set([highlight.source, highlight.target]);
+      return new Set([focus.source, focus.target]);
     case "node":
-      return withPeers(highlight.id, edges);
+      return nearbyPart(edges, focus.id).nodes;
     default:
       return new Set();
   }
 }
 
-function withPeers(id: string, edges: Iterable<TopologyEdge>): Set<string> {
-  const nodes = new Set([id]);
-  for (const { source, target } of edges) {
-    if (source === id || target === id) {
-      nodes.add(source).add(target);
-    }
+/** 図を合わせ直さなくてよいか。開いているトレースは、通ったノードが増えなければ同じとみなす */
+export function isSameFocus(a: Focus, b: Focus): boolean {
+  if (a?.kind === "trace" && b?.kind === "trace") {
+    return isSameSet(a.nodes, b.nodes);
   }
-  return nodes;
-}
-
-export function isSameFocus(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  return a.size === b.size && [...a].every(b.has, b);
+  if (a?.kind === "edge" && b?.kind === "edge") {
+    return a.source === b.source && a.target === b.target;
+  }
+  return a?.kind === "node" && b?.kind === "node" ? a.id === b.id : a === b;
 }

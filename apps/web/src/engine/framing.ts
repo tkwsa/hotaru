@@ -1,4 +1,4 @@
-import { isSameFocus } from "../model/focus.ts";
+import { type Focus, focusedNodes, isSameFocus } from "../model/focus.ts";
 import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
 import { fitGraph } from "./graph-fit.ts";
@@ -19,9 +19,10 @@ export class Framing {
   private readonly scene: Scene;
   private readonly camera: ViewCamera;
   private readonly covers: Covers;
-  pickedId: string | undefined;
-  /** 調べているノード */
-  focused: ReadonlySet<string> = new Set();
+  private pickedId: string | undefined;
+  private focus: Focus;
+  /** 「全体を表示」を押してから、別のものを選ぶまで true */
+  private showsWhole = false;
 
   constructor(scene: Scene, camera: ViewCamera, covers: Covers) {
     this.scene = scene;
@@ -29,34 +30,22 @@ export class Framing {
     this.covers = covers;
   }
 
-  /** 選んだノードを覚える。選択が無くなったら undefined を渡す */
-  pick(id: string | undefined): void {
-    if (id !== this.pickedId) {
-      this.pickedId = id;
-      this.camera.isCentered = false;
-    }
-  }
-
   /**
-   * 調べているノードを替えて、図を合わせる。利用者が動かしていれば、そのままにする。
-   * takesOver なら、探したノードを中央に出している表示からも移る
+   * 調べているもの（focus）と、選んだノードが見えるようにする。無くなれば全体に戻す。
+   * 同じものを渡されたら、何もしない。利用者が動かしたあとは、選んだノードが隠れているときだけ動かす
    */
-  focus(ids: ReadonlySet<string>, positions: Positions, takesOver: boolean): void {
-    if (isSameFocus(ids, this.focused)) {
+  look(focus: Focus, pickedId: string | undefined, positions: Positions): void {
+    if (pickedId === this.pickedId && isSameFocus(focus, this.focus)) {
       return;
     }
-    this.focused = ids;
-    if (takesOver) {
-      this.camera.stopCentering();
-    }
+    const isPicked = pickedId !== this.pickedId;
+    this.focus = focus;
+    this.pickedId = pickedId;
+    this.showsWhole = false;
+    this.camera.stopCentering();
     this.follow(positions);
-  }
-
-  /** 選んだノードが隠れていれば、見える所まで動かす */
-  reveal(positions: Positions): void {
-    const box = this.pickedBox(positions);
-    if (box !== undefined) {
-      revealIn(this.camera, box, this.covers.all());
+    if (isPicked) {
+      this.reveal(positions);
     }
   }
 
@@ -75,19 +64,12 @@ export class Framing {
     }
   }
 
-  /** 選択が無くなったとき、見せるためにずらしていた図を戻す。利用者が動かしていれば、そのままにする */
-  release(positions: Positions): void {
-    this.pick(undefined);
-    if (!this.camera.movedByUser) {
-      this.fit(positions);
-    }
-  }
-
-  /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだノードも、選び直すまで追わない */
+  /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだものも、選び直すまで追わない */
   refit(positions: Positions): void {
+    this.camera.isCentered = false;
     this.camera.movedByUser = false;
-    this.focused = new Set();
-    this.release(positions);
+    this.showsWhole = true;
+    this.fit(positions);
   }
 
   /** @returns 出せる空きがあれば true */
@@ -97,7 +79,19 @@ export class Framing {
   }
 
   private fit(positions: Positions): void {
-    fitGraph(this.camera, nodeBoxes(positions, this.scene.nodeViews), this, this.covers);
+    const { graph, nodeViews } = this.scene;
+    const focused = focusedNodes(this.showsWhole ? undefined : this.focus, graph.edges);
+    fitGraph(this.camera, nodeBoxes(positions, nodeViews), focused, this.covers);
+  }
+
+  /** 選んだノードが隠れていれば、見える所まで動かす */
+  private reveal(positions: Positions): void {
+    // トレースは通り道の全体を優先し、選んだノードには合わせない
+    const isOther = this.showsWhole || this.focus?.kind === "trace";
+    const box = isOther ? undefined : this.pickedBox(positions);
+    if (box !== undefined) {
+      revealIn(this.camera, box, this.covers.all());
+    }
   }
 
   /** 配置を待つあいだは座標が決まっていないので undefined */

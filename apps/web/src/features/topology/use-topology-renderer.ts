@@ -34,7 +34,6 @@ export function useTopologyRenderer(
   useEffect(
     function applySelection() {
       renderer?.setSelection(selection);
-      renderer?.view.focus(selection);
     },
     [renderer, selection],
   );
@@ -47,15 +46,15 @@ export function useTopologyRenderer(
   );
 
   useEffect(
-    function keepPickedVisible() {
-      renderer?.view.pick(pickedId);
+    function keepFocusVisible() {
+      renderer?.view.look(selection, pickedId);
     },
-    [renderer, pickedId],
+    [renderer, selection, pickedId],
   );
   useEffect(
     function showTarget() {
       if (target !== undefined) {
-        renderer?.view.show(target.id);
+        renderer?.view.center();
       }
     },
     [renderer, target],

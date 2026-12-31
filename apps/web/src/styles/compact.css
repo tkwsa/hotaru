@@ -52,23 +52,6 @@
   }
 }
 
-/*
- * 縦長の画面では、詳細を下半分に出し、選んだものを上に見せる。HUD は、詳細を閉じるまで隠す。
- * 下の余白は、時間の帯の高さと合わせる
- */
-@media (width <= 640px) and (height > 480px) {
-  .app:has(.detail) .hud {
-    display: none;
-  }
-
-  .app .detail,
-  .app:has(.time-bar) .detail {
-    top: auto;
-    bottom: 128px;
-    max-height: calc(55% - 64px);
-  }
-}
-
 @media (width > 640px) and (height <= 480px) {
   .app {
     flex-direction: row;
