@@ -94,6 +94,7 @@ export class LayoutScheduler {
     }
     this.scene.setRoutes(layout.routes);
     this.scene.syncNodes();
-    this.onLaidOut(plan.targets);
+    // ドラッグ中のノードは動かないので、plan の移動先ではなく実際に落ち着く座標を渡す
+    this.onLaidOut(this.transition.settled(positions));
   }
 }

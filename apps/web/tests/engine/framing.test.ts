@@ -42,9 +42,12 @@ describe("Framing", () => {
     framing.pick("b");
     framing.reveal(positions);
     expect(camera.scale).toBe(scale);
-    // 左に寄せるより、下へ逃がすほうが近い
+    // すぐ下の狭い帯ではなく、左の広い所に出す
+    expect(at("b").y).toBeCloseTo(before.y);
+    expect(at("b").x + (SIZE.width / 2) * scale).toBeCloseTo(DETAIL.minX - 12);
+    covers.detail = undefined;
+    framing.release(positions);
     expect(at("b").x).toBeCloseTo(before.x);
-    expect(at("b").y - (SIZE.height / 2) * scale).toBeCloseTo(DETAIL.maxY + 12);
   });
 
   it("does not move when the picked node is visible, or has nowhere to go", () => {
@@ -120,5 +123,31 @@ describe("Framing", () => {
     framing.follow(positions);
     expect(at("b").x).toBeCloseTo(450);
     expect(at("b").y).toBeCloseTo(300);
+  });
+
+  it("zooms out to center a node in a small space, and stays when there is none", () => {
+    const { framing, camera, positions, covers, at } = setup({ a: { x: 0, y: 0 } });
+    framing.follow(positions);
+    camera.zoomByPinch({ center: { x: 0, y: 0 }, move: { x: 0, y: 0 }, factor: 3 });
+    covers.detail = { minX: 0, minY: 0, maxX: 900, maxY: 520 };
+    framing.pick("a");
+    framing.center(positions);
+    expect(camera.scale).toBe(1);
+    expect(at("a").y).toBeCloseTo(560);
+    covers.detail = { minX: 0, minY: 0, maxX: 900, maxY: 580 };
+    framing.center(positions);
+    expect(at("a").y).toBeCloseTo(560);
+  });
+
+  it("stops following the picked node after showing the whole graph", () => {
+    const { framing, positions, covers, at } = setup({ a: { x: 0, y: 0 }, b: { x: 600, y: 0 } });
+    framing.follow(positions);
+    const whole = at("b");
+    covers.detail = DETAIL;
+    framing.pick("b");
+    framing.reveal(positions);
+    framing.refit(positions);
+    framing.follow(positions);
+    expect(at("b")).toEqual(whole);
   });
 });

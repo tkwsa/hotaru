@@ -73,6 +73,7 @@ export class PointerInput {
     if (this.grab === undefined) {
       camera.panBy(delta.x, delta.y);
     } else {
+      camera.isCentered = false;
       dragNodeTo(scene, this.grab, camera.screenToWorld(screen));
     }
   }

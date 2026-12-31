@@ -1,8 +1,7 @@
 import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
-import { freeAreas, largestFor, shortestMoveInto, wholeArea } from "./free-area.ts";
 import { nodeBounds, nodeBoxes } from "./node-bounds.ts";
-import { fitAround, isHidden, withMargin } from "./panel-covers.ts";
+import { centerIn, fitAround, revealIn } from "./panel-covers.ts";
 import type { Scene } from "./scene.ts";
 import type { ViewCamera } from "./view-camera.ts";
 
@@ -41,48 +40,47 @@ export class Framing {
     }
   }
 
-  /** 選んだノードが隠れていれば、見える所まで最短で動かす。空きが無ければ動かさない */
+  /** 選んだノードが隠れていれば、見える所まで動かす */
   reveal(positions: Positions): void {
     const box = this.pickedBox(positions);
-    const { camera, covers } = this;
-    if (box === undefined || !isHidden(camera.toScreen(box), camera.screen, covers.all())) {
-      return;
-    }
-    const areas = freeAreas(camera.screen, covers.all());
-    const move = shortestMoveInto(withMargin(camera.toScreen(box)), areas);
-    if (move !== undefined) {
-      camera.shift(move);
+    if (box !== undefined) {
+      revealIn(this.camera, box, this.covers.all());
     }
   }
 
   /** 選んだノードを、見えている範囲の中央に出す。配置を待つあいだなら、決まってから出す */
   center(positions: Positions): void {
-    const { camera } = this;
-    camera.isCentered = true;
-    const box = this.pickedBox(positions);
-    if (box !== undefined) {
-      camera.makeReadable();
-      const areas = freeAreas(camera.screen, this.covers.all());
-      const area = largestFor(withMargin(camera.toScreen(box)), areas);
-      camera.centerOn(box, area ?? wholeArea(camera.screen));
-    }
+    this.camera.isCentered = true;
+    this.moveToCenter(positions);
   }
 
   /** 配置が決まるか、画面の大きさが変わるたびに呼ぶ */
   follow(positions: Positions): void {
-    if (this.camera.isCentered && this.pickedBox(positions) !== undefined) {
-      this.center(positions);
-    } else if (!this.camera.movedByUser) {
+    const isDone = this.camera.isCentered && this.moveToCenter(positions);
+    if (!isDone && !this.camera.movedByUser) {
       this.fit(positions);
       this.reveal(positions);
     }
   }
 
-  /** ズーム・パンを解除して、全ノードが収まる表示に戻す */
+  /** 選択が無くなったとき、見せるためにずらしていた図を戻す。利用者が動かしていれば、そのままにする */
+  release(positions: Positions): void {
+    this.pick(undefined);
+    if (!this.camera.movedByUser) {
+      this.fit(positions);
+    }
+  }
+
+  /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだノードも、選び直すまで追わない */
   refit(positions: Positions): void {
     this.camera.movedByUser = false;
-    this.camera.isCentered = false;
-    this.fit(positions);
+    this.release(positions);
+  }
+
+  /** @returns 出せる空きがあれば true */
+  private moveToCenter(positions: Positions): boolean {
+    const box = this.pickedBox(positions);
+    return box !== undefined && centerIn(this.camera, box, this.covers.all());
   }
 
   private fit(positions: Positions): void {

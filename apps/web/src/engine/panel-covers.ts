@@ -1,21 +1,56 @@
 import type { Bounds, Viewport } from "./camera.ts";
-import { freeAreas, largestFor, overlaps, wholeArea } from "./free-area.ts";
+import { freeAreas, largestFor, overlaps, shortestMoveInto, wholeArea } from "./free-area.ts";
 import type { ViewCamera } from "./view-camera.ts";
 
+/** 探したノードを出す大きさ */
+const FOUND_SCALE = 1;
 /** パネルを避けるために縮めてよい限度。これより小さいと、ノードの名前が読みにくい */
-const AVOIDING_MIN_SCALE = 0.6;
+const MIN_READABLE_SCALE = 0.6;
 /** 見える所へ動かしたノードと、パネルや画面の端とのあいだ */
 const MARGIN = 12;
 
 /** 画面での範囲 shown の一部でも、画面の外か covers の下にあるか */
-export function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
+function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
   const isInside =
     shown.minX >= 0 && shown.minY >= 0 && shown.maxX <= screen.width && shown.maxY <= screen.height;
   return !isInside || covers.some(overlaps.bind(undefined, shown));
 }
 
-export function withMargin({ minX, minY, maxX, maxY }: Bounds): Bounds {
+/** 画面での大きさ */
+function scaled({ minX, minY, maxX, maxY }: Bounds, scale: number): Bounds {
+  return { minX: minX * scale, minY: minY * scale, maxX: maxX * scale, maxY: maxY * scale };
+}
+
+function withMargin({ minX, minY, maxX, maxY }: Bounds): Bounds {
   return { minX: minX - MARGIN, minY: minY - MARGIN, maxX: maxX + MARGIN, maxY: maxY + MARGIN };
+}
+
+/** box（ノード）が隠れていれば、見える所まで最短で動かす。空きが無ければ動かさない */
+export function revealIn(camera: ViewCamera, box: Bounds, covers: readonly Bounds[]): void {
+  const shown = camera.toScreen(box);
+  if (!isHidden(shown, camera.screen, covers)) {
+    return;
+  }
+  const move = shortestMoveInto(withMargin(shown), freeAreas(camera.screen, covers));
+  if (move !== undefined) {
+    camera.shift(move);
+  }
+}
+
+/**
+ * box（ノード）を、見えている範囲の中央に出す。今の大きさで入らなければ、名前が読める限度まで縮める。
+ * @returns 出せる空きが無くて動かさなかったら false
+ */
+export function centerIn(camera: ViewCamera, box: Bounds, covers: readonly Bounds[]): boolean {
+  const areas = freeAreas(camera.screen, covers);
+  for (const scale of [Math.max(camera.scale, FOUND_SCALE), FOUND_SCALE, MIN_READABLE_SCALE]) {
+    const area = largestFor(withMargin(scaled(box, scale)), areas);
+    if (area !== undefined) {
+      camera.centerOn(box, area, scale);
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -37,7 +72,7 @@ export function fitAround(
     return;
   }
   let best: Bounds | undefined;
-  let bestScale = AVOIDING_MIN_SCALE;
+  let bestScale = MIN_READABLE_SCALE;
   for (const area of freeAreas(camera.screen, covers)) {
     camera.fit(bounds, area);
     // 同じ大きさで出せるなら、広いほうに置く

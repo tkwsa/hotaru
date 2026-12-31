@@ -28,7 +28,11 @@ export class ViewControl {
     this.framing.pick(id);
     // パネルを出すと図の領域が縮む。監視の知らせを待たずに合わせてから測る
     this.canvasHost.resize();
-    this.framing.reveal(this.settled());
+    if (id === undefined) {
+      this.framing.release(this.settled());
+    } else {
+      this.framing.reveal(this.settled());
+    }
   }
 
   /** 選んだノードを、見えている範囲の中央に出す */

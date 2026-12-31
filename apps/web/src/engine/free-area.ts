@@ -30,11 +30,15 @@ export function freeAreas(viewport: Viewport, covers: readonly Bounds[]): Bounds
   return areas;
 }
 
-/** box を areas のどれかに収める、いちばん短い移動。どこにも入らなければ undefined */
+/**
+ * box を areas のどれかに収める、いちばん短い移動。どこにも入らなければ undefined。
+ * まわりのノードも見えるよう、いちばん広い area の半分より狭い所は選ばない
+ */
 export function shortestMoveInto(box: Bounds, areas: readonly Bounds[]): Point | undefined {
+  const largest = largestFor(box, areas);
   let shortest: Point | undefined;
   for (const area of areas) {
-    if (!fitsIn(box, area)) {
+    if (largest === undefined || !fitsIn(box, area) || sizeOf(area) < sizeOf(largest) / 2) {
       continue;
     }
     const move = {
