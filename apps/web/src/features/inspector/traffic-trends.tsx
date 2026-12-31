@@ -35,7 +35,15 @@ type TrafficTrendsProps = { ends: Partial<TopologyEdge> };
 
 /** 今の通信の記録なので、過去を見ているあいだは出さない。毎フレーム描き直されるので、集計もしない */
 export function TrafficTrends({ ends }: TrafficTrendsProps) {
-  return useCommunicationStats(selectIsPast) ? null : <LiveTrends ends={ends} />;
+  if (useCommunicationStats(selectIsPast)) {
+    return null;
+  }
+  return (
+    <>
+      <SlowNote ends={ends} />
+      <LiveTrends ends={ends} />
+    </>
+  );
 }
 
 /** 直近 10 分の件数・エラー率・p95 */
@@ -50,7 +58,6 @@ function LiveTrends({ ends }: TrafficTrendsProps) {
 
   return (
     <figure className="trends">
-      <SlowNote ends={ends} />
       <figcaption>{t.title}</figcaption>
       <TrendChart label={t.count} spans={spans} pick={countIn} format={formatCount} />
       <TrendChart

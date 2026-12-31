@@ -1,13 +1,14 @@
+import { WINDOW_SECONDS } from "./failure-window.ts";
 import { latencyOf } from "./latency.ts";
 import type { RouteTotals } from "./route-totals.ts";
 import { edgeKey, type TopologyEdge } from "./topology.ts";
 import type { TrafficSummary } from "./traffic-summary.ts";
+import type { RecentTraffic } from "./traffic-window.ts";
 
 /** 普段より遅い経路。所要時間は p95 */
 export type SlowRoute = TopologyEdge & {
   usualMs: number;
   latencyMs: number;
-  since: number;
 };
 
 /** キーは edgeKey */
@@ -28,61 +29,66 @@ function isSlow(latencyMs: number, usualMs: number): boolean {
   return latencyMs >= usualMs * SLOW_RATIO && latencyMs >= usualMs + SLOW_EXTRA_MS;
 }
 
+/** 遅いと見つけたときの普段の値 */
+type Found = { usualMs: number; since: number };
+
 /** 直近の p95 が、普段の p95 より大きく延びた経路を見つける */
 export class SlowRouteDetector {
   private readonly slow = new Map<string, SlowRoute>();
+  /**
+   * 遅い通信はそのうち履歴にも混ざり、普段の値が上がる。また遅くなったときも気づけるよう、
+   * いったん直っても、見つけてから LASTS_MS が過ぎるまでは同じ値と比べる
+   */
+  private readonly found = new Map<string, Found>();
   private readonly findUsual: FindUsual;
 
   constructor(findUsual: FindUsual) {
     this.findUsual = findUsual;
   }
 
-  /** recent は直近の経路ごとの集計。接続が切れているあいだは undefined で、何も言わない */
-  check(recent: readonly RouteTotals[] | undefined, now: number): SlowRoutes {
+  /** 接続が切れているあいだは recent が undefined で、何も言わない */
+  check(recent: RecentTraffic | undefined, now: number): SlowRoutes {
     if (recent === undefined) {
       return NO_SLOW_ROUTES;
     }
+    for (const [key, { since }] of this.found) {
+      if (now - since >= LASTS_MS) {
+        this.found.delete(key);
+        this.slow.delete(key);
+      }
+    }
     const checked = new Set<string>();
-    for (const route of recent) {
-      checked.add(edgeKey(route.source, route.target));
-      this.checkRoute(route, now);
+    for (const route of recent.routes) {
+      const key = edgeKey(route.source, route.target);
+      checked.add(key);
+      this.checkRoute(key, route, now);
     }
     for (const key of this.slow.keys()) {
-      if (!checked.has(key)) {
+      // つなぎ直した直後は、まだ届いていないだけかもしれない
+      if (!checked.has(key) && recent.seconds >= WINDOW_SECONDS) {
         this.slow.delete(key);
       }
     }
     return this.slow.size === 0 ? NO_SLOW_ROUTES : new Map(this.slow);
   }
 
-  private checkRoute(route: RouteTotals, now: number): void {
-    const { source, target } = route;
-    const key = edgeKey(source, target);
-    const known = this.slow.get(key);
+  private checkRoute(key: string, route: RouteTotals, now: number): void {
+    const { source, target, maxDurationMs } = route;
     const latencyMs = latencyOf(route, 95);
-    if (latencyMs === undefined) {
-      // 件数が足りないだけで直ったとは言えないので、分かっている状態を続ける
-      if (known !== undefined && now - known.since >= LASTS_MS) {
-        this.slow.delete(key);
-      }
-      return;
-    }
-    // 遅い通信はそのうち普段の側にも混ざる。見つけたときの普段と比べ続けないと、すぐ直ったことになる
-    const usualMs = known?.usualMs ?? this.usualOf(route, latencyMs, now);
-    const since = known?.since ?? now;
-    if (usualMs !== undefined && isSlow(latencyMs, usualMs) && now - since < LASTS_MS) {
-      this.slow.set(key, { source, target, usualMs, latencyMs, since });
-    } else {
+    const found = this.found.get(key) ?? this.find(route, latencyMs, now);
+    // 件数が足りなくても、いちばん長いものまで速ければ直っている
+    if (found === undefined || !isSlow(latencyMs ?? maxDurationMs, found.usualMs)) {
       this.slow.delete(key);
+    } else if (latencyMs !== undefined) {
+      this.found.set(key, found);
+      this.slow.set(key, { source, target, usualMs: found.usualMs, latencyMs });
     }
   }
 
-  private usualOf(edge: TopologyEdge, latencyMs: number, now: number): number | undefined {
+  private find(edge: TopologyEdge, latencyMs: number | undefined, now: number): Found | undefined {
     // 普段がどれだけ速くても遅いとは言わないものは、履歴を足し合わせずに済ませる
-    if (!isSlow(latencyMs, 0)) {
-      return undefined;
-    }
-    const usual = this.findUsual(edge, now);
-    return usual && latencyOf(usual, 95);
+    const usual = isSlow(latencyMs ?? 0, 0) ? this.findUsual(edge, now) : undefined;
+    const usualMs = usual && latencyOf(usual, 95);
+    return usualMs === undefined ? undefined : { usualMs, since: now };
   }
 }

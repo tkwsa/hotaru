@@ -40,7 +40,6 @@ export class EdgeLayers {
     }
     this.isDirty = false;
     drawEdges(this.edgeLayer, this.highlightLayer, source, this.selection);
-    drawSlowEdges(this.slowLayer, source, this.slow);
-    this.slowLayer.alpha = this.edgeLayer.alpha;
+    drawSlowEdges(this.slowLayer, source, this.slow, this.selection);
   }
 }

@@ -84,3 +84,12 @@ export function dimsOtherEdges(selection: Highlight | undefined): boolean {
   }
   return selection?.kind === "incident" || selection?.kind === "filtered";
 }
+
+/** 強調にも絞り込みにも入らず、暗くする経路か */
+export function isEdgeDimmed(selection: Highlight | undefined, edge: TopologyEdge): boolean {
+  return (
+    dimsOtherEdges(selection) &&
+    !isEdgeHighlighted(selection, edge) &&
+    !isEdgeInPart(selection, edge)
+  );
+}

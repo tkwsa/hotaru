@@ -17,7 +17,7 @@ const EDGE_STYLE: EdgeStyle = { width: 2, color: themeColor("border"), alpha: 0.
 const HIGHLIGHTED_EDGE_STYLE: EdgeStyle = { width: 3, color: SELECTION_COLOR, alpha: 0.9 };
 const FAILED_EDGE_STYLE: EdgeStyle = { width: 3, color: STATUS_COLORS.error, alpha: 0.6 };
 /** 障害やトレースと関わりのない線と、絞り込みから外れた線の濃さ */
-const DIMMED_ALPHA = 0.35;
+export const DIMMED_ALPHA = 0.35;
 /** 矢印の大きさ。線の太さに対する倍率 */
 const ARROW_LENGTH = 5;
 /** 矢印の幅の半分。長さに対する割合 */

@@ -3,6 +3,7 @@ import { bucketOf } from "../../src/model/durations.ts";
 import type { RouteTotals } from "../../src/model/route-totals.ts";
 import { type FindUsual, SlowRouteDetector } from "../../src/model/slow-routes.ts";
 import { edgeKey } from "../../src/model/topology.ts";
+import type { RecentTraffic } from "../../src/model/traffic-window.ts";
 
 const KEY = edgeKey("web", "api");
 const MINUTE = 60_000;
@@ -10,6 +11,10 @@ const MINUTE = 60_000;
 function calls(ms: number, count = 100): RouteTotals {
   const totals = { count, errorCount: 0, totalDurationMs: ms * count, maxDurationMs: ms };
   return { source: "web", target: "api", ...totals, durations: new Map([[bucketOf(ms), count]]) };
+}
+
+function recent(...routes: RouteTotals[]): RecentTraffic {
+  return { seconds: 30, routes };
 }
 
 function detectorFor(usual: () => ReturnType<FindUsual>): SlowRouteDetector {
@@ -24,38 +29,50 @@ describe("SlowRouteDetector", () => {
     ["as fast as usual", 200, 200, false],
   ])("takes %s for slow or not", (_, usual, latency, isSlow) => {
     const detector = detectorFor(() => calls(usual));
-    expect(detector.check([calls(latency)], 0).has(KEY)).toBe(isSlow);
+    expect(detector.check(recent(calls(latency)), 0).has(KEY)).toBe(isSlow);
   });
 
   it("does not judge from fewer than 20 calls on either side", () => {
-    expect(detectorFor(() => calls(10)).check([calls(900, 19)], 0).size).toBe(0);
-    expect(detectorFor(() => calls(10, 19)).check([calls(900)], 0).size).toBe(0);
-    expect(detectorFor(() => undefined).check([calls(900)], 0).size).toBe(0);
+    expect(detectorFor(() => calls(10)).check(recent(calls(900, 19)), 0).size).toBe(0);
+    expect(detectorFor(() => calls(10, 19)).check(recent(calls(900)), 0).size).toBe(0);
+    expect(detectorFor(() => undefined).check(recent(calls(900)), 0).size).toBe(0);
   });
 
   it("keeps the usual it was found with, until it lasts 10 minutes", () => {
     let usual = calls(10);
     const detector = detectorFor(() => usual);
-    expect(detector.check([calls(900)], 0).size).toBe(1);
+    expect(detector.check(recent(calls(900)), 0).size).toBe(1);
     usual = calls(900);
-    expect(detector.check([calls(900)], 9 * MINUTE).size).toBe(1);
-    expect(detector.check([calls(900)], 10 * MINUTE).size).toBe(0);
-    expect(detector.check([calls(900)], 11 * MINUTE).size).toBe(0);
+    expect(detector.check(recent(calls(900)), 9 * MINUTE).size).toBe(1);
+    expect(detector.check(recent(calls(900)), 10 * MINUTE).size).toBe(0);
+    expect(detector.check(recent(calls(900)), 11 * MINUTE).size).toBe(0);
   });
 
   it("ends when the route is fast again or has no calls, but not when calls are few", () => {
     const detector = detectorFor(() => calls(10));
-    detector.check([calls(900)], 0);
-    expect(detector.check([calls(900, 5)], 1000).size).toBe(1);
-    expect(detector.check([calls(10)], 2000).size).toBe(0);
-    detector.check([calls(900)], 3000);
-    expect(detector.check([], 4000).size).toBe(0);
+    detector.check(recent(calls(900)), 0);
+    expect(detector.check(recent(calls(900, 5)), 1000).size).toBe(1);
+    expect(detector.check(recent(calls(10, 5)), 2000).size).toBe(0);
+    detector.check(recent(calls(900)), 3000);
+    expect(detector.check(recent(), 4000).size).toBe(0);
   });
 
-  it("says nothing without a connection, and goes on after it", () => {
-    const detector = detectorFor(() => calls(10));
-    detector.check([calls(900)], 0);
+  it("finds the same slowness again after a break, though the history has become slow", () => {
+    let usual = calls(10);
+    const detector = detectorFor(() => usual);
+    detector.check(recent(calls(900)), 0);
+    usual = calls(900);
+    expect(detector.check(recent(calls(10)), 2 * MINUTE).size).toBe(0);
+    expect(detector.check(recent(calls(900)), 3 * MINUTE).size).toBe(1);
+  });
+
+  it("says nothing without a connection, and goes on after it before the calls arrive", () => {
+    let usual = calls(10);
+    const detector = detectorFor(() => usual);
+    detector.check(recent(calls(900)), 0);
+    usual = calls(900);
     expect(detector.check(undefined, 1000).size).toBe(0);
-    expect(detector.check([calls(900, 5)], 2000).size).toBe(1);
+    expect(detector.check({ seconds: 1, routes: [] }, 2000).size).toBe(1);
+    expect(detector.check({ seconds: 2, routes: [calls(900, 5)] }, 3000).size).toBe(1);
   });
 });
