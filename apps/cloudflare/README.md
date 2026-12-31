@@ -25,7 +25,7 @@ fork hotaru. It can be private.
 ```sh
 mkdir my-hotaru && cd my-hotaru && git init -b main
 git submodule add https://github.com/tkwsa/hotaru.git hotaru
-git -C hotaru checkout v0.4.0     # the latest release
+git -C hotaru checkout v0.5.0     # the latest release
 git add hotaru
 cp hotaru/apps/cloudflare/wrangler.jsonc .
 ```
