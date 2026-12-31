@@ -3,7 +3,7 @@ import type { FailureSpread } from "./failure-path.ts";
 /** あるサービスが起点になった、直近の失敗 */
 export type ServiceFailures = FailureSpread & {
   failureCount: number;
-  /** 失敗が多すぎて、一部のトレースから件数を見積もったか */
+  /** 通信が多すぎて、一部のトレースから件数を見積もったか */
   estimated: boolean;
   /** 成功も含めて、このサービスが同じあいだに受けた通信の件数 */
   callCount: number;

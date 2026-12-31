@@ -97,3 +97,26 @@ func TestWideningKeepsHandledFailuresApart(t *testing.T) {
 		}
 	}
 }
+
+func TestNarrowingAgainDoesNotCountTracesThatWereNotWhole(t *testing.T) {
+	w := NewWindow(5 * time.Second)
+	w.sample.level, w.sample.settled = 2, 2
+	trace := ""
+	for i := 0; trace == ""; i++ {
+		if id := strconv.Itoa(i); w.sample.hasAt(1, id) && !w.sample.hasAt(2, id) {
+			trace = id
+		}
+	}
+	w.Read(time.Unix(100, 0)) // widens to 1
+	_, entry := outage(trace)
+	w.Add(entry, time.Unix(101, 0))
+	w.Read(time.Unix(106, 0)) // widens to 0
+	w.sample.level, w.sample.settled = 1, 1
+	w.dropUnsampled()
+	if len(w.failures) != 1 {
+		t.Fatalf("kept %d failures, want 1", len(w.failures))
+	}
+	if got := w.Read(time.Unix(107, 0)); len(got) != 0 {
+		t.Errorf("Read() = %+v, want none", got)
+	}
+}

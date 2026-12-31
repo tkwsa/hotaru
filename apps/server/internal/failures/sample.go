@@ -41,8 +41,9 @@ func (s *sample) weightOf(traceID string) int {
 	return s.weight()
 }
 
-// advance notes that it is now second. A trace is whole if it began after the
-// sample widened, and the calls that led to each other arrive within settle.
+// advance notes that it is now second. The traces taken in are seen as whole
+// once settle has passed since the sample widened. A caller that fails even
+// later than that after its callee can still look like the cause.
 func (s *sample) advance(second, settle int64) {
 	if second > s.widenedAt+settle {
 		s.settled = s.level

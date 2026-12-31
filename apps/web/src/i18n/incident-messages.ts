@@ -39,7 +39,7 @@ export const EN_INCIDENT: IncidentMessages = {
   basis(delaySeconds) {
     return `Likely cause: no failures behind these / as of ${delaySeconds} s ago`;
   },
-  estimated: "Too many failures to keep: their number is estimated from a sample",
+  estimated: "Too many calls to keep: the number of failures is estimated from a sample",
   openTrace: "Open a failed trace",
   dismiss: "Dismiss",
 };
@@ -63,7 +63,7 @@ export const JA_INCIDENT: IncidentMessages = {
   basis(delaySeconds) {
     return `根拠: この失敗の先に失敗の記録なし / ${delaySeconds} 秒前時点`;
   },
-  estimated: "失敗が多いため、件数は一部のトレースからの推定",
+  estimated: "通信が多いため、失敗の件数は一部のトレースからの推定",
   openTrace: "失敗したトレースを見る",
   dismiss: "閉じる",
 };
