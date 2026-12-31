@@ -6,6 +6,7 @@ import { measureGap, noteReport } from "./connection-gap.ts";
 import { recordRoutes } from "./grouping.ts";
 import { reportFailures } from "./incidents.ts";
 import { forgetRecent, recordRecent } from "./recent-traffic.ts";
+import { recordHistory } from "./traffic-history.ts";
 
 /** 間引かれているかを見る、直近の報告の数。サーバーは 1 秒ごとに報告する */
 const RECENT_REPORTS = 10;
@@ -34,6 +35,7 @@ export function recordLiveTraffic(report: TrafficReport): void {
   noteReport();
   useCommunicationStats.getState().record(report.routes);
   recordRecent(report.routes);
+  recordHistory(report.routes);
   report.routes.forEach(recordRoutes);
   reportFailures(report.failures);
   const { reports } = useDrawing.getState();

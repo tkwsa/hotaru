@@ -8,6 +8,7 @@ import { JA_PLACES } from "./place-messages.ts";
 import { JA_TIME_BAR } from "./time-bar-messages.ts";
 import { JA_TRACE_LIST } from "./trace-list-messages.ts";
 import { JA_TRAFFIC } from "./traffic-messages.ts";
+import { JA_TRENDS } from "./trend-messages.ts";
 
 /** 日本語 */
 export const JA_MESSAGES: Messages = {
@@ -56,6 +57,7 @@ export const JA_MESSAGES: Messages = {
   kinds: JA_KINDS,
   timeBar: JA_TIME_BAR,
   traffic: JA_TRAFFIC,
+  trends: JA_TRENDS,
   traces: {
     label: "トレース",
     list: JA_TRACE_LIST,

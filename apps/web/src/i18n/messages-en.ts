@@ -8,6 +8,7 @@ import { EN_PLACES } from "./place-messages.ts";
 import { EN_TIME_BAR } from "./time-bar-messages.ts";
 import { EN_TRACE_LIST } from "./trace-list-messages.ts";
 import { EN_TRAFFIC } from "./traffic-messages.ts";
+import { EN_TRENDS } from "./trend-messages.ts";
 
 /** 英語（既定） */
 export const EN_MESSAGES: Messages = {
@@ -58,6 +59,7 @@ export const EN_MESSAGES: Messages = {
   kinds: EN_KINDS,
   timeBar: EN_TIME_BAR,
   traffic: EN_TRAFFIC,
+  trends: EN_TRENDS,
   traces: {
     label: "Trace",
     list: EN_TRACE_LIST,

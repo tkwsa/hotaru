@@ -1,6 +1,6 @@
 import type { FilteredHighlight, GraphPart, Highlight } from "./highlight.ts";
+import type { RouteTotals } from "./route-totals.ts";
 import { edgeKey, type TopologyEdge } from "./topology.ts";
-import type { RouteTotals } from "./traffic-window.ts";
 
 /** グラフの絞り込み。nearby は center と、それに直接つながる相手 */
 export type GraphFilter =

@@ -11,6 +11,7 @@ import type { PlaceMessages } from "./place-messages.ts";
 import type { TimeBarMessages } from "./time-bar-messages.ts";
 import type { TraceListMessages } from "./trace-list-messages.ts";
 import type { TrafficMessages } from "./traffic-messages.ts";
+import type { TrendMessages } from "./trend-messages.ts";
 
 /** UI の表示言語。既定は英語 */
 export type Locale = "en" | "ja";
@@ -66,6 +67,7 @@ export type Messages = {
   kinds: KindMessages;
   timeBar: TimeBarMessages;
   traffic: TrafficMessages;
+  trends: TrendMessages;
   traces: {
     label: string;
     list: TraceListMessages;

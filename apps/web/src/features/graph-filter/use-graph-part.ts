@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { failingPart, type GraphFilter, isSamePart, nearbyPart } from "../../model/graph-filter.ts";
 import type { GraphPart } from "../../model/highlight.ts";
-import type { RouteTotals } from "../../model/traffic-window.ts";
+import type { RouteTotals } from "../../model/route-totals.ts";
 import { selectJumps, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { recenter, selectFilter, useGraphFilter } from "../../stores/graph-filter.ts";
 import { useRecentTraffic } from "../../stores/recent-traffic.ts";

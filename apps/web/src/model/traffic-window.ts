@@ -1,33 +1,15 @@
 import { WINDOW_SECONDS } from "./failure-window.ts";
-import { edgeKey, type TopologyEdge } from "./topology.ts";
+import { addRoute, type RouteDraft, type RouteTotals } from "./route-totals.ts";
 import type { RouteTraffic } from "./traffic-report.ts";
-import {
-  addTraffic,
-  draftSummary,
-  type SummaryDraft,
-  type TrafficSummary,
-} from "./traffic-summary.ts";
 
 /** 供給元は 1 秒ごとに報告する。これだけ途絶えたら、接続が切れたことにまだ気づいていないだけかもしれない */
 const SILENCE_MS = 5000;
-
-export type RouteTotals = TrafficSummary & TopologyEdge;
 
 export type RecentTraffic = {
   /** 実際に数えた長さ。数え始めて間もないうちは WINDOW_SECONDS より短い */
   seconds: number;
   routes: readonly RouteTotals[];
 };
-
-type RouteDraft = SummaryDraft & TopologyEdge;
-
-function addRoute(totals: Map<string, RouteDraft>, route: RouteTotals): void {
-  const { source, target } = route;
-  const key = edgeKey(source, target);
-  const draft = totals.get(key) ?? { ...draftSummary(), source, target };
-  totals.set(key, draft);
-  addTraffic(draft, route);
-}
 
 /**
  * 直近の通信を、届いた秒ごとに分けて経路単位で覚える。長さは障害の判定と同じ。
