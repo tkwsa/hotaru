@@ -33,7 +33,7 @@ export class LayoutScheduler {
 
   /** トポロジーを置き換えたあとに呼ぶ。最初から配置し直す */
   restart(): void {
-    this.unplaced.ids.clear();
+    this.unplaced.clear();
     this.hasLaidOut = false;
     this.runner.run();
   }
@@ -89,6 +89,7 @@ export class LayoutScheduler {
       this.transition.start(plan.moves);
     } else {
       this.transition.jump(plan.moves);
+      this.unplaced.placeAgain(this.direction);
       this.scene.world.visible = true;
       this.hasLaidOut = true;
     }

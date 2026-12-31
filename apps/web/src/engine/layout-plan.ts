@@ -17,7 +17,7 @@ export type LayoutPlan = {
 export function planLayout(
   layout: ReadonlyMap<string, Point>,
   positions: ReadonlyMap<string, Point>,
-  unplaced: ReadonlySet<string>,
+  unplaced: Iterable<string>,
   align: boolean,
   heldId: string | undefined,
 ): LayoutPlan {

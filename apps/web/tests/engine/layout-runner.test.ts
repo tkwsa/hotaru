@@ -57,20 +57,37 @@ describe("LayoutRunner", () => {
     expect(compute).toHaveBeenCalledTimes(3);
   });
 
-  it("leaves more time between computations that take long", async () => {
+  it.each([100, 300])("rests after a long computation, for calls every %i ms", async (interval) => {
+    const spans: { start: number; end: number }[] = [];
     const compute = vi.fn(async () => {
+      const start = performance.now();
       await new Promise((resolve) => setTimeout(resolve, 600));
+      spans.push({ start, end: performance.now() });
       return result();
     });
+    const apply = vi.fn();
+    const runner = new LayoutRunner(compute, apply, () => {});
+    for (let ms = 0; ms < 9000; ms += interval) {
+      runner.runSoon();
+      await vi.advanceTimersByTimeAsync(interval);
+    }
+    expect(spans.length).toBeGreaterThan(2);
+    expect(apply).toHaveBeenCalledTimes(spans.length);
+    for (const [i, { start }] of spans.entries()) {
+      expect(start - (spans[i - 1]?.end ?? Number.NEGATIVE_INFINITY)).toBeGreaterThanOrEqual(2000);
+    }
+  });
+
+  it("computes again for a call made during a computation", async () => {
+    const compute = vi.fn(async () => result());
     const runner = new LayoutRunner(
       compute,
       () => {},
       () => {},
     );
-    for (let ms = 0; ms < 6000; ms += 100) {
-      runner.runSoon();
-      await vi.advanceTimersByTimeAsync(100);
-    }
+    runner.run();
+    runner.runSoon();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(compute).toHaveBeenCalledTimes(2);
   });
 
