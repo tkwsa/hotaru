@@ -4,7 +4,7 @@
  */
 export type DurationCounts = ReadonlyMap<number, number>;
 
-/** 区切り 0 はここまで。以降は BUCKET_GROWTH 倍ごとに区切るので、分位数の誤差は 5% 以内になる */
+/** 区切り 0 はここまで。以降は BUCKET_GROWTH 倍ごとに区切るので、分位数の誤差は LAST_BUCKET を除いて 5% 以内になる */
 const FIRST_BUCKET_MS = 0.1;
 const BUCKET_GROWTH = 1.1;
 /** 約 5 時間より長いものは、すべてここに入れる */

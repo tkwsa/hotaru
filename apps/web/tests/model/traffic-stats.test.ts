@@ -51,13 +51,28 @@ describe("recordTraffic", () => {
   it("adds to what was there without mutating it, and leaves other routes as they are", () => {
     const place = { host: "node-a" };
     const before = record([event({ targetPlace: place }), event({ target: "c" })]);
-    const traffic = { ...trafficOf(event({ targetPlace: place })), count: 5, errorCount: 2 };
+    const durations = new Map([[49, 5]]);
+    const traffic = {
+      ...trafficOf(event({ targetPlace: place })),
+      count: 5,
+      errorCount: 2,
+      durations,
+    };
     const after = recordTraffic(before, [traffic, traffic]);
-    expect(before.get(edgeKey("a", "b"))).toMatchObject({ count: 1, errorCount: 0 });
+    expect(before.get(edgeKey("a", "b"))).toMatchObject({
+      count: 1,
+      errorCount: 0,
+      durations: new Map([[49, 1]]),
+    });
     expect([...(before.get(edgeKey("a", "b"))?.places.values() ?? [])]).toEqual([
       { place, count: 1, errorCount: 0 },
     ]);
-    expect(after.get(edgeKey("a", "b"))).toMatchObject({ count: 11, errorCount: 4 });
+    expect(after.get(edgeKey("a", "b"))).toMatchObject({
+      count: 11,
+      errorCount: 4,
+      durations: new Map([[49, 11]]),
+    });
+    expect(durations).toEqual(new Map([[49, 5]]));
     expect([...(after.get(edgeKey("a", "b"))?.places.values() ?? [])]).toEqual([
       { place, count: 11, errorCount: 4 },
     ]);

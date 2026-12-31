@@ -17,3 +17,16 @@ export function sumTraffic(
   }
   return sum;
 }
+
+export type CallCounts = Pick<TrafficSummary, "count" | "errorCount">;
+
+/** 全体の件数と失敗だけの合計。過去の再生中は毎フレーム呼ばれるので、所要時間までは足さない */
+export function sumCalls(routes: Iterable<CallCounts>): CallCounts {
+  let count = 0;
+  let errorCount = 0;
+  for (const route of routes) {
+    count += route.count;
+    errorCount += route.errorCount;
+  }
+  return { count, errorCount };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sumTraffic } from "../../src/model/sum-traffic.ts";
+import { sumCalls, sumTraffic } from "../../src/model/sum-traffic.ts";
 import type { RouteTraffic } from "../../src/model/traffic-report.ts";
 import { TrafficWindow } from "../../src/model/traffic-window.ts";
 
@@ -80,6 +80,7 @@ describe("sumTraffic", () => {
   it("sums everything, one side, or one route", () => {
     const routes = [route("web", "api", 1), route("api", "db", 2), route("app", "db", 4)];
     expect(sumTraffic(routes).count).toBe(7);
+    expect(sumCalls(routes)).toEqual({ count: 7, errorCount: 0 });
     expect(sumTraffic(routes, { source: "api" }).count).toBe(2);
     expect(sumTraffic(routes, { target: "db" }).count).toBe(6);
     expect(sumTraffic(routes, { source: "app", target: "db" }).count).toBe(4);
