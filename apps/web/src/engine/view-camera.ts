@@ -6,6 +6,8 @@ import type { PinchChange } from "./pinch-gesture.ts";
 import { wheelZoomFactor } from "./wheel-zoom.ts";
 
 const FIT_MAX_SCALE = 1.25;
+/** これより小さいと、ノードの名前が読みにくい */
+export const MIN_READABLE_SCALE = 0.6;
 
 /**
  * Camera を world コンテナに反映する。利用者がズーム・パンするまでは全体表示を自動で保つ。
@@ -40,9 +42,15 @@ export class ViewCamera {
   }
 
   /** bounds 全体を、画面の area に収める */
-  fit(bounds: Bounds, area: Bounds): void {
-    this.camera.fit(bounds, area, fitPadding(this.screen), FIT_MAX_SCALE);
+  fit(bounds: Bounds, area: Bounds, maxScale = FIT_MAX_SCALE): void {
+    this.camera.fit(bounds, area, fitPadding(this.screen), maxScale);
     this.apply();
+  }
+
+  /** 探したノードを中央に出していたら、利用者の操作とはみなさずにやめる */
+  stopCentering(): void {
+    this.movedByUser &&= !this.isCentered;
+    this.isCentered = false;
   }
 
   /** bounds を area の中央に、scale の大きさで出す。全体表示には自動で戻さない */

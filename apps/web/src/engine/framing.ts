@@ -1,22 +1,17 @@
+import { type Focus, focusedNodes, isGrownTrace, isSameFocus } from "../model/focus.ts";
 import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
-import { nodeBounds, nodeBoxes } from "./node-bounds.ts";
-import { centerIn, fitAround, revealIn } from "./panel-covers.ts";
+import { fitGraph } from "./graph-fit.ts";
+import { nodeBoxes } from "./node-bounds.ts";
+import { type Covers, centerIn, revealIn } from "./panel-covers.ts";
 import type { Scene } from "./scene.ts";
 import type { ViewCamera } from "./view-camera.ts";
 
 type Positions = ReadonlyMap<string, Point>;
 
-/** 図の上に重なっているパネルの範囲（画面座標） */
-export type Covers = {
-  /** いつも出ている左上のパネル */
-  fixed: () => Bounds[];
-  /** 選んだものの詳細や障害の知らせも含めた、すべて */
-  all: () => Bounds[];
-};
-
 /**
  * 図のどこを画面に出すかを決める。普段は全体が収まる表示を保ち、選んだノードがパネルに隠れるときは見える所へ動かす。
+ * 全体では名前が小さくなるときは、調べているノードだけを収めて大きく出す。
  * 利用者がズーム・パンしたあとは、ノードを選んだり探したりしたときのほかは動かさない。
  * positions は、動き終わったあとの座標で受け取る。
  */
@@ -25,6 +20,9 @@ export class Framing {
   private readonly camera: ViewCamera;
   private readonly covers: Covers;
   private pickedId: string | undefined;
+  private focus: Focus;
+  /** 「全体を表示」を押してから、別のものを選ぶまで true */
+  private showsWhole = false;
 
   constructor(scene: Scene, camera: ViewCamera, covers: Covers) {
     this.scene = scene;
@@ -32,19 +30,23 @@ export class Framing {
     this.covers = covers;
   }
 
-  /** 選んだノードを覚える。選択が無くなったら undefined を渡す */
-  pick(id: string | undefined): void {
-    if (id !== this.pickedId) {
-      this.pickedId = id;
-      this.camera.isCentered = false;
+  /**
+   * 調べているもの（focus）と、選んだノードが見えるようにする。無くなれば全体に戻す。
+   * 同じものを渡されたら、何もしない。利用者が動かしたあとは、選んだノードが隠れているときだけ動かす
+   */
+  look(focus: Focus, pickedId: string | undefined, positions: Positions): void {
+    if (pickedId === this.pickedId && isSameFocus(focus, this.focus)) {
+      return;
     }
-  }
-
-  /** 選んだノードが隠れていれば、見える所まで動かす */
-  reveal(positions: Positions): void {
-    const box = this.pickedBox(positions);
-    if (box !== undefined) {
-      revealIn(this.camera, box, this.covers.all());
+    const isPicked = pickedId !== this.pickedId;
+    // 開いているトレースに通信が届いただけなら、「全体を表示」を続ける
+    this.showsWhole &&= !isPicked && isGrownTrace(this.focus, focus);
+    this.focus = focus;
+    this.pickedId = pickedId;
+    this.camera.stopCentering();
+    this.follow(positions);
+    if (isPicked) {
+      this.reveal(positions);
     }
   }
 
@@ -63,18 +65,12 @@ export class Framing {
     }
   }
 
-  /** 選択が無くなったとき、見せるためにずらしていた図を戻す。利用者が動かしていれば、そのままにする */
-  release(positions: Positions): void {
-    this.pick(undefined);
-    if (!this.camera.movedByUser) {
-      this.fit(positions);
-    }
-  }
-
-  /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだノードも、選び直すまで追わない */
+  /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだものも、選び直すまで追わない */
   refit(positions: Positions): void {
+    this.camera.isCentered = false;
     this.camera.movedByUser = false;
-    this.release(positions);
+    this.showsWhole = true;
+    this.fit(positions);
   }
 
   /** @returns 出せる空きがあれば true */
@@ -84,18 +80,24 @@ export class Framing {
   }
 
   private fit(positions: Positions): void {
-    const boxes = [...nodeBoxes(positions, this.scene.nodeViews).values()];
-    const bounds = nodeBounds(boxes);
-    if (bounds !== undefined) {
-      fitAround(this.camera, bounds, boxes, this.covers.fixed());
+    const { graph, nodeViews } = this.scene;
+    const focused = focusedNodes(this.showsWhole ? undefined : this.focus, graph.edges);
+    fitGraph(this.camera, nodeBoxes(positions, nodeViews), focused, this.covers);
+  }
+
+  /** 選んだノードが隠れていれば、見える所まで動かす */
+  private reveal(positions: Positions): void {
+    // トレースは通り道の全体を優先し、選んだノードには合わせない
+    const isOther = this.showsWhole || this.focus?.kind === "trace";
+    const box = isOther ? undefined : this.pickedBox(positions);
+    if (box !== undefined) {
+      revealIn(this.camera, box, this.covers.all());
     }
   }
 
   /** 配置を待つあいだは座標が決まっていないので undefined */
   private pickedBox(positions: Positions): Bounds | undefined {
-    if (this.pickedId === undefined || !this.scene.world.visible) {
-      return undefined;
-    }
-    return nodeBoxes(positions, this.scene.nodeViews).get(this.pickedId);
+    const { nodeViews, world } = this.scene;
+    return world.visible ? nodeBoxes(positions, nodeViews).get(this.pickedId ?? "") : undefined;
   }
 }

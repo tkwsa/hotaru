@@ -1,0 +1,30 @@
+/*
+ * 縦長の画面では、詳細を下半分に出し、選んだものを上に見せる。場所を空けるため、詳細を閉じるまで、
+ * HUD は切断の知らせと絞り込みだけにし、障害の知らせは隠す。下の余白は時間の帯の高さと合わせる
+ */
+@media (width <= 640px) and (height > 480px) {
+  .app:has(.detail) .hud {
+    margin-top: 8px;
+    padding: 4px 8px;
+  }
+
+  .app:has(.detail) .hud > :not(.graph-filter, .hud-warning),
+  .app:has(.detail) .incident {
+    display: none;
+  }
+
+  .app:has(.detail) .graph-filter {
+    margin-top: 0;
+  }
+
+  .app .detail {
+    top: auto;
+    bottom: 16px;
+    max-height: 50%;
+  }
+
+  .app:has(.time-bar) .detail {
+    bottom: 128px;
+    max-height: calc(55% - 64px);
+  }
+}

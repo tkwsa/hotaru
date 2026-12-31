@@ -9,7 +9,7 @@ import { ParticleSystem } from "./particle-system.ts";
 import { ReplayPlayer } from "./replay-player.ts";
 import type { Scene } from "./scene.ts";
 
-/** トレースを見ているあいだと、絞り込みから外れた経路の、普段の光の玉の濃さ */
+/** 絞り込みから外れた経路の、普段の光の玉の濃さ */
 const DIMMED_LIVE_ALPHA = 0.12;
 
 /**
@@ -23,6 +23,7 @@ export class Traffic {
   private readonly live: ParticleSystem;
   private readonly player: ReplayPlayer;
   private highlight: Highlight | undefined;
+  private isReplaying = false;
 
   constructor(scene: Scene, layout: LayoutScheduler) {
     const replayLayer = new Container();
@@ -50,14 +51,19 @@ export class Traffic {
 
   /** undefined なら再生をやめて普段の表示に戻す */
   play(replay: Replay | undefined): void {
-    this.liveLayer.visible = replay === undefined;
+    this.isReplaying = replay !== undefined;
+    this.showLive();
     this.player.play(replay);
   }
 
-  /** トレースを見ているあいだは、関係のない通信と紛れないよう普段の光の玉を薄くする */
+  /** トレースを見ているあいだは、関係のない通信と紛れないよう普段の光の玉を隠す。受信と集計は続く */
   setSelection(selection: Highlight | undefined): void {
     this.highlight = selection;
-    this.liveLayer.alpha = selection?.kind === "trace" ? DIMMED_LIVE_ALPHA : 1;
+    this.showLive();
+  }
+
+  private showLive(): void {
+    this.liveLayer.visible = !this.isReplaying && this.highlight?.kind !== "trace";
   }
 
   private isFilteredOut(event: CommunicationEvent): boolean {

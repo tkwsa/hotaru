@@ -1,5 +1,5 @@
 import type { Bounds } from "../../engine/camera.ts";
-import type { Covers } from "../../engine/framing.ts";
+import type { Covers } from "../../engine/panel-covers.ts";
 
 const FIXED_PANELS = ".hud";
 const ALL_PANELS = ".hud, .detail, .incident, .fit-button";

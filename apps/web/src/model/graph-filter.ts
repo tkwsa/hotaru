@@ -32,7 +32,7 @@ export function nearbyPart(edges: Iterable<TopologyEdge>, center: string): Graph
   return partOf(touching, new Set([center]));
 }
 
-function isSameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+export function isSameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   if (a.size !== b.size) {
     return false;
   }

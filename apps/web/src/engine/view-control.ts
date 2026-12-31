@@ -1,3 +1,5 @@
+import { focusOf } from "../model/focus.ts";
+import type { Highlight } from "../model/highlight.ts";
 import type { Point } from "../model/topology.ts";
 import type { CanvasHost } from "./canvas-host.ts";
 import type { Framing } from "./framing.ts";
@@ -23,22 +25,15 @@ export class ViewControl {
     this.framing.refit(this.settled());
   }
 
-  /** 選んだノードがパネルに隠れていれば、見える所まで動かす。パネルを画面に出したあとに呼ぶ */
-  pick(id: string | undefined): void {
-    this.framing.pick(id);
+  /** 選んだものやトレースの通り道を、読める大きさで見せる。パネルを画面に出したあとに呼ぶ */
+  look(highlight: Highlight | undefined, pickedId: string | undefined): void {
     // パネルを出すと図の領域が縮む。監視の知らせを待たずに合わせてから測る
     this.canvasHost.resize();
-    if (id === undefined) {
-      this.framing.release(this.settled());
-    } else {
-      this.framing.reveal(this.settled());
-    }
+    this.framing.look(focusOf(highlight), pickedId, this.settled());
   }
 
   /** 選んだノードを、見えている範囲の中央に出す */
-  show(id: string): void {
-    this.framing.pick(id);
-    this.canvasHost.resize();
+  center(): void {
     this.framing.center(this.settled());
   }
 

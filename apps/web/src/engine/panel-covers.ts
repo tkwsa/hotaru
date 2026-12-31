@@ -1,16 +1,22 @@
 import type { Bounds, Viewport } from "./camera.ts";
 import { freeAreas, largestFor, overlaps, shortestMoveInto, wholeArea } from "./free-area.ts";
-import type { ViewCamera } from "./view-camera.ts";
+import { MIN_READABLE_SCALE, type ViewCamera } from "./view-camera.ts";
 
 /** 探したノードを出す大きさ */
 const FOUND_SCALE = 1;
-/** パネルを避けるために縮めてよい限度。これより小さいと、ノードの名前が読みにくい */
-const MIN_READABLE_SCALE = 0.6;
 /** 見える所へ動かしたノードと、パネルや画面の端とのあいだ */
 const MARGIN = 12;
 
+/** 図の上に重なっているパネルの範囲（画面座標） */
+export type Covers = {
+  /** いつも出ている左上のパネル */
+  fixed: () => Bounds[];
+  /** 選んだものの詳細や障害の知らせも含めた、すべて */
+  all: () => Bounds[];
+};
+
 /** 画面での範囲 shown の一部でも、画面の外か covers の下にあるか */
-function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
+export function isHidden(shown: Bounds, screen: Viewport, covers: readonly Bounds[]): boolean {
   const isInside =
     shown.minX >= 0 && shown.minY >= 0 && shown.maxX <= screen.width && shown.maxY <= screen.height;
   return !isInside || covers.some(overlaps.bind(undefined, shown));
@@ -62,9 +68,10 @@ export function fitAround(
   bounds: Bounds,
   boxes: readonly Bounds[],
   covers: readonly Bounds[],
+  maxScale?: number,
 ): void {
   const whole = wholeArea(camera.screen);
-  camera.fit(bounds, whole);
+  camera.fit(bounds, whole, maxScale);
   function isBoxHidden(box: Bounds): boolean {
     return isHidden(camera.toScreen(box), camera.screen, covers);
   }
@@ -74,7 +81,7 @@ export function fitAround(
   let best: Bounds | undefined;
   let bestScale = MIN_READABLE_SCALE;
   for (const area of freeAreas(camera.screen, covers)) {
-    camera.fit(bounds, area);
+    camera.fit(bounds, area, maxScale);
     // 同じ大きさで出せるなら、広いほうに置く
     const isRoomier = best === undefined || largestFor(best, [area]) !== undefined;
     if (camera.scale > bestScale || (camera.scale === bestScale && isRoomier)) {
@@ -82,5 +89,5 @@ export function fitAround(
       bestScale = camera.scale;
     }
   }
-  camera.fit(bounds, best ?? whole);
+  camera.fit(bounds, best ?? whole, maxScale);
 }
