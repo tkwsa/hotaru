@@ -3,6 +3,9 @@ name: Release
 # Pushing a version tag such as v0.1.0 runs CI, publishes the container image
 # to ghcr.io/tkwsa/hotaru, and then creates a GitHub Release with the binaries
 # and generated notes. Only vMAJOR.MINOR.PATCH tags match.
+#
+# GitHub creates the image's package as private: after the first release, make
+# it public in the package settings, or nobody else can pull it.
 
 on:
   push:
@@ -28,13 +31,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # The default builder cannot build for several platforms at once.
       - run: docker buildx create --use
-      - run: |
-          version=${GITHUB_REF_NAME#v}
-          docker buildx build --push --platform linux/amd64,linux/arm64 \
-            --build-arg VERSION="$GITHUB_REF_NAME" \
-            -t "ghcr.io/tkwsa/hotaru:$version" \
-            -t "ghcr.io/tkwsa/hotaru:${version%.*}" \
-            -t ghcr.io/tkwsa/hotaru:latest .
+      - run: tools/release/push-image.sh "$GITHUB_REF_NAME"
 
   release:
     needs: image

@@ -13,15 +13,15 @@ func TestCachesOnlyAssets(t *testing.T) {
 	}})
 	for path, want := range map[string]struct {
 		status int
-		cached bool
+		cache  string
 	}{
-		"/":                 {http.StatusOK, false},
-		"/assets/app-1a.js": {http.StatusOK, true},
-		"/assets/gone.js":   {http.StatusNotFound, false},
+		"/":                 {http.StatusOK, "no-cache"},
+		"/assets/app-1a.js": {http.StatusOK, "public, max-age=31536000, immutable"},
+		"/assets/gone.js":   {http.StatusNotFound, ""},
 	} {
 		rec := get(t, s, path, "")
-		if cached := rec.Header().Get("Cache-Control") != ""; rec.Code != want.status || cached != want.cached {
-			t.Errorf("GET %s = %d, cached %t, want %d, %t", path, rec.Code, cached, want.status, want.cached)
+		if cache := rec.Header().Get("Cache-Control"); rec.Code != want.status || cache != want.cache {
+			t.Errorf("GET %s = %d, Cache-Control %q, want %d, %q", path, rec.Code, cache, want.status, want.cache)
 		}
 	}
 }

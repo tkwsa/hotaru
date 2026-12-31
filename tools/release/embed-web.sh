@@ -14,6 +14,8 @@ cp -r "$web/." "$dist/"
 
 {
   echo "The hotaru server is built with Go and the modules below."
+  echo "The licenses of the web UI are in licenses-web.md. Of its libraries, elkjs is used"
+  echo "under the EPL-2.0; its source code is at https://github.com/kieler/elkjs."
   printf '\n==== Go ====\n\n'
   cat "$(go env GOROOT)/LICENSE"
   modules=$(go list -deps -tags webui \

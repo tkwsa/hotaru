@@ -42,63 +42,51 @@ or [slow payments](https://hotaru.tkwsa.dev/demo/?scenario=slow-payment).
 
 ## Quick start
 
-With Docker, see it move with made-up traffic:
+You need Docker with Compose.
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/tkwsa/hotaru -demo
+git clone https://github.com/tkwsa/hotaru
+cd hotaru
+docker compose up --build
 ```
 
-Open http://localhost:8080.
+Open http://localhost:8080. Compose starts three things:
 
-Without Docker, download the file for your computer from the
-[latest release](https://github.com/tkwsa/hotaru/releases/latest). It is one
-program that needs nothing else, web UI included:
-
-| Computer            | File                         |
-| ------------------- | ---------------------------- |
-| Mac (Apple silicon) | `hotaru_darwin_arm64.tar.gz` |
-| Mac (Intel)         | `hotaru_darwin_amd64.tar.gz` |
-| Linux (x86-64)      | `hotaru_linux_amd64.tar.gz`  |
-| Linux (Arm)         | `hotaru_linux_arm64.tar.gz`  |
-| Windows             | `hotaru_windows_amd64.zip`   |
-
-```sh
-curl -LO https://github.com/tkwsa/hotaru/releases/latest/download/hotaru_darwin_arm64.tar.gz
-mkdir hotaru && tar -xzf hotaru_darwin_arm64.tar.gz -C hotaru
-./hotaru/hotaru -demo
-```
-
-The programs are not signed, so macOS may refuse one that you downloaded with a
-browser. With `curl`, as above, it does not. `checksums.txt` in the release has
-the SHA-256 of each file.
+- hotaru
+- an OpenTelemetry Collector
+- an example shop whose `payments` service fails 20% of requests
 
 ### Watch your own services
 
-Start hotaru without `-demo`:
+Start hotaru and the Collector without the example shop:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 ghcr.io/tkwsa/hotaru
+docker compose up --build hotaru otel-collector
 ```
 
-or `./hotaru/hotaru`. Then have your services, instrumented with OpenTelemetry,
-send their traces to port 4319. It takes OTLP over HTTP (protobuf or JSON) and
-gRPC, without TLS:
+Then point your services' OTLP exporters at the Collector:
 
 ```sh
-# HTTP
-export OTEL_SERVICE_NAME=checkout                         # each service's name becomes a node
-export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf   # or http/json
-export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318   # or :4317 for gRPC
+export OTEL_SERVICE_NAME=checkout                          # each service's name becomes a node
 ```
+
+You can also skip the Collector and send traces straight to hotaru. Port 4319
+takes OTLP over HTTP (protobuf or JSON) and gRPC, without TLS:
 
 ```sh
 # gRPC
-export OTEL_SERVICE_NAME=checkout
 export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=grpc
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319
 ```
 
-If you run an OpenTelemetry Collector, add hotaru as an exporter instead. See
+```sh
+# HTTP
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf   # or http/json
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://localhost:4319/v1/traces
+```
+
+If you already run a Collector, add hotaru as an exporter instead. See
 [`configs/otel-collector.yaml`](configs/otel-collector.yaml):
 
 ```yaml
@@ -109,15 +97,11 @@ exporters:
     compression: gzip
 ```
 
-### Try it with an example shop
-
-With Docker Compose, from the source: hotaru, a Collector, and a small shop
-whose `payments` service fails 20% of requests.
+Without Compose, build and run the image yourself:
 
 ```sh
-git clone https://github.com/tkwsa/hotaru
-cd hotaru
-docker compose up --build
+docker build -t hotaru .
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
 ```
 
 ### Show logs
@@ -128,7 +112,7 @@ personal data or secrets, and hotaru has no authentication. Turn it on with
 `-logs`:
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 ghcr.io/tkwsa/hotaru -logs 20000
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru -logs 20000
 ```
 
 Then send OTLP logs to the same port as traces, or uncomment the logs pipeline
@@ -175,7 +159,7 @@ With `-mcp`, AI agents can read what hotaru has recorded over the
 [Model Context Protocol](https://modelcontextprotocol.io):
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 ghcr.io/tkwsa/hotaru -mcp -logs 20000
+docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru -mcp -logs 20000
 claude mcp add --transport http hotaru http://localhost:8080/mcp   # Claude Code
 ```
 
@@ -324,7 +308,7 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-addr`            | `localhost:8080` | Web UI and WebSocket                                                                                                                              |
 | `-otlp-addr`       | `localhost:4319` | OTLP receiver: HTTP (protobuf or JSON) and gRPC on one port. Empty disables it.                                                                   |
-| `-web-dir`         |                  | Serve this web UI (`apps/web` built with `--mode server`) instead of the built-in one                                                             |
+| `-web-dir`         |                  | Serve a built web UI (`apps/web` built with `--mode server`) at `/`                                                                               |
 | `-allowed-origins` |                  | Comma-separated hosts of other origins allowed to connect, such as `localhost:5173` (same-origin is always allowed)                               |
 | `-allowed-hosts`   |                  | Comma-separated host names to serve besides `localhost` and IP addresses, such as `hotaru.example.com` or `*.example.com`. `*` allows every name. |
 | `-split-by`        |                  | Comma-separated attributes that tell apart services of the same name: `environment`, `namespace`                                                  |
@@ -332,7 +316,6 @@ seconds, so a 2 ms call and a 400 ms call both stay visible.
 | `-logs`            | `0`              | Number of latest log records to keep in memory, such as `20000`. 0 takes no logs.                                                                 |
 | `-mcp`             | `false`          | Let AI agents read the calls and logs at `/mcp`. Anyone who can open the web UI can use it                                                        |
 | `-demo`            | `false`          | Generate fake traffic                                                                                                                             |
-| `-version`         |                  | Print the version and exit                                                                                                                        |
 
 The receiver forwards at most 500 calls per second to browsers. Calls beyond
 that are not drawn, but still kept in the history. The server counts every call
@@ -433,7 +416,6 @@ Repository layout:
 | `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
 | `configs`                | OpenTelemetry Collector configuration                                                |
 | `tools/nofunclit`        | Check that reports anonymous functions in Go (`pnpm lint:go-funclit`)                |
-| `tools/release`          | Scripts that build the files of a release                                            |
 
 ## License
 

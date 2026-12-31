@@ -81,4 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker compose build
+      - run: docker compose build --build-arg VERSION=v0.0.0-ci
+      - run: docker run --rm hotaru-hotaru -version | grep -x v0.0.0-ci
+      - run: docker compose up -d --no-deps hotaru
+      - run: curl --fail --silent --show-error --output /dev/null --retry 10 --retry-all-errors http://localhost:8080/licenses-web.md

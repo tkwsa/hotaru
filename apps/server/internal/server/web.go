@@ -12,12 +12,14 @@ func webHandler(files fs.FS) http.Handler {
 }
 
 // cachedAssets lets browsers keep /assets/, whose file names change with
-// their contents. Embedded files have no modification time to check instead.
+// their contents, and makes them ask again for the page that names them.
 type cachedAssets struct{ next http.Handler }
 
 func (c cachedAssets) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/assets/") {
 		w = &cachedResponse{ResponseWriter: w}
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
 	}
 	c.next.ServeHTTP(w, r)
 }
