@@ -34,6 +34,7 @@ export function useTopologyRenderer(
   useEffect(
     function applySelection() {
       renderer?.setSelection(selection);
+      renderer?.view.focus(selection);
     },
     [renderer, selection],
   );

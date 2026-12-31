@@ -1,3 +1,5 @@
+import { focusedNodes } from "../model/focus.ts";
+import type { Highlight } from "../model/highlight.ts";
 import type { Point } from "../model/topology.ts";
 import type { CanvasHost } from "./canvas-host.ts";
 import type { Framing } from "./framing.ts";
@@ -21,6 +23,13 @@ export class ViewControl {
   /** ズーム・パンを解除して、全ノードが画面に収まる表示に戻す */
   fit(): void {
     this.framing.refit(this.settled());
+  }
+
+  /** 選んだものやトレースの通り道を、読める大きさで見せる。パネルを画面に出したあとに呼ぶ */
+  focus(highlight: Highlight | undefined): void {
+    const ids = focusedNodes(highlight, this.scene.graph.edges);
+    this.canvasHost.resize();
+    this.framing.focus(ids, this.settled(), highlight?.kind === "trace");
   }
 
   /** 選んだノードがパネルに隠れていれば、見える所まで動かす。パネルを画面に出したあとに呼ぶ */

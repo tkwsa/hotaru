@@ -1,7 +1,8 @@
 import type { Container } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { Bounds } from "../../src/engine/camera.ts";
-import { type Covers, Framing } from "../../src/engine/framing.ts";
+import { Framing } from "../../src/engine/framing.ts";
+import type { Covers } from "../../src/engine/panel-covers.ts";
 import type { Scene } from "../../src/engine/scene.ts";
 import { ViewCamera } from "../../src/engine/view-camera.ts";
 import type { Point } from "../../src/model/topology.ts";
@@ -137,6 +138,60 @@ describe("Framing", () => {
     covers.detail = { minX: 0, minY: 0, maxX: 900, maxY: 580 };
     framing.center(positions);
     expect(at("a").y).toBeCloseTo(560);
+  });
+
+  it("zooms in on the picked node and its peers when the whole graph is small", () => {
+    const { framing, camera, positions, covers, at } = setup({
+      a: { x: 0, y: 0 },
+      b: { x: 300, y: 0 },
+      c: { x: 600, y: 0 },
+      d: { x: 1500, y: 0 },
+    });
+    framing.follow(positions);
+    const { scale } = camera;
+    expect(scale).toBeLessThan(0.6);
+    covers.detail = DETAIL;
+    framing.focus(new Set(["a", "b"]), positions, false);
+    expect(camera.scale).toBe(1);
+    expect(at("a").x - SIZE.width / 2).toBeGreaterThanOrEqual(0);
+    expect(at("b").x + SIZE.width / 2).toBeLessThanOrEqual(DETAIL.minX);
+    // 相手が多くて収まらないときは、選んだノードを読める大きさで出す
+    framing.pick("b");
+    framing.focus(new Set(["a", "b", "d"]), positions, false);
+    expect(camera.scale).toBeGreaterThanOrEqual(0.6);
+    expect(at("b").x).toBeCloseTo(DETAIL.minX / 2);
+    covers.detail = undefined;
+    framing.focus(new Set(), positions, false);
+    framing.release(positions);
+    expect(camera.scale).toBe(scale);
+  });
+
+  it("does not zoom in when names are readable, or after the user moved the graph", () => {
+    const near = setup({ a: { x: 0, y: 0 }, b: { x: 300, y: 0 }, c: { x: 600, y: 0 } });
+    near.framing.follow(near.positions);
+    const { scale } = near.camera;
+    near.framing.focus(new Set(["a", "b"]), near.positions, false);
+    expect(near.camera.scale).toBe(scale);
+
+    const far = setup({ a: { x: 0, y: 0 }, b: { x: 300, y: 0 }, d: { x: 1500, y: 0 } });
+    far.framing.follow(far.positions);
+    far.camera.panBy(10, 0);
+    const before = far.at("a");
+    far.framing.focus(new Set(["a", "b"]), far.positions, true);
+    expect(far.at("a")).toEqual(before);
+  });
+
+  it("moves from a searched node to the trace that was opened there", () => {
+    const { framing, camera, positions } = setup({
+      a: { x: 0, y: 0 },
+      b: { x: 300, y: 0 },
+      d: { x: 1500, y: 0 },
+    });
+    framing.pick("b");
+    framing.center(positions);
+    framing.focus(new Set(["a", "b"]), positions, true);
+    expect(camera.toScreen({ minX: 0, minY: 0, maxX: 300, maxY: 0 }).minX).toBeGreaterThan(0);
+    expect(camera.movedByUser).toBe(false);
   });
 
   it("stops following the picked node after showing the whole graph", () => {

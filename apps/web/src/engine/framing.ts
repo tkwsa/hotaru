@@ -1,22 +1,17 @@
+import { isSameFocus } from "../model/focus.ts";
 import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
-import { nodeBounds, nodeBoxes } from "./node-bounds.ts";
-import { centerIn, fitAround, revealIn } from "./panel-covers.ts";
+import { fitGraph } from "./graph-fit.ts";
+import { nodeBoxes } from "./node-bounds.ts";
+import { type Covers, centerIn, revealIn } from "./panel-covers.ts";
 import type { Scene } from "./scene.ts";
 import type { ViewCamera } from "./view-camera.ts";
 
 type Positions = ReadonlyMap<string, Point>;
 
-/** 図の上に重なっているパネルの範囲（画面座標） */
-export type Covers = {
-  /** いつも出ている左上のパネル */
-  fixed: () => Bounds[];
-  /** 選んだものの詳細や障害の知らせも含めた、すべて */
-  all: () => Bounds[];
-};
-
 /**
  * 図のどこを画面に出すかを決める。普段は全体が収まる表示を保ち、選んだノードがパネルに隠れるときは見える所へ動かす。
+ * 全体では名前が小さくなるときは、調べているノードだけを収めて大きく出す。
  * 利用者がズーム・パンしたあとは、ノードを選んだり探したりしたときのほかは動かさない。
  * positions は、動き終わったあとの座標で受け取る。
  */
@@ -24,7 +19,9 @@ export class Framing {
   private readonly scene: Scene;
   private readonly camera: ViewCamera;
   private readonly covers: Covers;
-  private pickedId: string | undefined;
+  pickedId: string | undefined;
+  /** 調べているノード */
+  focused: ReadonlySet<string> = new Set();
 
   constructor(scene: Scene, camera: ViewCamera, covers: Covers) {
     this.scene = scene;
@@ -38,6 +35,21 @@ export class Framing {
       this.pickedId = id;
       this.camera.isCentered = false;
     }
+  }
+
+  /**
+   * 調べているノードを替えて、図を合わせる。利用者が動かしていれば、そのままにする。
+   * takesOver なら、探したノードを中央に出している表示からも移る
+   */
+  focus(ids: ReadonlySet<string>, positions: Positions, takesOver: boolean): void {
+    if (isSameFocus(ids, this.focused)) {
+      return;
+    }
+    this.focused = ids;
+    if (takesOver) {
+      this.camera.stopCentering();
+    }
+    this.follow(positions);
   }
 
   /** 選んだノードが隠れていれば、見える所まで動かす */
@@ -74,6 +86,7 @@ export class Framing {
   /** ズーム・パンを解除して、全ノードが収まる表示に戻す。選んだノードも、選び直すまで追わない */
   refit(positions: Positions): void {
     this.camera.movedByUser = false;
+    this.focused = new Set();
     this.release(positions);
   }
 
@@ -84,18 +97,12 @@ export class Framing {
   }
 
   private fit(positions: Positions): void {
-    const boxes = [...nodeBoxes(positions, this.scene.nodeViews).values()];
-    const bounds = nodeBounds(boxes);
-    if (bounds !== undefined) {
-      fitAround(this.camera, bounds, boxes, this.covers.fixed());
-    }
+    fitGraph(this.camera, nodeBoxes(positions, this.scene.nodeViews), this, this.covers);
   }
 
   /** 配置を待つあいだは座標が決まっていないので undefined */
   private pickedBox(positions: Positions): Bounds | undefined {
-    if (this.pickedId === undefined || !this.scene.world.visible) {
-      return undefined;
-    }
-    return nodeBoxes(positions, this.scene.nodeViews).get(this.pickedId);
+    const { nodeViews, world } = this.scene;
+    return world.visible ? nodeBoxes(positions, nodeViews).get(this.pickedId ?? "") : undefined;
   }
 }
