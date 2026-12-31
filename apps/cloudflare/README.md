@@ -63,6 +63,7 @@ your repository, and set:
 | Deploy command                        | `pnpm run deploy`          |
 | Path                                  | `/`                        |
 | Build variable `GO_VERSION`           | `1.27.5`                   |
+| Build variable `NODE_VERSION`         | `24`                       |
 | Builds for branches other than `main` | off                        |
 
 From now on, every push to `main` deploys. hotaru still refuses everyone.
