@@ -18,6 +18,9 @@ type Store struct {
 	capacity  int
 	createdAt time.Time
 
+	// listing is held during Traces. It is taken before mu.
+	listing sync.Mutex
+
 	mu      sync.RWMutex
 	entries []entry
 	// oldest is the index of the oldest event once the store is full.

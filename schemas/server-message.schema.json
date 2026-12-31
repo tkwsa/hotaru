@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tkwsa/hotaru/schemas/server-message.schema.json",
   "title": "ServerMessage",
-  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events, and stats once a second, follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TraceResponse, TimelineResponse, EventsResponse and LogsResponse are not WebSocket messages but the bodies of GET /api/traces/{id}, /api/timeline, /api/events and /api/logs.",
+  "description": "Messages the hotaru server sends to browsers over WebSocket. The first message on every connection is a snapshot; events, and stats once a second, follow. The Go (apps/server) and TypeScript (apps/web) tests both check fixtures/*.json, so the two sides and this schema stay in agreement. TracesResponse, TraceResponse, TimelineResponse, EventsResponse and LogsResponse are not WebSocket messages but the bodies of GET /api/traces, /api/traces/{id}, /api/timeline, /api/events and /api/logs.",
   "oneOf": [
     { "$ref": "#/$defs/SnapshotMessage" },
     { "$ref": "#/$defs/EventMessage" },
@@ -127,6 +127,78 @@
       "additionalProperties": false,
       "properties": {
         "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } }
+      }
+    },
+    "TracesResponse": {
+      "description": "Recorded traces, those that started last first. A trace counts only the calls that the server still has.",
+      "type": "object",
+      "required": ["enabled", "recordedFrom", "dropped", "traces"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Whether the server keeps a history.",
+          "type": "boolean"
+        },
+        "recordedFrom": {
+          "description": "Unix time in milliseconds. When the kept record starts, as in TimelineResponse.",
+          "type": "integer"
+        },
+        "dropped": {
+          "description": "Whether older calls were replaced because the history is full.",
+          "type": "boolean"
+        },
+        "traces": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TraceSummary" }
+        },
+        "next": {
+          "description": "What to send as before to get the next page. Absent if there is none. A trace whose first call arrives or is replaced in between can be on both pages or on neither.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TraceSummary": {
+      "type": "object",
+      "required": [
+        "traceId",
+        "operation",
+        "startedAt",
+        "durationMs",
+        "callCount",
+        "errorCount",
+        "ownErrorCount",
+        "services"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "traceId": { "type": "string", "minLength": 1 },
+        "operation": {
+          "description": "The operation of the first recorded call. May be empty.",
+          "type": "string"
+        },
+        "startedAt": {
+          "description": "Unix time in milliseconds. When the first recorded call started.",
+          "type": "integer"
+        },
+        "durationMs": {
+          "description": "From the start of the first recorded call to the end of the last. The request itself may have taken longer.",
+          "type": "number",
+          "minimum": 0
+        },
+        "callCount": { "type": "integer", "minimum": 1 },
+        "errorCount": { "type": "integer", "minimum": 0 },
+        "ownErrorCount": {
+          "description": "How many of the errors are of calls that meet the conditions and were received by the service or host asked for.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "services": {
+          "description": "The services of the recorded calls, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": { "type": "string", "minLength": 1 }
+        }
       }
     },
     "TimelineResponse": {

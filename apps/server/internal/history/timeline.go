@@ -69,12 +69,8 @@ func (s *Store) Timeline(now time.Time) Timeline {
 			b.Errors++
 		}
 	}
-	recordedFrom := s.createdAt.UnixMilli()
-	if s.dropped {
-		recordedFrom = s.entries[s.oldest].recordedAt
-	}
 	return Timeline{
 		From: from, To: to, SettledTo: SettledTo(now),
-		RecordedFrom: recordedFrom, Dropped: s.dropped, Buckets: buckets,
+		RecordedFrom: s.recordedFrom(), Dropped: s.dropped, Buckets: buckets,
 	}
 }

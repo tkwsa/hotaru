@@ -36,6 +36,7 @@ describe("refuse", () => {
   it("refuses viewers who did not come through Access", async () => {
     expect(await statusOf(UI, {})).toBe(403);
     expect(await statusOf(`${UI}api/timeline`, { "Cf-Access-Jwt-Assertion": "x.y.z" })).toBe(403);
+    expect(await statusOf(`${UI}api/traces`, { "Cf-Access-Jwt-Assertion": "x.y.z" })).toBe(403);
     expect(await statusOf(UI, { Authorization: "Bearer secret" })).toBe(403);
     expect(await statusOf("http://localhost:8787/", {})).toBeUndefined();
   });
