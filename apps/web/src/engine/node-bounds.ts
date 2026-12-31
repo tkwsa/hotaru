@@ -2,26 +2,35 @@ import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
 import type { NodeView } from "./node.ts";
 
-/** ノードの大きさも含めて、positions のノード全体を囲む範囲。ノードが無ければ undefined */
-export function nodeBounds(
+/** positions のノードが占める範囲。描いていないノードは含めない */
+export function nodeBoxes(
   positions: ReadonlyMap<string, Point>,
-  nodeViews: ReadonlyMap<string, NodeView>,
-): Bounds | undefined {
-  const bounds: Bounds = {
-    minX: Number.POSITIVE_INFINITY,
-    minY: Number.POSITIVE_INFINITY,
-    maxX: Number.NEGATIVE_INFINITY,
-    maxY: Number.NEGATIVE_INFINITY,
-  };
-  for (const [id, point] of positions) {
+  nodeViews: ReadonlyMap<string, Pick<NodeView, "width" | "height">>,
+): Map<string, Bounds> {
+  const boxes = new Map<string, Bounds>();
+  for (const [id, { x, y }] of positions) {
     const view = nodeViews.get(id);
-    if (view === undefined) {
-      continue;
+    if (view !== undefined) {
+      const { width, height } = view;
+      const box = { minX: x - width / 2, minY: y - height / 2 };
+      boxes.set(id, { ...box, maxX: box.minX + width, maxY: box.minY + height });
     }
-    bounds.minX = Math.min(bounds.minX, point.x - view.width / 2);
-    bounds.minY = Math.min(bounds.minY, point.y - view.height / 2);
-    bounds.maxX = Math.max(bounds.maxX, point.x + view.width / 2);
-    bounds.maxY = Math.max(bounds.maxY, point.y + view.height / 2);
   }
-  return Number.isFinite(bounds.minX) ? bounds : undefined;
+  return boxes;
+}
+
+/** boxes 全体を囲む範囲。ノードが無ければ undefined */
+export function nodeBounds(boxes: readonly Bounds[]): Bounds | undefined {
+  const [first, ...others] = boxes;
+  if (first === undefined) {
+    return undefined;
+  }
+  const bounds = { ...first };
+  for (const box of others) {
+    bounds.minX = Math.min(bounds.minX, box.minX);
+    bounds.minY = Math.min(bounds.minY, box.minY);
+    bounds.maxX = Math.max(bounds.maxX, box.maxX);
+    bounds.maxY = Math.max(bounds.maxY, box.maxY);
+  }
+  return bounds;
 }

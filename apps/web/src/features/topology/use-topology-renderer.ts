@@ -11,6 +11,8 @@ type RendererView = {
   selection: Highlight | undefined;
   replay: Replay | undefined;
   kinds: NodeKinds;
+  /** 選んでいるノード。パネルに隠れないようにする */
+  pickedId: string | undefined;
   /** 画面の中央に出すノード。同じノードでも、渡すたびに新しい値にする */
   target: { id: string } | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
@@ -23,7 +25,7 @@ type RendererView = {
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: GraphSource,
-  { selection, replay, kinds, target, onSelectionChange }: RendererView,
+  { selection, replay, kinds, pickedId, target, onSelectionChange }: RendererView,
 ): RendererState {
   const state = useRenderer(host, onSelectionChange);
   const { renderer } = state;
@@ -52,9 +54,15 @@ export function useTopologyRenderer(
   );
 
   useEffect(
+    function keepPickedVisible() {
+      renderer?.view.pick(pickedId);
+    },
+    [renderer, pickedId],
+  );
+  useEffect(
     function showTarget() {
       if (target !== undefined) {
-        renderer?.showNode(target.id);
+        renderer?.view.show(target.id);
       }
     },
     [renderer, target],

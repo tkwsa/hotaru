@@ -1,0 +1,124 @@
+import type { Container } from "pixi.js";
+import { describe, expect, it } from "vitest";
+import type { Bounds } from "../../src/engine/camera.ts";
+import { type Covers, Framing } from "../../src/engine/framing.ts";
+import type { Scene } from "../../src/engine/scene.ts";
+import { ViewCamera } from "../../src/engine/view-camera.ts";
+import type { Point } from "../../src/model/topology.ts";
+
+const SIZE = { width: 140, height: 44 };
+const HUD = { minX: 16, minY: 16, maxX: 336, maxY: 316 };
+const DETAIL = { minX: 560, minY: 16, maxX: 884, maxY: 500 };
+
+function setup(nodes: Record<string, Point>, covers: { hud?: Bounds; detail?: Bounds } = {}) {
+  const positions = new Map(Object.entries(nodes));
+  const screen = { width: 900, height: 600 };
+  const world = { visible: true, position: { set() {} }, scale: { set() {} } };
+  const camera = new ViewCamera(world as unknown as Container, screen);
+  const nodeViews = new Map([...positions.keys()].map((id) => [id, SIZE]));
+  const fixed = () => (covers.hud ? [covers.hud] : []);
+  const all: Covers["all"] = () => [...fixed(), ...(covers.detail ? [covers.detail] : [])];
+  const framing = new Framing({ nodeViews, world } as unknown as Scene, camera, { fixed, all });
+  /** ノードの中心の、画面での位置 */
+  function at(id: string): Point {
+    const origin = camera.screenToWorld({ x: 0, y: 0 });
+    const { x, y } = positions.get(id) ?? { x: 0, y: 0 };
+    return { x: (x - origin.x) * camera.scale, y: (y - origin.y) * camera.scale };
+  }
+  return { framing, camera, positions, covers, screen, world, at };
+}
+
+describe("Framing", () => {
+  it("moves the picked node out from under a panel, by no more than needed", () => {
+    const { framing, camera, positions, covers, at } = setup({
+      a: { x: 0, y: 0 },
+      b: { x: 600, y: 0 },
+    });
+    framing.follow(positions);
+    const before = at("b");
+    expect(before.x + SIZE.width / 2).toBeGreaterThan(DETAIL.minX);
+    const { scale } = camera;
+    covers.detail = DETAIL;
+    framing.pick("b");
+    framing.reveal(positions);
+    expect(camera.scale).toBe(scale);
+    // 左に寄せるより、下へ逃がすほうが近い
+    expect(at("b").x).toBeCloseTo(before.x);
+    expect(at("b").y - (SIZE.height / 2) * scale).toBeCloseTo(DETAIL.maxY + 12);
+  });
+
+  it("does not move when the picked node is visible, or has nowhere to go", () => {
+    const { framing, positions, covers, at } = setup({ a: { x: 0, y: 0 }, b: { x: 600, y: 0 } });
+    framing.follow(positions);
+    const before = at("a");
+    covers.detail = DETAIL;
+    framing.pick("a");
+    framing.reveal(positions);
+    expect(at("a")).toEqual(before);
+    covers.detail = { minX: 0, minY: 0, maxX: 900, maxY: 580 };
+    framing.reveal(positions);
+    expect(at("a")).toEqual(before);
+  });
+
+  it("brings back a node that was panned off the screen, but only when it is picked", () => {
+    const { framing, camera, positions, at } = setup({ a: { x: 0, y: 0 }, b: { x: 600, y: 0 } });
+    framing.follow(positions);
+    camera.panBy(-2000, 0);
+    framing.follow(positions);
+    expect(at("a").x).toBeLessThan(0);
+    framing.pick("a");
+    framing.reveal(positions);
+    expect(at("a").x - (SIZE.width / 2) * camera.scale).toBeCloseTo(12);
+  });
+
+  it("fits the graph beside the fixed panel when a node would be under it", () => {
+    const { framing, camera, positions, at } = setup(
+      { a: { x: 0, y: 0 }, b: { x: 300, y: 200 }, c: { x: 0, y: 400 } },
+      { hud: HUD },
+    );
+    framing.follow(positions);
+    expect(at("a").x - (SIZE.width / 2) * camera.scale).toBeGreaterThan(HUD.maxX);
+    expect(camera.scale).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it("does not avoid the fixed panel when names would become unreadable", () => {
+    const nodes = { a: { x: 0, y: 0 }, b: { x: 1000, y: 600 }, c: { x: 0, y: 600 } };
+    const avoiding = setup(nodes, { hud: HUD });
+    const plain = setup(nodes);
+    avoiding.framing.follow(avoiding.positions);
+    plain.framing.follow(plain.positions);
+    expect(avoiding.camera.scale).toBe(plain.camera.scale);
+  });
+
+  it("centers a node in the part that no panel covers, and again after the layout moved it", () => {
+    const { framing, camera, positions, at } = setup(
+      { a: { x: 0, y: 0 }, b: { x: 600, y: 0 } },
+      { detail: DETAIL },
+    );
+    framing.follow(positions);
+    framing.pick("b");
+    framing.center(positions);
+    expect(camera.scale).toBeGreaterThanOrEqual(1);
+    expect(at("b").x).toBeCloseTo(DETAIL.minX / 2);
+    expect(at("b").y).toBeCloseTo(300);
+    positions.set("b", { x: 100, y: 500 });
+    framing.follow(positions);
+    expect(at("b").x).toBeCloseTo(DETAIL.minX / 2);
+    expect(at("b").y).toBeCloseTo(300);
+    camera.panBy(50, 0);
+    positions.set("b", { x: 0, y: 0 });
+    framing.follow(positions);
+    expect(at("b").x).not.toBeCloseTo(DETAIL.minX / 2);
+  });
+
+  it("centers a node that was searched before the first layout", () => {
+    const { framing, positions, world, at } = setup({ a: { x: 0, y: 0 }, b: { x: 600, y: 0 } });
+    world.visible = false;
+    framing.pick("b");
+    framing.center(positions);
+    world.visible = true;
+    framing.follow(positions);
+    expect(at("b").x).toBeCloseTo(450);
+    expect(at("b").y).toBeCloseTo(300);
+  });
+});

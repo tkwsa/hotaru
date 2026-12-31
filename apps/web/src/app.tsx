@@ -72,6 +72,7 @@ export function App() {
         grouping={grouping}
         selection={filtered}
         replay={replay}
+        pickedId={pickedId}
         target={target}
         onSelectionChange={selectOnGraph}
         showStats={VIEW_OPTIONS.showStats}

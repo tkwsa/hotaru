@@ -1,8 +1,8 @@
 import type { Application } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import { FirstLayout, type LayoutState } from "../../src/engine/first-layout.ts";
+import type { Framing } from "../../src/engine/framing.ts";
 import type { Scene } from "../../src/engine/scene.ts";
-import type { ViewCamera } from "../../src/engine/view-camera.ts";
 
 function setup(nodes: number, visible: boolean) {
   const app = { stop: vi.fn(), start: vi.fn() };
@@ -11,7 +11,7 @@ function setup(nodes: number, visible: boolean) {
   const layout = new FirstLayout(
     app as unknown as Application,
     scene as unknown as Scene,
-    { follow: vi.fn() } as unknown as ViewCamera,
+    { follow: vi.fn() } as unknown as Framing,
     (state) => states.push(state),
   );
   return { app, scene, states, layout };
@@ -21,10 +21,10 @@ describe("FirstLayout", () => {
   it("tells to wait for the first graph, then draws it", () => {
     const { app, scene, states, layout } = setup(0, false);
     layout.begin();
-    layout.events.onLaidOut(undefined);
+    layout.events.onLaidOut(new Map());
     expect(app.start).not.toHaveBeenCalled();
     scene.world.visible = true;
-    layout.events.onLaidOut(undefined);
+    layout.events.onLaidOut(new Map());
     expect(app.start).toHaveBeenCalledTimes(1);
     expect(states).toEqual(["arranging", "ready"]);
   });
