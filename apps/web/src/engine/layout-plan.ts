@@ -1,7 +1,4 @@
-import type { Point, TopologyEdge } from "../model/topology.ts";
-import type { LayoutDirection } from "./layout-direction.ts";
-
-const NEW_NODE_OFFSET = 200;
+import type { Point } from "../model/topology.ts";
 
 export type LayoutMove = { point: Point; to: Point };
 
@@ -20,7 +17,7 @@ export type LayoutPlan = {
 export function planLayout(
   layout: ReadonlyMap<string, Point>,
   positions: ReadonlyMap<string, Point>,
-  unplaced: ReadonlySet<string>,
+  unplaced: Iterable<string>,
   align: boolean,
   heldId: string | undefined,
 ): LayoutPlan {
@@ -37,24 +34,6 @@ export function planLayout(
     }
   }
   return { targets, moves };
-}
-
-/** 通信から初めて見えたノードの仮置き位置。呼び出し元なら相手の手前、呼ばれ側なら先に置く */
-export function startNextTo(
-  positions: ReadonlyMap<string, Point>,
-  route: TopologyEdge,
-  id: string,
-  direction: LayoutDirection,
-): Point {
-  const isSource = id === route.source;
-  const neighbor = positions.get(isSource ? route.target : route.source);
-  if (neighbor === undefined) {
-    return { x: 0, y: 0 };
-  }
-  const offset = isSource ? -NEW_NODE_OFFSET : NEW_NODE_OFFSET;
-  return direction === "RIGHT"
-    ? { x: neighbor.x + offset, y: neighbor.y }
-    : { x: neighbor.x, y: neighbor.y + offset };
 }
 
 /**
