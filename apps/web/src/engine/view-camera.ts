@@ -3,10 +3,11 @@ import type { Point } from "../model/topology.ts";
 import { type Bounds, Camera, type Viewport } from "./camera.ts";
 import { fitPadding } from "./layout-direction.ts";
 import type { PinchChange } from "./pinch-gesture.ts";
+import { wheelZoomFactor } from "./wheel-zoom.ts";
 
 const FIT_MAX_SCALE = 1.25;
-const WHEEL_ZOOM_SENSITIVITY = 0.0015;
-const WHEEL_LINE_HEIGHT = 16;
+/** 探したノードの名前が読める大きさ */
+const READABLE_SCALE = 1;
 
 /**
  * Camera を world コンテナに反映する。利用者がズーム・パンするまでは全体表示を自動で保つ。
@@ -55,29 +56,22 @@ export class ViewCamera {
     this.fit(bounds);
   }
 
-  panBy(dx: number, dy: number): void {
-    if (!this.world.visible) {
+  /** point が無い（まだグラフに無いノードの）ときは何もしない */
+  centerOn(point: Point | undefined): void {
+    if (point === undefined || !this.world.visible) {
       return;
     }
-    this.camera.panBy(dx, dy);
-    this.apply();
-    this.movedByUser = true;
+    this.camera.centerOn(point, this.screen, READABLE_SCALE);
+    this.keepMoved();
+  }
+
+  panBy(dx: number, dy: number): void {
+    this.zoomByPinch({ center: { x: 0, y: 0 }, move: { x: dx, y: dy }, factor: 1 });
   }
 
   zoomByWheel(event: WheelEvent): void {
-    if (!this.world.visible) {
-      return;
-    }
-    const deltaY =
-      event.deltaMode === WheelEvent.DOM_DELTA_LINE
-        ? event.deltaY * WHEEL_LINE_HEIGHT
-        : event.deltaY;
-    this.camera.zoomAt(
-      { x: event.offsetX, y: event.offsetY },
-      Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY),
-    );
-    this.apply();
-    this.movedByUser = true;
+    const center = { x: event.offsetX, y: event.offsetY };
+    this.zoomByPinch({ center, move: { x: 0, y: 0 }, factor: wheelZoomFactor(event) });
   }
 
   zoomByPinch({ center, move, factor }: PinchChange): void {
@@ -86,14 +80,19 @@ export class ViewCamera {
     }
     this.camera.panBy(move.x, move.y);
     this.camera.zoomAt(center, factor);
-    this.apply();
-    this.movedByUser = true;
+    this.keepMoved();
   }
 
   /** 画面サイズが変わったとき、利用者が見ていた場所を画面中央に保つ */
   keepCenter(oldSize: Viewport, newSize: Viewport): void {
     this.camera.panBy((newSize.width - oldSize.width) / 2, (newSize.height - oldSize.height) / 2);
     this.apply();
+  }
+
+  /** 利用者の操作を反映し、全体表示に自動で戻さないようにする */
+  private keepMoved(): void {
+    this.apply();
+    this.movedByUser = true;
   }
 
   private apply(): void {

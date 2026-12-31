@@ -1,5 +1,7 @@
 import type { SourceStatus } from "../model/communication-source.ts";
+import type { Grouping } from "../model/grouping.ts";
 import type { DemoMessages } from "./demo-messages.ts";
+import type { FilterMessages } from "./filter-messages.ts";
 import type { IncidentMessages } from "./incident-messages.ts";
 import type { KindMessages } from "./kind-messages.ts";
 import type { LogMessages } from "./log-messages.ts";
@@ -57,6 +59,7 @@ export type Messages = {
     errorCount: (count: number) => string;
   };
   demo: DemoMessages;
+  filter: FilterMessages;
   incident: IncidentMessages;
   logs: LogMessages;
   places: PlaceMessages;
@@ -73,8 +76,9 @@ export type Messages = {
     stopReplay: string;
     /** 実際の所要時間とは違う長さで再生していることを示す */
     replaying: (seconds: number) => string;
-    searchById: string;
-    /** 履歴まで探しても無かった */
+    /** 名前と ID の検索欄。名前は、グラフに出ているものから探す */
+    search: Record<Grouping, string>;
+    /** 名前が合わず、ID を履歴まで探しても無かった */
     notInHistory: string;
     searching: string;
     searchFailed: string;

@@ -1,8 +1,9 @@
 import { useRef } from "react";
 import type { Grouping } from "../../model/grouping.ts";
+import type { Highlight } from "../../model/highlight.ts";
 import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
-import type { Highlight, Selection } from "../../model/selection.ts";
+import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
@@ -17,6 +18,8 @@ type TopologyCanvasProps = {
   grouping: Grouping;
   selection: Highlight | undefined;
   replay: Replay | undefined;
+  /** 画面の中央に出すノード */
+  target: { id: string } | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
   /** フレームレートと光の玉の数を表示する（`?stats`） */
   showStats?: boolean;
@@ -28,6 +31,7 @@ export function TopologyCanvas({
   grouping,
   selection,
   replay,
+  target,
   onSelectionChange,
   showStats = false,
 }: TopologyCanvasProps) {
@@ -36,6 +40,7 @@ export function TopologyCanvas({
   const { renderer, initError, layoutState } = useTopologyRenderer(hostRef, source, {
     selection,
     replay,
+    target,
     kinds: grouping === "service" ? kinds : HOST_KINDS,
     onSelectionChange,
   });

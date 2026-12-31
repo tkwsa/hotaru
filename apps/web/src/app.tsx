@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFilteredGraph } from "./features/graph-filter/use-filtered-graph.ts";
 import { Hud } from "./features/hud/hud.tsx";
 import { IncidentBanner } from "./features/incident/incident-banner.tsx";
 import { useIncident } from "./features/incident/use-incident.ts";
@@ -10,7 +11,7 @@ import { TopologyCanvas } from "./features/topology/topology-canvas.tsx";
 import { useGroupedReplay } from "./features/topology/use-grouped-replay.ts";
 import { useReplayKinds } from "./features/topology/use-replay-kinds.ts";
 import type { SourceStatus } from "./model/communication-source.ts";
-import { selectionIn } from "./model/grouping.ts";
+import { pickedNodeId, selectionIn } from "./model/grouping.ts";
 import type { Selection } from "./model/selection.ts";
 import { useDemoScenario } from "./stores/demo-scenario.ts";
 import { SEEN, selectGrouping, useGrouping } from "./stores/grouping.ts";
@@ -45,6 +46,9 @@ export function App() {
   useReplayKinds(inspector.replayControl.replay);
   const replay = useGroupedReplay(inspector.replayControl.replay, grouping);
   const { incident, highlight, dismiss } = useIncident(inspector.highlight, grouping);
+  const pickedId = pickedNodeId(grouping, inspector.selection);
+  const { shown, filtered } = useFilteredGraph(pickedId, highlight);
+  const [target, setTarget] = useState<{ id: string }>();
   const [status, setStatus] = useState<SourceStatus>();
 
   useEffect(function followStatus() {
@@ -56,13 +60,19 @@ export function App() {
     inspector.select(selectionIn(grouping, picked));
   }
 
+  function findNode(id: string): void {
+    selectOnGraph({ kind: "node", id });
+    setTarget({ id });
+  }
+
   return (
     <main className="app">
       <TopologyCanvas
         source={GRAPHS[grouping]}
         grouping={grouping}
-        selection={highlight}
+        selection={filtered}
         replay={replay}
+        target={target}
         onSelectionChange={selectOnGraph}
         showStats={VIEW_OPTIONS.showStats}
       />
@@ -71,6 +81,9 @@ export function App() {
         hasScenarios={status === "demo" && VIEW_OPTIONS.demoEventsPerSecond === undefined}
         findInHistory={HISTORY.findTraceEvents}
         inspector={inspector}
+        pickedId={pickedId}
+        shown={shown}
+        onFind={findNode}
       />
       {incident !== undefined && (
         <IncidentBanner

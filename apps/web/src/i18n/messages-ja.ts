@@ -1,4 +1,5 @@
 import { JA_DEMO } from "./demo-messages.ts";
+import { JA_FILTER } from "./filter-messages.ts";
 import { JA_INCIDENT } from "./incident-messages.ts";
 import { JA_KINDS } from "./kind-messages.ts";
 import { JA_LOGS } from "./log-messages.ts";
@@ -48,6 +49,7 @@ export const JA_MESSAGES: Messages = {
     },
   },
   demo: JA_DEMO,
+  filter: JA_FILTER,
   incident: JA_INCIDENT,
   logs: JA_LOGS,
   places: JA_PLACES,
@@ -65,8 +67,8 @@ export const JA_MESSAGES: Messages = {
     replaying(seconds) {
       return `${seconds} 秒に合わせて再生中`;
     },
-    searchById: "トレース ID で探す",
-    notInHistory: "履歴にない",
+    search: { service: "サービス名かトレース ID で探す", host: "ホスト名かトレース ID で探す" },
+    notInHistory: "その名前も、履歴のトレースもない",
     searching: "履歴を検索中…",
     searchFailed: "履歴を検索できなかった",
     callCount(count) {

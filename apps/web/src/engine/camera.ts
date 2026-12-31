@@ -28,6 +28,13 @@ export class Camera {
     this.y += dy;
   }
 
+  /** point を viewport の中央に出す。minScale より縮んでいれば、そこまで拡大する */
+  centerOn(point: Point, viewport: Viewport, minScale: number): void {
+    this.scale = Math.max(this.scale, minScale);
+    this.x = viewport.width / 2 - point.x * this.scale;
+    this.y = viewport.height / 2 - point.y * this.scale;
+  }
+
   /** 画面上の anchor の下にあるワールド座標を動かさずに拡大・縮小する。 */
   zoomAt(anchor: Point, factor: number): void {
     const world = this.screenToWorld(anchor);

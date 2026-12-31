@@ -1,6 +1,7 @@
 import type { CallEnds, CommunicationEvent, Place } from "./communication-event.ts";
+import type { Highlight } from "./highlight.ts";
 import type { Replay, ReplayStep } from "./replay.ts";
-import { type Highlight, isEdgeHighlighted, type Selection } from "./selection.ts";
+import { isEdgeHighlighted, type Selection } from "./selection.ts";
 import type { TopologyEdge } from "./topology.ts";
 
 /** グラフのノードを何でまとめるか */
@@ -62,4 +63,13 @@ export function highlightOf(
     return grouping === "host" ? { kind: "node", id: selection.id } : undefined;
   }
   return grouping === "service" ? selection : undefined;
+}
+
+/** 詳細に出しているサービスかホストの、今のグラフでのノード */
+export function pickedNodeId(
+  grouping: Grouping,
+  selection: Selection | undefined,
+): string | undefined {
+  const highlight = highlightOf(grouping, selection);
+  return highlight?.kind === "node" ? highlight.id : undefined;
 }

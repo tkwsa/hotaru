@@ -24,6 +24,18 @@ describe("Camera", () => {
     expect(after.y).toBeCloseTo(before.y);
   });
 
+  it("centers a point, zooming in only when it is too small to read", () => {
+    const viewport = { width: 800, height: 600 };
+    const camera = new Camera();
+    camera.scale = 0.5;
+    camera.centerOn({ x: 100, y: 20 }, viewport, 1);
+    expect(camera.scale).toBe(1);
+    expect(camera.worldToScreen({ x: 100, y: 20 })).toEqual({ x: 400, y: 300 });
+    camera.scale = 2;
+    camera.centerOn({ x: 100, y: 20 }, viewport, 1);
+    expect(camera.scale).toBe(2);
+  });
+
   it("clamps the zoom scale", () => {
     const camera = new Camera();
     camera.zoomAt({ x: 0, y: 0 }, 100);

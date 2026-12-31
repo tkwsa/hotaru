@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CommunicationEvent } from "../../model/communication-event.ts";
 import { type Grouping, highlightOf } from "../../model/grouping.ts";
+import type { Highlight } from "../../model/highlight.ts";
 import type { FindTraceEvents } from "../../model/history.ts";
-import type { Highlight, Selection } from "../../model/selection.ts";
+import type { Selection } from "../../model/selection.ts";
 import type { Trace } from "../../model/trace.ts";
 import { traceHighlight } from "../../model/trace-highlight.ts";
 import { buildTimeline, type TraceTimeline } from "../../model/trace-timeline.ts";

@@ -1,4 +1,5 @@
 import { EN_DEMO } from "./demo-messages.ts";
+import { EN_FILTER } from "./filter-messages.ts";
 import { EN_INCIDENT } from "./incident-messages.ts";
 import { EN_KINDS } from "./kind-messages.ts";
 import { EN_LOGS } from "./log-messages.ts";
@@ -50,6 +51,7 @@ export const EN_MESSAGES: Messages = {
     },
   },
   demo: EN_DEMO,
+  filter: EN_FILTER,
   incident: EN_INCIDENT,
   logs: EN_LOGS,
   places: EN_PLACES,
@@ -67,8 +69,8 @@ export const EN_MESSAGES: Messages = {
     replaying(seconds) {
       return `replaying over ${seconds} s`;
     },
-    searchById: "Find by trace ID",
-    notInHistory: "Not in the history",
+    search: { service: "Find a service or trace ID", host: "Find a host or trace ID" },
+    notInHistory: "No such name, and no such trace in the history",
     searching: "Searching the history…",
     searchFailed: "Could not search the history",
     callCount(count) {

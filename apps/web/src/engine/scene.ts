@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import type { Highlight } from "../model/selection.ts";
+import type { Highlight } from "../model/highlight.ts";
 import type { Point, Topology } from "../model/topology.ts";
 import type { EdgeRoute } from "./bend.ts";
 import { drawEdges } from "./edge.ts";

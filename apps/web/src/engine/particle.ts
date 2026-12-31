@@ -13,6 +13,7 @@ export class Particle {
   private readonly position: Point = { x: 0, y: 0 };
   private elapsedMs = 0;
   private durationMs = 1;
+  private opacity = 1;
 
   constructor(texture: Texture, color: string) {
     this.sprite = new Sprite(texture);
@@ -22,11 +23,12 @@ export class Particle {
     this.sprite.visible = false;
   }
 
-  launch(path: EdgePath, durationMs: number): void {
+  launch(path: EdgePath, durationMs: number, opacity: number): void {
     this.path = path;
     this.elapsedMs = 0;
     this.durationMs = Math.max(1, durationMs);
-    this.sprite.alpha = 1;
+    this.opacity = opacity;
+    this.sprite.alpha = opacity;
     this.sprite.visible = true;
   }
 
@@ -41,7 +43,8 @@ export class Particle {
     // 毎フレーム全粒子で呼ばれるため、座標オブジェクトを作らずに使い回す
     pointAlong(this.path, eased, this.position);
     this.sprite.position.set(this.position.x, this.position.y);
-    this.sprite.alpha = progress < FADE_OUT_START ? 1 : (1 - progress) / (1 - FADE_OUT_START);
+    const fade = progress < FADE_OUT_START ? 1 : (1 - progress) / (1 - FADE_OUT_START);
+    this.sprite.alpha = fade * this.opacity;
     return progress < 1;
   }
 

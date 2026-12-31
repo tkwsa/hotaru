@@ -9,6 +9,9 @@ import { STATUS_COLORS } from "./status-colors.ts";
 
 const MAX_ACTIVE_PARTICLES = 2000;
 
+/** elapsedMs は出発してからすでに経った時間、opacity は濃さ */
+type LaunchOptions = { elapsedMs?: number; opacity?: number };
+
 type Flight = { particle: Particle; status: CommunicationStatus };
 
 /** 飛行中の光の玉を管理する。使い終わった玉はプールに戻して再利用する */
@@ -30,7 +33,12 @@ export class ParticleSystem {
   }
 
   /** 通信 1 件を流す。両端のノードがまだ無いとき、両端が同じとき、上限に達しているときは出さない */
-  launchCall(scene: Scene, event: CommunicationEvent, durationMs: number, elapsedMs = 0): void {
+  launchCall(
+    scene: Scene,
+    event: CommunicationEvent,
+    durationMs: number,
+    { elapsedMs = 0, opacity = 1 }: LaunchOptions = {},
+  ): void {
     if (event.source === event.target) {
       return;
     }
@@ -39,7 +47,7 @@ export class ParticleSystem {
       return;
     }
     const particle = this.pools[event.status].acquire();
-    particle.launch(path, durationMs);
+    particle.launch(path, durationMs, opacity);
     particle.update(elapsedMs);
     this.active.add({ particle, status: event.status });
   }

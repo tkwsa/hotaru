@@ -1,5 +1,6 @@
 import type { Application, Ticker } from "pixi.js";
-import type { Highlight, Selection } from "../model/selection.ts";
+import type { Highlight } from "../model/highlight.ts";
+import type { Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
 import { FirstLayout, type LayoutState } from "./first-layout.ts";
@@ -31,6 +32,7 @@ export class TopologyRenderer {
   private readonly canvasHost: CanvasHost;
   readonly include: LayoutScheduler["include"];
   readonly setKinds = this.scene.setKinds.bind(this.scene);
+  readonly graph = this.scene.graph;
 
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;
@@ -66,12 +68,17 @@ export class TopologyRenderer {
 
   setSelection(selection: Highlight | undefined): void {
     this.scene.setSelection(selection);
-    this.traffic.dimLive(selection?.kind === "trace");
+    this.traffic.setSelection(selection);
   }
 
   /** ズーム・パンを解除して、全ノードが画面に収まる表示に戻す。 */
   fitToView(): void {
     this.camera.refit(nodeBounds(this.scene.positions, this.scene.nodeViews));
+  }
+
+  /** ノードを画面の中央に出す */
+  showNode(id: string): void {
+    this.camera.centerOn(this.scene.positions.get(id));
   }
 
   stats(): RenderStats {

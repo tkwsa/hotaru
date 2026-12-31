@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Grouping } from "../../model/grouping.ts";
+import type { Highlight } from "../../model/highlight.ts";
 import type { Incident } from "../../model/incident.ts";
-import type { Highlight } from "../../model/selection.ts";
 import { withIncident } from "../../model/trace-highlight.ts";
 import { selectIsPast, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { INCIDENTS } from "../../stores/incidents.ts";
