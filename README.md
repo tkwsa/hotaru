@@ -36,7 +36,7 @@ or [slow payments](https://hotaru.tkwsa.dev/demo/?scenario=slow-payment).
 - **Plain OpenTelemetry**: no agent of its own. Anything that exports OTLP traces works, in any language.
 - **One small binary**: a Go server that also serves the web UI.
 
-![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency and recent traces](docs/images/hotaru-detail.png)
+![The detail panel for the route api-gateway → order-service, showing call count, error rate, latency percentiles, charts of the last 10 minutes and recent traces](docs/images/hotaru-detail.png)
 
 ![A trace being replayed: nine calls on a timeline, each indented under the call that made it, four of them failed, a line marking the current moment, and the particle of that moment moving along the highlighted route while other traffic is hidden](docs/images/hotaru-trace.png)
 
