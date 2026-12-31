@@ -7,7 +7,7 @@ export type RecordMessages = {
   usage: (count: number, capacity: number) => string;
   dropped: (count: number) => string;
   lastRecorded: (clock: string) => string;
-  /** 今までの量が続くとき、履歴に残る期間 */
+  /** 記録を始めてからの平均の量が続くとき、履歴に残る期間。急に増えると、これより短い */
   retention: (ms: number) => string;
   /** 履歴が消えるとき */
   lostOnRestart: string;
@@ -47,7 +47,7 @@ export const EN_RECORD: RecordMessages = {
     return `The latest arrived at ${clock}`;
   },
   retention(ms) {
-    return `At this rate, a call stays for about ${inUnits(ms, "en")}`;
+    return `At the average rate so far, a call stays for about ${inUnits(ms, "en")}`;
   },
   lostOnRestart: "Kept in memory only: a restart or a deploy of the server clears it",
   lostOnReload: "Kept in this page only: closing or reloading it clears it",
@@ -70,7 +70,7 @@ export const JA_RECORD: RecordMessages = {
     return `最後に届いたのは ${clock}`;
   },
   retention(ms) {
-    return `今までの量が続くと、約 ${inUnits(ms, "ja")}分が残る`;
+    return `これまでの平均の量だと、通信は約 ${inUnits(ms, "ja")}残る`;
   },
   lostOnRestart: "メモリにだけある。サーバーの再起動やデプロイで消える",
   lostOnReload: "このページの中にだけある。閉じるか読み込み直すと消える",

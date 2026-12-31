@@ -7,12 +7,15 @@
 .time-record {
   position: relative;
   flex-shrink: 0;
+  max-width: 80%;
   margin-left: auto;
   color: var(--wanoiro-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .time-record summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -30,5 +33,5 @@
   padding: 8px 12px;
   border: 1px solid var(--wanoiro-border);
   border-radius: 8px;
-  background: var(--panel-background);
+  background: var(--wanoiro-background);
 }
