@@ -5,7 +5,30 @@
 }
 
 .time-record {
+  position: relative;
+  flex-shrink: 0;
   margin-left: auto;
   color: var(--wanoiro-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.time-record summary {
+  cursor: pointer;
+}
+
+/* 帯の上に重ねて出す。帯の高さが変わると、グラフまで動いてしまう */
+.time-record ul {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  box-sizing: border-box;
+  width: max-content;
+  list-style: none;
+  white-space: normal;
+  max-width: min(360px, calc(100vw - 64px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 8px;
+  background: var(--panel-background);
 }

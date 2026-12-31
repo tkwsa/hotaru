@@ -34,7 +34,8 @@ type Timeline struct {
 	// or, if Dropped, when the oldest call left arrived.
 	RecordedFrom int64 `json:"recordedFrom"`
 	// Dropped tells that older calls were replaced by newer ones.
-	Dropped bool     `json:"dropped"`
+	Dropped bool `json:"dropped"`
+	Usage
 	Buckets []Bucket `json:"buckets"`
 }
 
@@ -71,6 +72,6 @@ func (s *Store) Timeline(now time.Time) Timeline {
 	}
 	return Timeline{
 		From: from, To: to, SettledTo: SettledTo(now),
-		RecordedFrom: s.recordedFrom(), Dropped: s.dropped, Buckets: buckets,
+		RecordedFrom: s.recordedFrom(), Dropped: s.dropped > 0, Usage: s.usage(), Buckets: buckets,
 	}
 }

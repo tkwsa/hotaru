@@ -45,6 +45,26 @@ func TestTimelineStartsAtTheOldestKeptEvent(t *testing.T) {
 	if got.From != want || got.RecordedFrom != want || !got.Dropped {
 		t.Errorf("from %d, recorded from %d, dropped %t, want %d for both and dropped", got.From, got.RecordedFrom, got.Dropped, want)
 	}
+	last := start.Add(3 * time.Hour).UnixMilli()
+	if want := (Usage{Count: 2, Capacity: 2, DroppedCount: 2, LastRecordedAt: last}); got.Usage != want {
+		t.Errorf("usage = %+v, want %+v", got.Usage, want)
+	}
+}
+
+func TestTimelineTellsHowFullTheStoreIs(t *testing.T) {
+	s := NewStore(3)
+	for i := range 5 {
+		if i > 0 {
+			addAt(s, "x", start.Add(time.Duration(i)*time.Second), event.StatusOK)
+		}
+		want := Usage{Count: min(i, 3), Capacity: 3, DroppedCount: int64(max(0, i-3))}
+		if i > 0 {
+			want.LastRecordedAt = start.Add(time.Duration(i) * time.Second).UnixMilli()
+		}
+		if got := s.Timeline(start.Add(time.Minute)).Usage; got != want {
+			t.Errorf("after %d calls: usage = %+v, want %+v", i, got, want)
+		}
+	}
 }
 
 func TestTimelineTellsThatNothingWasDropped(t *testing.T) {

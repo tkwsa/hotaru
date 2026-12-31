@@ -1,18 +1,11 @@
-import type { Locale } from "../../i18n/messages.ts";
-import type { TimeBarMessages } from "../../i18n/time-bar-messages.ts";
-import type { History, Timeline } from "../../model/history.ts";
+import type { History } from "../../model/history.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import type { ViewSource } from "../../transport/view-source.ts";
 import { formatClock } from "./format-clock.ts";
+import { RecordDetails } from "./record-details.tsx";
 import { TimeTrack } from "./time-track.tsx";
 import { SPEEDS, usePastPlayback } from "./use-past-playback.ts";
 import { useTimeline } from "./use-timeline.ts";
-
-function describeRecord(timeline: Timeline, t: TimeBarMessages, locale: Locale): string {
-  const { recordedFrom, dropped, to } = timeline;
-  const clock = formatClock(recordedFrom, to - recordedFrom, locale);
-  return dropped ? t.droppedBefore(clock) : t.recordedFrom(clock);
-}
 
 /** 履歴の時間の帯。サーバーが履歴を持たないとき（-history 0）と、まだ読めていないときは出さない */
 export function TimeBar({ history, view }: { history: History; view: ViewSource }) {
@@ -63,7 +56,7 @@ export function TimeBar({ history, view }: { history: History; view: ViewSource 
         ) : (
           <>
             <span className="time-hint">{t.hint}</span>
-            <span className="time-record">{describeRecord(timeline, t, locale)}</span>
+            <RecordDetails timeline={timeline} isInBrowser={history.record !== undefined} />
           </>
         )}
       </div>

@@ -46,6 +46,10 @@ export function parseTimeline(value: unknown): Timeline {
     settledTo: field(timeline, "settledTo", isInteger, "an integer"),
     recordedFrom: field(timeline, "recordedFrom", isInteger, "an integer"),
     dropped: field(timeline, "dropped", isBoolean, "a boolean"),
+    count: field(timeline, "count", isNonNegativeNumber, "a non-negative number"),
+    capacity: field(timeline, "capacity", isNonNegativeNumber, "a non-negative number"),
+    droppedCount: field(timeline, "droppedCount", isNonNegativeNumber, "a non-negative number"),
+    lastRecordedAt: field(timeline, "lastRecordedAt", isInteger, "an integer"),
     buckets: arrayField(timeline, "buckets").map(parseBucket),
   };
 }
