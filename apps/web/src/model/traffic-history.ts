@@ -11,7 +11,10 @@ export const SPAN_COUNT = 20;
 
 export type TrafficSpan = {
   startedAt: number;
-  /** 画面を開く前や、接続が切れていて何も届かなかった区間は undefined */
+  /**
+   * 画面を開く前や、接続が切れていて何も届かなかった区間は undefined。
+   * 一部だけ届いた区間は、届いた分だけを数えるので少なく出る
+   */
   summary: TrafficSummary | undefined;
 };
 
@@ -30,7 +33,8 @@ export class TrafficHistory {
       addRoute(span, route);
     }
     for (const old of this.spans.keys()) {
-      if (old <= index - SPAN_COUNT) {
+      // 時計が戻ったときは、先の区間も消す。残すと、追いついたときに二重に数える
+      if (old <= index - SPAN_COUNT || old > index) {
         this.spans.delete(old);
       }
     }

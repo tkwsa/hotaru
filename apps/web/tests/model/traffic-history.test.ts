@@ -47,6 +47,14 @@ describe("TrafficHistory", () => {
     expect(countsOf(history, last)[0]).toBeUndefined();
   });
 
+  it("does not count twice when the clock goes back and catches up", () => {
+    const history = new TrafficHistory();
+    history.add([route("api", 2)], START + SPAN_MS);
+    history.add([route("api", 3)], START);
+    history.add([route("api", 4)], START + SPAN_MS);
+    expect(countsOf(history, START + SPAN_MS).slice(-2)).toEqual([3, 4]);
+  });
+
   it("finds the p95 of a span over all its routes", () => {
     const history = new TrafficHistory();
     history.add([route("api", 90, 49), route("db", 10, 73)], START);

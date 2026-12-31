@@ -30,15 +30,18 @@ function lacksP95(span: TrafficSpan): boolean {
   return (countIn(span) ?? 0) > 0 && p95In(span) === undefined;
 }
 
-/** 直近 10 分の件数・エラー率・p95。今の通信の記録なので、過去を見ているあいだは出さない */
-export function TrafficTrends({ ends }: { ends: Partial<TopologyEdge> }) {
+type TrafficTrendsProps = { ends: Partial<TopologyEdge> };
+
+/** 今の通信の記録なので、過去を見ているあいだは出さない。毎フレーム描き直されるので、集計もしない */
+export function TrafficTrends({ ends }: TrafficTrendsProps) {
+  return useCommunicationStats(selectIsPast) ? null : <LiveTrends ends={ends} />;
+}
+
+/** 直近 10 分の件数・エラー率・p95 */
+function LiveTrends({ ends }: TrafficTrendsProps) {
   const t = useMessages().trends;
   const locale = useLocale(selectLocale);
-  const isPast = useCommunicationStats(selectIsPast);
   const spans = useTrafficHistory(ends);
-  if (isPast) {
-    return null;
-  }
 
   function formatCount(count: number): string {
     return count.toLocaleString(locale);
@@ -55,12 +58,18 @@ export function TrafficTrends({ ends }: { ends: Partial<TopologyEdge> }) {
         format={formatRate}
         isError
       />
-      <TrendChart label="p95" spans={spans} pick={p95In} format={formatLatency} />
+      <TrendChart
+        label="p95"
+        spans={spans}
+        pick={p95In}
+        format={formatLatency}
+        unknown={t.tooFew}
+      />
       <p className="trend-scale">
         <span>{t.start}</span>
         <span>{t.now}</span>
       </p>
-      {spans.some(lacksP95) && <p className="trend-note">{t.lacksP95}</p>}
+      {spans.slice(0, -1).some(lacksP95) && <p className="trend-note">{t.lacksP95}</p>}
     </figure>
   );
 }

@@ -59,14 +59,14 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
       <section>
         <h3>{t.detail.incoming}</h3>
         <TrafficTable total={stats.incoming} ends={{ target: nodeId }} />
-        <TrafficTrends ends={{ target: nodeId }} />
+        {stats.incoming.count > 0 && <TrafficTrends ends={{ target: nodeId }} />}
         <PeerList label={t.detail.callers} peers={stats.callers} />
       </section>
       <PlaceTable places={stats.places} />
       <section>
         <h3>{t.detail.outgoing}</h3>
         <TrafficTable total={stats.outgoing} ends={{ source: nodeId }} />
-        <TrafficTrends ends={{ source: nodeId }} />
+        {stats.outgoing.count > 0 && <TrafficTrends ends={{ source: nodeId }} />}
         <PeerList label={t.detail.callees} peers={stats.callees} />
       </section>
     </>
