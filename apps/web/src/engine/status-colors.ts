@@ -8,5 +8,8 @@ export const STATUS_COLORS: Record<CommunicationStatus, string> = {
   error: themeColor("error"),
 };
 
+/** 普段より遅い経路と、その呼び出し先 */
+export const SLOW_COLOR = themeColor("warning");
+
 /** 選択中のノード・経路の強調色。ノード枠と接続線で揃える。 */
 export const SELECTION_COLOR = themeColor("accent");

@@ -1,8 +1,8 @@
 import { addRoute, type RouteDraft } from "./route-totals.ts";
 import { sumTraffic } from "./sum-traffic.ts";
-import type { TopologyEdge } from "./topology.ts";
+import { edgeKey, type TopologyEdge } from "./topology.ts";
 import type { RouteTraffic } from "./traffic-report.ts";
-import type { TrafficSummary } from "./traffic-summary.ts";
+import { addTraffic, draftSummary, type TrafficSummary } from "./traffic-summary.ts";
 
 /** 1 区間の長さ。これより短いと、p95 を出せる件数になかなか届かない */
 export const SPAN_MS = 30_000;
@@ -38,6 +38,18 @@ export class TrafficHistory {
         this.spans.delete(old);
       }
     }
+  }
+
+  /** 1 つの経路の、end までに終わった区間の合計 */
+  sumBefore({ source, target }: TopologyEdge, end: number): TrafficSummary {
+    const sum = draftSummary();
+    for (const [index, routes] of this.spans) {
+      const route = routes.get(edgeKey(source, target));
+      if (route !== undefined && (index + 1) * SPAN_MS <= end) {
+        addTraffic(sum, route);
+      }
+    }
+    return sum;
   }
 
   /** ends に合う通信を古い順に返す。最後は、まだ途中の今の区間 */

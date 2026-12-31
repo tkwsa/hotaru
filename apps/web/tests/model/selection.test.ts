@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEdgeHighlighted, nodeEmphasis } from "../../src/model/selection.ts";
+import { isEdgeDimmed, isEdgeHighlighted, nodeEmphasis } from "../../src/model/selection.ts";
 import { edgeKey } from "../../src/model/topology.ts";
 
 const EDGE = { source: "a", target: "b" };
@@ -43,5 +43,20 @@ describe("isEdgeHighlighted", () => {
 
   it("highlights nothing without a selection", () => {
     expect(isEdgeHighlighted(undefined, EDGE)).toBe(false);
+  });
+});
+
+describe("isEdgeDimmed", () => {
+  it("dims only what is neither in the filtered part nor picked", () => {
+    const part = {
+      nodes: new Set(["a", "b"]),
+      edges: new Set([edgeKey("a", "b")]),
+      isFailing: false,
+    };
+    const filtered = { kind: "filtered", part, picked: { kind: "node", id: "c" } } as const;
+    expect(isEdgeDimmed(filtered, EDGE)).toBe(false);
+    expect(isEdgeDimmed(filtered, { source: "c", target: "d" })).toBe(false);
+    expect(isEdgeDimmed(filtered, { source: "x", target: "y" })).toBe(true);
+    expect(isEdgeDimmed({ kind: "node", id: "a" }, { source: "x", target: "y" })).toBe(false);
   });
 });

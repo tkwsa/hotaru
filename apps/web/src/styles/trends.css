@@ -54,3 +54,9 @@
 .trend-note {
   margin: 4px 0 0;
 }
+
+.slow-note {
+  margin: 8px 0 0;
+  color: var(--wanoiro-warning);
+  overflow-wrap: anywhere;
+}

@@ -5,6 +5,7 @@ import { selectIsPast, useCommunicationStats } from "../../stores/communication-
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import { useTrafficHistory } from "../../stores/traffic-history.ts";
 import { formatLatency } from "./format-traffic.ts";
+import { SlowNote } from "./slow-note.tsx";
 import { TrendChart } from "./trend-chart.tsx";
 
 /** 棒の高さにする値。出せない区間は undefined */
@@ -34,7 +35,15 @@ type TrafficTrendsProps = { ends: Partial<TopologyEdge> };
 
 /** 今の通信の記録なので、過去を見ているあいだは出さない。毎フレーム描き直されるので、集計もしない */
 export function TrafficTrends({ ends }: TrafficTrendsProps) {
-  return useCommunicationStats(selectIsPast) ? null : <LiveTrends ends={ends} />;
+  if (useCommunicationStats(selectIsPast)) {
+    return null;
+  }
+  return (
+    <>
+      <SlowNote ends={ends} />
+      <LiveTrends ends={ends} />
+    </>
+  );
 }
 
 /** 直近 10 分の件数・エラー率・p95 */

@@ -1,5 +1,3 @@
-import { STATUS_COLORS } from "../../engine/status-colors.ts";
-import type { CommunicationStatus } from "../../model/communication-event.ts";
 import type { SourceStatus } from "../../model/communication-source.ts";
 import type { FindTraceEvents } from "../../model/history.ts";
 import { selectIsPast, useCommunicationStats } from "../../stores/communication-stats.ts";
@@ -11,10 +9,9 @@ import type { Inspector } from "../inspector/use-inspector.ts";
 import { LanguageSwitch } from "../locale/language-switch.tsx";
 import { SearchBox } from "../search/search-box.tsx";
 import { GroupingSwitch } from "./grouping-switch.tsx";
+import { Legend } from "./legend.tsx";
 import { ScenarioSelect } from "./scenario-select.tsx";
 import { TrafficOverview } from "./traffic-overview.tsx";
-
-const LEGEND = Object.entries(STATUS_COLORS) as [CommunicationStatus, string][];
 
 type HudProps = {
   status: SourceStatus | undefined;
@@ -55,19 +52,7 @@ export function Hud({
       {drawnPercent !== undefined && !isPast && <p>{t.drawnPart(drawnPercent)}</p>}
       <TrafficOverview />
       <div className="hud-row">
-        <ul className="legend">
-          {LEGEND.map(function renderLegendItem([status, color]) {
-            return (
-              <li key={status}>
-                <span
-                  className="dot"
-                  style={{ background: color, boxShadow: `0 0 8px ${color}` }}
-                />
-                {status}
-              </li>
-            );
-          })}
-        </ul>
+        <Legend />
         <GroupingSwitch />
       </div>
       <p className="hint hint-mouse">{t.hint}</p>

@@ -55,6 +55,17 @@ describe("TrafficHistory", () => {
     expect(countsOf(history, START + SPAN_MS).slice(-2)).toEqual([3, 4]);
   });
 
+  it("sums one route over the spans that ended in time", () => {
+    const history = new TrafficHistory();
+    history.add([route("api", 1), route("db", 8)], START);
+    history.add([route("api", 2)], START + SPAN_MS);
+    history.add([route("api", 4)], START + SPAN_MS * 2);
+    const edge = { source: "web", target: "api" };
+    expect(history.sumBefore(edge, START + SPAN_MS * 2).count).toBe(3);
+    expect(history.sumBefore(edge, START + SPAN_MS * 2 - 1).count).toBe(1);
+    expect(history.sumBefore(edge, START).count).toBe(0);
+  });
+
   it("finds the p95 of a span over all its routes", () => {
     const history = new TrafficHistory();
     history.add([route("api", 90, 49), route("db", 10, 73)], START);

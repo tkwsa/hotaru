@@ -9,6 +9,7 @@ import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
 import { useGraphLook } from "./use-graph-look.ts";
 import { useRenderStats } from "./use-render-stats.ts";
+import { useSlowMarks } from "./use-slow-marks.ts";
 import { useTopologyRenderer } from "./use-topology-renderer.ts";
 
 /** ホストには種類が無い */
@@ -50,6 +51,7 @@ export function TopologyCanvas({
     kinds: grouping === "service" ? kinds : HOST_KINDS,
     onSelectionChange,
   });
+  useSlowMarks(renderer, grouping);
   const stats = useRenderStats(renderer, showStats);
   const t = useMessages();
 

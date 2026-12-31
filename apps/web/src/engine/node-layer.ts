@@ -2,6 +2,7 @@ import { Container } from "pixi.js";
 import type { Highlight } from "../model/highlight.ts";
 import type { NodeKinds } from "../model/node-kind.ts";
 import { nodeEmphasis } from "../model/selection.ts";
+import type { SlowRoutes } from "../model/slow-routes.ts";
 import type { Point, TopologyNode } from "../model/topology.ts";
 import { NodeView } from "./node.ts";
 
@@ -11,11 +12,14 @@ export class NodeLayer {
   readonly views = new Map<string, NodeView>();
   private selection: Highlight | undefined;
   private kinds: NodeKinds = new Map();
+  /** 普段より遅い経路の呼び出し先 */
+  private slowTargets: ReadonlySet<string> = new Set();
 
   add(node: TopologyNode): NodeView {
     const view = new NodeView(node);
     view.setEmphasis(nodeEmphasis(this.selection, node.id));
     view.setKind(this.kinds.get(node.id));
+    view.setSlow(this.slowTargets.has(node.id));
     this.views.set(node.id, view);
     this.container.addChild(view.container);
     return view;
@@ -39,6 +43,17 @@ export class NodeLayer {
     this.kinds = kinds;
     for (const [id, view] of this.views) {
       view.setKind(kinds.get(id));
+    }
+  }
+
+  setSlow(slow: SlowRoutes): void {
+    const targets = new Set<string>();
+    for (const { target } of slow.values()) {
+      targets.add(target);
+    }
+    this.slowTargets = targets;
+    for (const [id, view] of this.views) {
+      view.setSlow(targets.has(id));
     }
   }
 
