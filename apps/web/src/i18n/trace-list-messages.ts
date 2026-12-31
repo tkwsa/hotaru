@@ -14,6 +14,8 @@ export type TraceListMessages = {
   more: string;
   /** 一覧の終わりに出す。これより前のトレースは、無かったのではなく記録に無い */
   recordedFrom: (time: string) => string;
+  /** まだ続きがあるのに、出せる上限に達した */
+  tooMany: (limit: number) => string;
   failed: string;
   /** 一覧にはあったのに、開く前に履歴から消えた */
   gone: string;
@@ -51,6 +53,9 @@ export const EN_TRACE_LIST: TraceListMessages = {
   recordedFrom(time) {
     return `Recorded since ${time}`;
   },
+  tooMany(limit) {
+    return `Only the latest ${limit} are listed. Narrow the period to see others`;
+  },
   failed: "Could not read the traces",
   gone: "This trace is no longer in the history",
   noHistory: "The server keeps no history, so only calls drawn here are listed",
@@ -73,6 +78,9 @@ export const JA_TRACE_LIST: TraceListMessages = {
   more: "もっと見る",
   recordedFrom(time) {
     return `記録は ${time} から`;
+  },
+  tooMany(limit) {
+    return `出せるのは新しい ${limit} 件まで。ほかは期間を絞ると見られる`;
   },
   failed: "トレースを取得できなかった",
   gone: "このトレースは、もう履歴に残っていない",

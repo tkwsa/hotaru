@@ -34,13 +34,13 @@ describe("traceQuery", () => {
     [{ kind: "edge", source: "a", target: "b" }, "limit=10&source=a&target=b"],
     [{ kind: "host", id: "unknown" }, "limit=10&host=unknown"],
   ])("asks for %j", (selection, expected) => {
-    expect(traceQuery({ selection, errorsOnly: false, periodMs: undefined }, 10, 0)).toBe(expected);
+    expect(traceQuery({ selection, errorsOnly: false, periodMs: undefined }, 10)).toBe(expected);
   });
 
   it("asks for failures and a period", () => {
     const selection: Selection = { kind: "node", id: "a" };
-    expect(traceQuery({ selection, errorsOnly: true, periodMs: 1000 }, 5, 3000)).toBe(
-      "limit=5&service=a&failed=true&from=2000",
+    expect(traceQuery({ selection, errorsOnly: true, periodMs: 1000 }, 5)).toBe(
+      "limit=5&service=a&failed=true&last=1000",
     );
   });
 });

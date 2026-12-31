@@ -5,7 +5,8 @@ import { addToTrace, createTrace, mergeTrace, normalizeTraceId, type Trace } fro
 
 const MAX_TRACES = 200;
 
-export type TraceQuery = { selection: Selection; errorsOnly: boolean; limit: number };
+/** from は、選んだものの通信が始まった時刻の下限 */
+export type TraceQuery = { selection: Selection; errorsOnly: boolean; from: number; limit: number };
 
 /**
  * 直近のトレースをメモリに持つ。通信のたびに呼ばれるので、React の state にはせずその場で書き換える。
@@ -57,9 +58,9 @@ export class TraceBuffer {
   }
 
   /** 選択したものを通ったトレースを、新しい順に返す */
-  find({ selection, errorsOnly, limit }: TraceQuery): Trace[] {
+  find({ selection, errorsOnly, from, limit }: TraceQuery): Trace[] {
     function matches(event: CommunicationEvent): boolean {
-      return isCallOf(selection, event);
+      return event.startedAt >= from && isCallOf(selection, event);
     }
     const found: Trace[] = [];
     for (const trace of [...this.traces.values()].reverse()) {

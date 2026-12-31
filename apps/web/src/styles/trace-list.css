@@ -31,8 +31,14 @@
   font: inherit;
 }
 
-.trace-list-status:empty {
-  display: none;
+/* 空でも消さない。消すと、次に出した文が読み上げられないことがある */
+.trace-list-status {
+  margin: 0;
+  color: var(--wanoiro-muted);
+}
+
+.trace-list-end:focus {
+  outline: none;
 }
 
 .trace-more {

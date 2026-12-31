@@ -43,7 +43,7 @@ export function createHistory(
       return get(`/api/traces/${encodeURIComponent(id)}`, parseTraceResponse, signal);
     },
     fetchTraces(filter, limit, signal) {
-      return get(`/api/traces?${traceQuery(filter, limit, Date.now())}`, parseTraces, signal);
+      return get(`/api/traces?${traceQuery(filter, limit)}`, parseTraces, signal);
     },
     fetchTimeline(signal) {
       return get("/api/timeline", parseTimeline, signal);

@@ -34,7 +34,7 @@ export function parseTraces(value: unknown): TraceListing {
 }
 
 /** /api/traces に渡す条件 */
-export function traceQuery(filter: TraceFilter, limit: number, now: number): string {
+export function traceQuery(filter: TraceFilter, limit: number): string {
   const { selection, errorsOnly, periodMs } = filter;
   const params = new URLSearchParams({ limit: String(limit) });
   if (selection.kind === "edge") {
@@ -47,7 +47,8 @@ export function traceQuery(filter: TraceFilter, limit: number, now: number): str
     params.set("failed", "true");
   }
   if (periodMs !== undefined) {
-    params.set("from", String(now - periodMs));
+    // 起点はサーバーの時計で決める。ブラウザの時計はずれていることがある
+    params.set("last", String(periodMs));
   }
   return params.toString();
 }

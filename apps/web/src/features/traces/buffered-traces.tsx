@@ -14,18 +14,20 @@ const LIST_LIMIT = 10;
 type BufferedTracesProps = {
   selection: Selection;
   errorsOnly: boolean;
+  periodMs: number | undefined;
   onOpen: (trace: Trace) => void;
 };
 
 /** ブラウザに届いた通信から作る一覧。過去を再生しているあいだと、サーバーが履歴を残さないときに使う */
-export function BufferedTraces({ selection, errorsOnly, onOpen }: BufferedTracesProps) {
+export function BufferedTraces({ selection, errorsOnly, periodMs, onOpen }: BufferedTracesProps) {
   const t = useMessages();
   const [isHeld, setIsHeld] = useState(false);
   const read = useCallback(
     function findTraces() {
-      return TRACES.find({ selection, errorsOnly, limit: LIST_LIMIT });
+      const from = periodMs === undefined ? 0 : Date.now() - periodMs;
+      return TRACES.find({ selection, errorsOnly, from, limit: LIST_LIMIT });
     },
-    [selection, errorsOnly],
+    [selection, errorsOnly, periodMs],
   );
   const traces = usePolled(read, isHeld);
 

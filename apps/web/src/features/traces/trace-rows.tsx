@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Selection } from "../../model/selection.ts";
 import type { TraceSummary } from "../../model/trace-summary.ts";
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
@@ -9,7 +9,7 @@ type TraceRowsProps = {
   traces: readonly TraceSummary[];
   selection: Selection;
   onOpen: (id: string) => void;
-  /** 押そうとした行が入れ替わらないよう、ポインターかフォーカスがあるあいだは更新を止める */
+  /** 押そうとした行が入れ替わらないよう、ポインターかフォーカスがあるあいだは更新を止める。固定した関数を渡す */
   onHold: (isHeld: boolean) => void;
 };
 
@@ -17,24 +17,27 @@ export function TraceRows({ traces, selection, onOpen, onHold }: TraceRowsProps)
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
-  function hover(next: boolean): void {
-    setHovered(next);
-    onHold(next || focused);
-  }
-  function focus(next: boolean): void {
-    setFocused(next);
-    onHold(next || hovered);
-  }
+  const isHeld = hovered || focused;
+  useEffect(
+    function reportHold() {
+      onHold(isHeld);
+      // 一覧ごと消えると、ポインターが離れたことは届かない
+      return function release() {
+        onHold(false);
+      };
+    },
+    [isHeld, onHold],
+  );
 
   return (
     <ul
       className="trace-list"
-      onPointerEnter={hover.bind(undefined, true)}
-      onPointerLeave={hover.bind(undefined, false)}
-      onFocus={focus.bind(undefined, true)}
+      onPointerEnter={setHovered.bind(undefined, true)}
+      onPointerLeave={setHovered.bind(undefined, false)}
+      onFocus={setFocused.bind(undefined, true)}
       onBlur={function leaveList(event) {
         // 行から行への移動でも発火する
-        focus(event.currentTarget.contains(event.relatedTarget));
+        setFocused(event.currentTarget.contains(event.relatedTarget));
       }}
     >
       {traces.map(function renderTrace(trace) {

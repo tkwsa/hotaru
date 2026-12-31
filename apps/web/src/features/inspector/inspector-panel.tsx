@@ -5,6 +5,7 @@ import { useMessages } from "../../stores/locale.ts";
 import { ServiceLogs, TraceLogs } from "../logs/log-list.tsx";
 import { TraceDetail } from "../traces/trace-detail.tsx";
 import { TraceList } from "../traces/trace-list.tsx";
+import { useListOptions } from "../traces/use-list-options.ts";
 import { CommunicationDetail } from "./communication-detail.tsx";
 import type { Inspector } from "./use-inspector.ts";
 
@@ -31,6 +32,7 @@ export function InspectorPanel({ inspector, history }: InspectorPanelProps) {
     focusCall,
   } = inspector;
   const { fetchLogs } = history;
+  const listControl = useListOptions(selection);
   const isTraceOpen = timeline !== undefined;
   if (selection === undefined && !isTraceOpen) {
     return null;
@@ -72,6 +74,7 @@ export function InspectorPanel({ inspector, history }: InspectorPanelProps) {
             history={history}
             inspector={inspector}
             selection={selection}
+            control={listControl}
           />
           {selection.kind === "node" && (
             <ServiceLogs key={`logs-${title}`} fetchLogs={fetchLogs} service={selection.id} />

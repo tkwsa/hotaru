@@ -10,9 +10,12 @@ export type LoadedTraces = {
   hasFailed: boolean;
 };
 
+type Loaded = { filter: TraceFilter; limit: number; listing: TraceListing };
+
 /**
  * 履歴からトレースの一覧を読み、定期的に読み直す。filter は useMemo で固定して渡す。
- * サーバーが履歴を残さない設定なら 1 回でやめる。paused のあいだは最後に読んだものを返す。
+ * サーバーが履歴を残さない設定なら 1 回でやめる。
+ * paused のあいだは最後に読んだものを返す。条件か件数が変わったときだけは読む。
  */
 export function useTraceList(
   fetchTraces: FetchTraces,
@@ -20,11 +23,13 @@ export function useTraceList(
   limit: number,
   paused: boolean,
 ): LoadedTraces {
-  const [loaded, setLoaded] = useState<{ filter: TraceFilter; listing: TraceListing }>();
+  const [loaded, setLoaded] = useState<Loaded>();
   const [failedFilter, setFailedFilter] = useState<TraceFilter>();
+  const isCurrent = loaded?.filter === filter && loaded.limit === limit;
+  const isIdle = paused && isCurrent;
   useEffect(
     function followTraces() {
-      if (paused) {
+      if (isIdle) {
         return;
       }
       const controller = new AbortController();
@@ -37,7 +42,7 @@ export function useTraceList(
             return;
           }
           isEnabled = listing.enabled;
-          setLoaded({ filter, listing });
+          setLoaded({ filter, limit, listing });
           setFailedFilter(undefined);
         } catch (error) {
           if (controller.signal.aborted) {
@@ -56,7 +61,7 @@ export function useTraceList(
         clearTimeout(timer);
       };
     },
-    [fetchTraces, filter, limit, paused],
+    [fetchTraces, filter, limit, isIdle],
   );
   // 条件を変えた直後に、前の条件の結果を出さない
   const listing = loaded?.filter === filter ? loaded.listing : undefined;
