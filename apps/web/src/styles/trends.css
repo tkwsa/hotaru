@@ -1,0 +1,56 @@
+.trends {
+  margin: 8px 0 0;
+  color: var(--wanoiro-muted);
+}
+
+.trend {
+  display: grid;
+  grid-template-columns: 56px 1fr 92px;
+  align-items: end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.trend-chart {
+  display: block;
+  width: 100%;
+  height: 24px;
+  border-bottom: 1px solid var(--wanoiro-border);
+  fill: var(--wanoiro-muted);
+}
+
+.trend-chart-errors {
+  fill: var(--wanoiro-error);
+}
+
+.trend-current {
+  opacity: 0.5;
+}
+
+.trend-span {
+  fill: transparent;
+}
+
+/* 通信が無かった区間と、記録そのものが無い区間を見分ける */
+.trend-missing {
+  fill: var(--wanoiro-border);
+  opacity: 0.3;
+}
+
+.trend-highest {
+  color: var(--wanoiro-foreground);
+  font-family: ui-monospace, monospace;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.trend-scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 100px 0 64px;
+  font-size: 11px;
+}
+
+.trend-note {
+  margin: 4px 0 0;
+}

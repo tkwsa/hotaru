@@ -1,6 +1,6 @@
+import type { RouteTotals } from "./route-totals.ts";
 import type { TopologyEdge } from "./topology.ts";
 import { addTraffic, draftSummary, type TrafficSummary } from "./traffic-summary.ts";
-import type { RouteTotals } from "./traffic-window.ts";
 
 /** 指定した端に合う経路の合計。どちらも省けば全体 */
 export function sumTraffic(
