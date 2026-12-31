@@ -32,10 +32,12 @@ func newLimiter(rate, burst int) *limiter {
 func (l *limiter) allow(now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if !l.last.IsZero() && now.After(l.last) {
+	// Concurrent requests bring times out of order. Going back to an earlier
+	// one would refill the same period again.
+	if now.After(l.last) {
 		l.tokens = min(l.burst, l.tokens+now.Sub(l.last).Seconds()*l.rate)
+		l.last = now
 	}
-	l.last = now
 	if l.tokens < 1 {
 		return false
 	}
