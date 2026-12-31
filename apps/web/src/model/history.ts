@@ -20,6 +20,13 @@ export type Timeline = {
   recordedFrom: number;
   /** 上限に達して、古い通信を捨てた */
   dropped: boolean;
+  /** 保存している通信の件数と、その上限 */
+  count: number;
+  capacity: number;
+  /** 上限に達して捨てた件数 */
+  droppedCount: number;
+  /** 最後の通信を記録した時刻。まだ無ければ 0 */
+  lastRecordedAt: number;
   buckets: readonly TimelineBucket[];
 };
 

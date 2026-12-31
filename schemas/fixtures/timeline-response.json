@@ -4,6 +4,10 @@
   "settledTo": 1765713640000,
   "recordedFrom": 1765713500000,
   "dropped": true,
+  "count": 3,
+  "capacity": 3,
+  "droppedCount": 2,
+  "lastRecordedAt": 1765713650000,
   "buckets": [
     {
       "count": 3,

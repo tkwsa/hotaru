@@ -40,6 +40,18 @@ function ids(events: readonly CommunicationEvent[]): string[] {
 }
 
 describe("createEventHistory", () => {
+  it("tells how full it is", async () => {
+    expect(await historyOf([], 2).fetchTimeline()).toMatchObject({ count: 0, lastRecordedAt: 0 });
+    const events = [call("a1", NOW - 3), call("a2", NOW - 2), call("a3", NOW - 1)];
+    expect(await historyOf(events, 2).fetchTimeline()).toMatchObject({
+      count: 2,
+      capacity: 2,
+      dropped: true,
+      droppedCount: 1,
+      lastRecordedAt: NOW,
+    });
+  });
+
   it("counts calls and errors over at least 15 seconds", async () => {
     const empty = await historyOf([]).fetchTimeline();
     expect(empty).toMatchObject({ from: NOW - 15_000, to: NOW, settledTo: NOW - 3000 });

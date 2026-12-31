@@ -14,6 +14,7 @@ func TestEncodeTimelineMatchesFixtureAndSchema(t *testing.T) {
 		SettledTo:    1765713640000,
 		RecordedFrom: 1765713500000,
 		Dropped:      true,
+		Usage:        history.Usage{Count: 3, Capacity: 3, DroppedCount: 2, LastRecordedAt: 1765713650000},
 		Buckets:      []history.Bucket{{Count: 3, Errors: 1}, {}},
 	})
 	if err != nil {

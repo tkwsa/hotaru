@@ -1,13 +1,12 @@
+import { EN_RECORD, JA_RECORD, type RecordMessages } from "./record-messages.ts";
+
 /** 時間の帯の文言 */
 export type TimeBarMessages = {
   label: string;
   time: string;
   live: string;
   hint: string;
-  /** 記録の始まりの時刻 */
-  recordedFrom: (clock: string) => string;
-  /** 上限に達して古い通信を捨てたときの、記録の始まりの時刻 */
-  droppedBefore: (clock: string) => string;
+  record: RecordMessages;
   now: string;
   play: string;
   pause: string;
@@ -23,12 +22,7 @@ export const EN_TIME_BAR: TimeBarMessages = {
   time: "Time",
   live: "Live",
   hint: "Click the bar to go back in time",
-  recordedFrom(clock) {
-    return `Recording since ${clock}`;
-  },
-  droppedBefore(clock) {
-    return `History full: kept since ${clock}`;
-  },
+  record: EN_RECORD,
   now: "Now",
   play: "Play",
   pause: "Pause",
@@ -46,12 +40,7 @@ export const JA_TIME_BAR: TimeBarMessages = {
   time: "時刻",
   live: "ライブ",
   hint: "帯をクリックすると、その時刻に戻る",
-  recordedFrom(clock) {
-    return `${clock} から記録`;
-  },
-  droppedBefore(clock) {
-    return `履歴は満杯。${clock} より前は消えた`;
-  },
+  record: JA_RECORD,
   now: "今",
   play: "再生",
   pause: "一時停止",

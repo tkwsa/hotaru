@@ -25,8 +25,8 @@ type Store struct {
 	entries []entry
 	// oldest is the index of the oldest event once the store is full.
 	oldest int
-	// dropped is true once an event was replaced.
-	dropped bool
+	// dropped counts the events that were replaced.
+	dropped int64
 }
 
 type entry struct {
@@ -57,7 +57,7 @@ func (s *Store) Add(e event.CommunicationEvent, now time.Time) {
 		s.entries = append(s.entries, added)
 		return
 	}
-	s.dropped = true
+	s.dropped++
 	s.entries[s.oldest] = added
 	s.oldest = (s.oldest + 1) % s.capacity
 }

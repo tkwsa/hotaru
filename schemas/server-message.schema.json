@@ -204,7 +204,18 @@
     "TimelineResponse": {
       "description": "The number of recorded calls over the time the history covers, in buckets of equal length. No buckets if the server keeps no history.",
       "type": "object",
-      "required": ["from", "to", "settledTo", "recordedFrom", "dropped", "buckets"],
+      "required": [
+        "from",
+        "to",
+        "settledTo",
+        "recordedFrom",
+        "dropped",
+        "count",
+        "capacity",
+        "droppedCount",
+        "lastRecordedAt",
+        "buckets"
+      ],
       "additionalProperties": false,
       "properties": {
         "from": { "description": "Unix time in milliseconds.", "type": "integer" },
@@ -220,6 +231,25 @@
         "dropped": {
           "description": "Whether older calls were replaced because the history is full.",
           "type": "boolean"
+        },
+        "count": {
+          "description": "How many calls the history has.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "capacity": {
+          "description": "How many calls it can have before it replaces the oldest. 0 if the server keeps no history.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "droppedCount": {
+          "description": "How many calls were replaced since the server started.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastRecordedAt": {
+          "description": "Unix time in milliseconds. When the latest call arrived. 0 if there is none.",
+          "type": "integer"
         },
         "buckets": {
           "type": "array",
