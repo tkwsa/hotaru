@@ -43,6 +43,37 @@ describe("LayoutRunner", () => {
     expect(apply).toHaveBeenCalledTimes(1);
   });
 
+  it("does not put it off for as long as the calls go on", async () => {
+    const compute = vi.fn(async () => result());
+    const runner = new LayoutRunner(
+      compute,
+      () => {},
+      () => {},
+    );
+    for (let ms = 0; ms < 3000; ms += 100) {
+      runner.runSoon();
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(compute).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves more time between computations that take long", async () => {
+    const compute = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return result();
+    });
+    const runner = new LayoutRunner(
+      compute,
+      () => {},
+      () => {},
+    );
+    for (let ms = 0; ms < 6000; ms += 100) {
+      runner.runSoon();
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(compute).toHaveBeenCalledTimes(2);
+  });
+
   it("tells about a failure only if nothing newer is running", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const onFailed = vi.fn();

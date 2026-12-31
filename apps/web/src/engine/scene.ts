@@ -4,6 +4,7 @@ import type { Highlight } from "../model/highlight.ts";
 import type { Point, Topology, TopologyNode } from "../model/topology.ts";
 import type { EdgeRoute } from "./bend.ts";
 import { drawEdges } from "./edge.ts";
+import type { NodeView } from "./node.ts";
 import { NodeLayer } from "./node-layer.ts";
 import { TopologyGraph } from "./topology-graph.ts";
 
@@ -44,16 +45,18 @@ export class Scene {
     this.routes = new Map();
     this.nodes.clear();
     for (const node of this.graph.nodes) {
-      this.addNode(node, { x: 0, y: 0 });
+      this.addNode(node);
     }
     this.world.visible = false;
     this.setSelection(this.selection);
   }
 
-  addNode(node: TopologyNode, position: Point): void {
-    const point = { ...position };
+  /** ノードを原点に足す。place は、大きさを受け取って置く場所を返す */
+  addNode(node: TopologyNode, place?: (view: NodeView) => Point): void {
+    const view = this.nodes.add(node);
+    const point = place?.(view) ?? { x: 0, y: 0 };
+    view.moveTo(point);
     this.positions.set(node.id, point);
-    this.nodes.add(node, point);
   }
 
   setSelection(selection: Highlight | undefined): void {

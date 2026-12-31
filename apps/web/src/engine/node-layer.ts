@@ -12,13 +12,13 @@ export class NodeLayer {
   private selection: Highlight | undefined;
   private kinds: NodeKinds = new Map();
 
-  add(node: TopologyNode, position: Point): void {
+  add(node: TopologyNode): NodeView {
     const view = new NodeView(node);
-    view.moveTo(position);
     view.setEmphasis(nodeEmphasis(this.selection, node.id));
     view.setKind(this.kinds.get(node.id));
     this.views.set(node.id, view);
     this.container.addChild(view.container);
+    return view;
   }
 
   clear(): void {

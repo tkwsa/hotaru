@@ -3,11 +3,12 @@ import type { Viewport } from "./camera.ts";
 import type { LayoutEvents } from "./first-layout.ts";
 import type { LayoutResult } from "./layout.ts";
 import { directionFor } from "./layout-direction.ts";
-import { planLayout, startNextTo } from "./layout-plan.ts";
+import { planLayout } from "./layout-plan.ts";
 import { LayoutRunner } from "./layout-runner.ts";
 import { LayoutTransition } from "./layout-transition.ts";
 import type { Scene } from "./scene.ts";
 import { layoutScene } from "./scene-layout.ts";
+import { UnplacedNodes } from "./unplaced-nodes.ts";
 
 /** ノードを配置する。新しいノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
  * 2 回目以降の配置は確定済みノードの重心に揃え、アニメーションで動かす。 */
@@ -17,14 +18,14 @@ export class LayoutScheduler {
   private readonly onLaidOut: LayoutEvents["onLaidOut"];
   readonly transition = new LayoutTransition();
   readonly runner: LayoutRunner;
-  /** 通信から見つかり、まだレイアウトで位置が決まっていない（仮置きの）ノード */
-  private readonly unplacedNodes = new Set<string>();
+  private readonly unplaced: UnplacedNodes;
   private direction = directionFor({ width: 0, height: 0 });
   private heldId: string | undefined;
   private hasLaidOut = false;
 
   constructor(scene: Scene, screen: Viewport, { onLaidOut, onFailed }: LayoutEvents) {
     this.scene = scene;
+    this.unplaced = new UnplacedNodes(scene);
     this.screen = screen;
     this.onLaidOut = onLaidOut;
     this.runner = new LayoutRunner(this.compute.bind(this), this.apply.bind(this), onFailed);
@@ -32,7 +33,7 @@ export class LayoutScheduler {
 
   /** トポロジーを置き換えたあとに呼ぶ。最初から配置し直す */
   restart(): void {
-    this.unplacedNodes.clear();
+    this.unplaced.ids.clear();
     this.hasLaidOut = false;
     this.runner.run();
   }
@@ -53,8 +54,8 @@ export class LayoutScheduler {
       return;
     }
     for (const node of change.addedNodes) {
-      this.scene.addNode(node, startNextTo(this.scene.positions, route, node.id, this.direction));
-      this.unplacedNodes.add(node.id);
+      const settled = this.transition.settled(this.scene.positions);
+      this.unplaced.add(node, route, settled, this.direction);
     }
     this.scene.markEdgesDirty();
     this.runner.runSoon();
@@ -81,11 +82,9 @@ export class LayoutScheduler {
     // 初回は一気に置くので、ドラッグ中のノードも含める（除くとトポロジー差し替え直後に原点に残る）
     const held = this.hasLaidOut ? this.heldId : undefined;
     const { positions } = this.scene;
-    const plan = planLayout(layout.positions, positions, this.unplacedNodes, this.hasLaidOut, held);
+    const plan = planLayout(layout.positions, positions, this.unplaced.ids, this.hasLaidOut, held);
     // レイアウトの計算中に見つかったノードは、まだ仮置きのまま（次の再レイアウトで決まる）
-    for (const id of layout.positions.keys()) {
-      this.unplacedNodes.delete(id);
-    }
+    this.unplaced.settle(layout.positions.keys());
     if (this.hasLaidOut) {
       this.transition.start(plan.moves);
     } else {
