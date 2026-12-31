@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -49,8 +50,8 @@ func TestMCPRefusesWebPages(t *testing.T) {
 	}
 }
 
-func TestMCPWorksWithWebDir(t *testing.T) {
-	s := New(Options{HistorySize: 10, MCP: true, WebDir: t.TempDir()})
+func TestMCPWorksWithWeb(t *testing.T) {
+	s := New(Options{HistorySize: 10, MCP: true, Web: os.DirFS(t.TempDir())})
 	if code := postMCP(t, s, "").Code; code != http.StatusOK {
 		t.Errorf("POST /mcp = %d, want 200", code)
 	}

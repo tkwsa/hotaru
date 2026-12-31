@@ -1,25 +1,55 @@
 name: Release
 
-# Pushing a version tag such as v0.1.0 runs CI, then creates a GitHub Release
-# with generated notes. No container image is published: build it from the
-# Dockerfile. Only vMAJOR.MINOR.PATCH tags match.
+# Pushing a version tag such as v0.1.0 runs CI, publishes the container image
+# to ghcr.io/tkwsa/hotaru, and then creates a GitHub Release with the binaries
+# and generated notes. Only vMAJOR.MINOR.PATCH tags match.
 
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  release:
+  image:
     needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
-      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+      - run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # The default builder cannot build for several platforms at once.
+      - run: docker buildx create --use
+      - run: |
+          version=${GITHUB_REF_NAME#v}
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$GITHUB_REF_NAME" \
+            -t "ghcr.io/tkwsa/hotaru:$version" \
+            -t "ghcr.io/tkwsa/hotaru:${version%.*}" \
+            -t ghcr.io/tkwsa/hotaru:latest .
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: tools/release/build.sh "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag dist/*.tar.gz dist/*.zip dist/checksums.txt
         env:
           GH_TOKEN: ${{ github.token }}

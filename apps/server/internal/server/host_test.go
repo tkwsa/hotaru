@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestServesOnlyKnownHosts(t *testing.T) {
-	s := New(Options{HistorySize: 10, LogsSize: 10, WebDir: t.TempDir(), AllowedHosts: []string{"hotaru.example.com", "*.Corp.test"}})
+	s := New(Options{HistorySize: 10, LogsSize: 10, Web: os.DirFS(t.TempDir()), AllowedHosts: []string{"hotaru.example.com", "*.Corp.test"}})
 	for host, want := range map[string]int{
 		"localhost":               http.StatusOK,
 		"LOCALHOST:8080":          http.StatusOK,

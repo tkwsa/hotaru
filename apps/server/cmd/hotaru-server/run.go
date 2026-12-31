@@ -31,7 +31,7 @@ func run(cfg config, logger *slog.Logger) error {
 	srv := server.New(server.Options{
 		AllowedOrigins: cfg.origins,
 		AllowedHosts:   cfg.hosts,
-		WebDir:         cfg.webDir,
+		Web:            cfg.web(),
 		HistorySize:    cfg.history,
 		LogsSize:       cfg.logs,
 		MCP:            cfg.mcp,

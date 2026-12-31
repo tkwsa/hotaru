@@ -9,6 +9,8 @@ const serverProxy = {
 
 export default defineConfig({
   plugins: [react()],
+  // 配布物に、同梱するライブラリのライセンス表示を入れる
+  build: { license: { fileName: "licenses-web.md" } },
   server: { proxy: serverProxy },
   preview: { proxy: serverProxy },
 });

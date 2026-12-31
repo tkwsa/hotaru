@@ -1,6 +1,9 @@
 package server
 
-import "log/slog"
+import (
+	"io/fs"
+	"log/slog"
+)
 
 // Options configures a Server.
 type Options struct {
@@ -11,9 +14,9 @@ type Options struct {
 	// localhost and IP addresses, such as "hotaru.example.com" or
 	// "*.example.com". "*" allows every name.
 	AllowedHosts []string
-	// WebDir, if set, is a built web UI (apps/web/dist) served at /, so
+	// Web, if set, is a built web UI (apps/web/dist) served at /, so
 	// the browser reaches /ws on the same origin.
-	WebDir string
+	Web fs.FS
 	// HistorySize is how many events Record keeps; 0 keeps none.
 	HistorySize int
 	// LogsSize is how many log records RecordLog keeps; 0 keeps none.

@@ -60,6 +60,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @hotaru/cloudflare run deploy --dry-run
 
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - uses: jdx/mise-action@v5
+      - run: pnpm install --frozen-lockfile
+      - run: tools/release/build.sh v0.0.0-ci
+      # The files built with the web UI are skipped by the server job.
+      - run: golangci-lint run --build-tags webui ./cmd/hotaru-server
+        working-directory: apps/server
+      - run: node tools/release/smoke-test.mjs dist/hotaru_linux_amd64/hotaru v0.0.0-ci
+
   docker:
     runs-on: ubuntu-latest
     steps:

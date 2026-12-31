@@ -115,12 +115,12 @@ func TestHealthz(t *testing.T) {
 	}
 }
 
-func TestServesWebDir(t *testing.T) {
+func TestServesWeb(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte("<title>hotaru</title>"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	withWeb := New(Options{WebDir: dir})
+	withWeb := New(Options{Web: os.DirFS(dir)})
 	if rec := get(t, withWeb, "/", ""); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "hotaru") {
 		t.Errorf("GET / = %d %q, want the index page", rec.Code, rec.Body.String())
 	}
@@ -129,6 +129,6 @@ func TestServesWebDir(t *testing.T) {
 	}
 
 	if rec := get(t, New(Options{}), "/", ""); rec.Code != http.StatusNotFound {
-		t.Errorf("GET / without WebDir = %d, want 404", rec.Code)
+		t.Errorf("GET / without Web = %d, want 404", rec.Code)
 	}
 }
