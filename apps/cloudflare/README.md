@@ -56,14 +56,14 @@ Add this `package.json`, then commit everything and push it:
 In the Cloudflare dashboard, open Workers & Pages, create an application from
 your repository, and set:
 
-| Setting                                | Value                    |
-| -------------------------------------- | ------------------------ |
-| Name                                   | `name` in `wrangler.jsonc` |
-| Build command                          | (empty)                  |
-| Deploy command                         | `pnpm run deploy`        |
-| Path                                   | `/`                      |
-| Build variable `GO_VERSION`            | `1.27.5`                 |
-| Builds for branches other than `main`  | off                      |
+| Setting                               | Value                      |
+| ------------------------------------- | -------------------------- |
+| Name                                  | `name` in `wrangler.jsonc` |
+| Build command                         | (empty)                    |
+| Deploy command                        | `pnpm run deploy`          |
+| Path                                  | `/`                        |
+| Build variable `GO_VERSION`           | `1.27.5`                   |
+| Builds for branches other than `main` | off                        |
 
 From now on, every push to `main` deploys. hotaru still refuses everyone.
 
@@ -97,12 +97,12 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://hotaru.example.com/v1/t
 # 401
 ```
 
-| If you see            | Then                                                                    |
-| --------------------- | ----------------------------------------------------------------------- |
-| `503` for `/`         | Access does not cover the host name, or the two settings are not deployed |
-| `403` for `/`         | Access does not cover the host name                                     |
-| `302` for `/v1/traces`| the public path of step 4 is missing                                    |
-| `503` for `/v1/traces`| `OTLP_TOKEN` is not set                                                 |
+| If you see             | Then                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `503` for `/`          | Access does not cover the host name, or the two settings are not deployed |
+| `403` for `/`          | Access does not cover the host name                                       |
+| `302` for `/v1/traces` | the public path of step 4 is missing                                      |
+| `503` for `/v1/traces` | `OTLP_TOKEN` is not set                                                   |
 
 Then open your host name and sign in. The graph is empty until traces arrive.
 
