@@ -1,4 +1,4 @@
-import { UNKNOWN_HOST } from "../../model/grouping.ts";
+import { hostLabel } from "../../model/grouping.ts";
 import type { FetchLogs } from "../../model/log-record.ts";
 import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
@@ -12,8 +12,7 @@ function titleOf(selection: Selection, unknownHost: string): string {
   if (selection.kind === "edge") {
     return `${selection.source} → ${selection.target}`;
   }
-  const isUnknown = selection.kind === "host" && selection.id === UNKNOWN_HOST;
-  return isUnknown ? unknownHost : selection.id;
+  return selection.kind === "host" ? hostLabel(selection.id, unknownHost) : selection.id;
 }
 
 type InspectorPanelProps = { inspector: Inspector; fetchLogs: FetchLogs };
@@ -36,7 +35,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   if (selection === undefined && !isTraceOpen) {
     return null;
   }
-  const title = selection === undefined ? undefined : titleOf(selection, t.places.unknown);
+  const title = selection === undefined ? undefined : titleOf(selection, t.places.unknownHost);
 
   return (
     <aside className="detail" aria-label={isTraceOpen ? t.traces.label : t.detail.label}>

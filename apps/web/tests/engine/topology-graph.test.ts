@@ -32,7 +32,7 @@ describe("TopologyGraph", () => {
     const graph = new TopologyGraph();
     graph.reset(BASE);
     expect(graph.include({ source: "b", target: "c" })).toEqual({
-      addedNodes: ["c"],
+      addedNodes: [{ id: "c", label: "c" }],
       addedEdge: true,
     });
     expect([...graph.nodes].find((node) => node.id === "c")).toEqual({ id: "c", label: "c" });
@@ -52,8 +52,18 @@ describe("TopologyGraph", () => {
     const graph = new TopologyGraph();
     graph.reset(BASE);
     expect(graph.include({ source: "c", target: "c" })).toEqual({
-      addedNodes: ["c"],
+      addedNodes: [{ id: "c", label: "c" }],
       addedEdge: false,
     });
+  });
+
+  it("labels the node of unnamed peers, whether known from the start or found later", () => {
+    const look = { arrangement: "circle", unnamed: { id: "a", label: "No name" } } as const;
+    const unnamed = { id: "a", label: "No name", isGroup: true };
+    const graph = new TopologyGraph();
+    graph.reset(BASE, look);
+    expect([...graph.nodes]).toContainEqual(unnamed);
+    graph.reset({ nodes: [], edges: [] }, look);
+    expect(graph.include({ source: "a", target: "b" }).addedNodes).toContainEqual(unnamed);
   });
 });

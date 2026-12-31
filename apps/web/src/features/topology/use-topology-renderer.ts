@@ -1,13 +1,14 @@
 import { useEffect } from "react";
+import type { GraphLook } from "../../model/graph-look.ts";
 import type { Highlight } from "../../model/highlight.ts";
 import type { NodeKinds } from "../../model/node-kind.ts";
 import type { Replay } from "../../model/replay.ts";
 import type { Selection } from "../../model/selection.ts";
-import { setShownGraph } from "../../stores/shown-graph.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
 import { type RendererState, useRenderer } from "./use-renderer.ts";
 
 type RendererView = {
+  look: GraphLook;
   selection: Highlight | undefined;
   replay: Replay | undefined;
   kinds: NodeKinds;
@@ -25,20 +26,11 @@ type RendererView = {
 export function useTopologyRenderer(
   host: React.RefObject<HTMLDivElement | null>,
   source: GraphSource,
-  { selection, replay, kinds, pickedId, target, onSelectionChange }: RendererView,
+  { look, selection, replay, kinds, pickedId, target, onSelectionChange }: RendererView,
 ): RendererState {
   const state = useRenderer(host, onSelectionChange);
   const { renderer } = state;
 
-  useEffect(
-    function shareGraph() {
-      setShownGraph(renderer?.graph);
-      return function stopSharing() {
-        setShownGraph(undefined);
-      };
-    },
-    [renderer],
-  );
   useEffect(
     function applySelection() {
       renderer?.setSelection(selection);
@@ -82,7 +74,9 @@ export function useTopologyRenderer(
       // トポロジーも React の state を経由させずに渡す。state を挟むと、スナップショットの直後に届いた
       // イベントが反映前の古いグラフに描かれ、遅れて来たトポロジーのリセットで消えてしまう
       const { traffic } = renderer;
-      const stopTopology = source.subscribeTopology(renderer.setTopology.bind(renderer));
+      const stopTopology = source.subscribeTopology(function show(topology) {
+        renderer.setTopology(topology, look);
+      });
       const stopEvents = source.subscribeEvents(traffic.emit.bind(traffic));
       const stopRoutes = source.subscribeRoutes(renderer.include);
       const stopJumps = source.subscribeJumps(traffic.clearShown.bind(traffic));
@@ -93,7 +87,7 @@ export function useTopologyRenderer(
         stopTopology();
       };
     },
-    [renderer, source],
+    [renderer, source, look],
   );
 
   return state;

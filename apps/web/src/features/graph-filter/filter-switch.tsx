@@ -1,4 +1,5 @@
 import type { GraphFilter } from "../../model/graph-filter.ts";
+import { hostLabel } from "../../model/grouping.ts";
 import { clearFilter, selectFilter, useGraphFilter } from "../../stores/graph-filter.ts";
 import { selectGrouping, useGrouping } from "../../stores/grouping.ts";
 import { useMessages } from "../../stores/locale.ts";
@@ -14,7 +15,7 @@ type FilterSwitchProps = {
 
 /** グラフの絞り込み。絞り込んでいるあいだは、全体ではないことと解除のしかたを出す */
 export function FilterSwitch({ pickedId, shown, isPaused }: FilterSwitchProps) {
-  const t = useMessages().filter;
+  const { filter: t, places } = useMessages();
   const filter = useGraphFilter(selectFilter);
   const isByService = useGrouping(selectGrouping) === "service";
   const center = filter.kind === "nearby" ? filter.center : pickedId;
@@ -27,7 +28,11 @@ export function FilterSwitch({ pickedId, shown, isPaused }: FilterSwitchProps) {
       return t.paused;
     }
     const count = shown === undefined ? t.waiting : t.shown(shown.shown, shown.total);
-    return filter.kind === "nearby" ? `${t.around(filter.center)} ${count}` : count;
+    if (filter.kind !== "nearby") {
+      return count;
+    }
+    const name = isByService ? filter.center : hostLabel(filter.center, places.unknownHost);
+    return `${t.around(name)} ${count}`;
   }
 
   function renderOption(option: GraphFilter["kind"], next: GraphFilter | undefined) {

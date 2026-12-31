@@ -9,6 +9,8 @@ export type TopologyNode = {
   id: string;
   label: string;
   kind?: PeerKind;
+  /** 1 つの相手とは限らない、名前の分からないものをまとめたノード */
+  isGroup?: boolean;
 };
 
 export type TopologyEdge = {

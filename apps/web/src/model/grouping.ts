@@ -14,6 +14,11 @@ export function hostOf(place: Place | undefined): string {
   return place?.host ?? UNKNOWN_HOST;
 }
 
+/** 画面に出すホストの名前 */
+export function hostLabel(id: string, unknownHost: string): string {
+  return id === UNKNOWN_HOST ? unknownHost : id;
+}
+
 /** グラフに描くときの、通信の両端のノード */
 export function endsOf(call: CallEnds, grouping: Grouping): TopologyEdge {
   const { source, target, sourcePlace, targetPlace } = call;

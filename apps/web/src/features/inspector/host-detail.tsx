@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { UNKNOWN_HOST } from "../../model/grouping.ts";
 import { servicesOn } from "../../model/host-stats.ts";
 import { selectEdges, useCommunicationStats } from "../../stores/communication-stats.ts";
 import { useMessages } from "../../stores/locale.ts";
@@ -19,15 +20,18 @@ export function HostDetail({ host }: { host: string }) {
     [edges, host],
   );
   return (
-    <section>
-      <h3>
-        {t.detail.incoming} / {period}
-      </h3>
-      {rows.length === 0 ? (
-        <p className="detail-empty">{t.detail.noTraffic}</p>
-      ) : (
-        <FailureTable nameLabel={t.places.services} rows={rows} />
-      )}
-    </section>
+    <>
+      {host === UNKNOWN_HOST && <p className="detail-note">{t.places.unknownHostNote}</p>}
+      <section>
+        <h3>
+          {t.detail.incoming} / {period}
+        </h3>
+        {rows.length === 0 ? (
+          <p className="detail-empty">{t.detail.noTraffic}</p>
+        ) : (
+          <FailureTable nameLabel={t.places.services} rows={rows} />
+        )}
+      </section>
+    </>
   );
 }
