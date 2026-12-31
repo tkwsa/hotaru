@@ -12,31 +12,109 @@ Until you set the token and Access, hotaru refuses everyone.
 
 ## Deploy
 
-You need Node.js, pnpm, Go (the versions are in `.node-version` and
-`mise.toml`), and a domain on Cloudflare. A `workers.dev` address is not
-enough: the Access setting for a whole Worker does not let WebSockets through,
-so Access has to protect a host name.
+You need a domain on Cloudflare and a GitHub or GitLab account. Cloudflare
+builds hotaru, so Go and pnpm are not needed on your machine. A `workers.dev`
+address is not enough: the Access setting for a whole Worker does not let
+WebSockets through, so Access has to protect a host name.
 
-1. In `wrangler.jsonc`, uncomment `routes` and write your host name. Then, in
-   this directory:
+### 1. Make a repository for your settings
 
-   ```sh
-   pnpm install
-   pnpm run deploy            # opens a browser to log in the first time
-   pnpm secret OTLP_TOKEN     # paste a long random value, such as from: openssl rand -hex 32
-   ```
+It holds your settings and the version of hotaru to use, so there is no need to
+fork hotaru. It can be private.
 
-2. In the Cloudflare dashboard, open Zero Trust > Access controls >
-   Applications and add a self-hosted application for the host name, with a
-   policy that lets in the people who may see your traces. Under its
-   destinations, add the public path override `/v1/*`: applications cannot sign
-   in, and hotaru checks their token itself.
+```sh
+mkdir my-hotaru && cd my-hotaru && git init -b main
+git submodule add https://github.com/tkwsa/hotaru.git hotaru
+git -C hotaru checkout v0.4.0     # the latest release
+git add hotaru
+cp hotaru/apps/cloudflare/wrangler.jsonc .
+```
 
-3. Copy the Application Audience (AUD) tag of the application. In
-   `wrangler.jsonc`, set `ACCESS_AUD` to it and `ACCESS_TEAM_DOMAIN` to
-   `https://<your-team>.cloudflareaccess.com`, and run `pnpm run deploy` again.
+In the copied `wrangler.jsonc`:
 
-Open your host name and sign in. The graph is empty until traces arrive.
+- set `name` to a name that no other Worker of your account has. **Deploying
+  replaces a Worker of the same name.**
+- uncomment `routes` and write your host name
+- set `main` to `hotaru/apps/cloudflare/src/worker.ts`
+- set `directory` under `assets` to `./hotaru/apps/cloudflare/dist/web`
+- remove the line `$schema`
+
+Add this `package.json`, then commit everything and push it:
+
+```json
+{
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "deploy": "git submodule update --init && pnpm --dir hotaru install --frozen-lockfile && pnpm --dir hotaru/apps/cloudflare run deploy --config ../../../wrangler.jsonc"
+  }
+}
+```
+
+### 2. Let Cloudflare build it
+
+In the Cloudflare dashboard, open Workers & Pages, create an application from
+your repository, and set:
+
+| Setting                               | Value                      |
+| ------------------------------------- | -------------------------- |
+| Name                                  | `name` in `wrangler.jsonc` |
+| Build command                         | (empty)                    |
+| Deploy command                        | `pnpm run deploy`          |
+| Path                                  | `/`                        |
+| Build variable `GO_VERSION`           | `1.27.5`                   |
+| Builds for branches other than `main` | off                        |
+
+From now on, every push to `main` deploys. hotaru still refuses everyone.
+
+### 3. Let applications in
+
+In the settings of the Worker, under Variables and Secrets (not the build
+variables), add a secret named `OTLP_TOKEN` with a long random value, such as
+from `openssl rand -hex 32`. Keep the value: applications have to send it.
+
+### 4. Let people in
+
+1. Open Zero Trust > Access controls > Applications and add a self-hosted
+   application for your host name, **with an empty path**, and a policy that
+   allows only the people who may see your traces.
+2. Under its destinations, add the public path override `/v1/*`: applications
+   cannot sign in, and hotaru checks their token itself. Or add a second
+   application for the path `v1/*`, with a policy that bypasses everyone.
+3. Set these two in `wrangler.jsonc` and push. They are not secret. Do not set
+   them in the dashboard: the next deploy would overwrite them.
+   - `ACCESS_TEAM_DOMAIN`: `https://<your-team>.cloudflareaccess.com`, shown in
+     Zero Trust > Settings
+   - `ACCESS_AUD`: the Application Audience (AUD) tag, shown when you edit the
+     application, under Additional settings
+
+### 5. Check it from outside
+
+```sh
+curl -sI https://hotaru.example.com/ | grep -i -e '^HTTP' -e '^location'
+# 302, and a location at your-team.cloudflareaccess.com
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://hotaru.example.com/v1/traces
+# 401
+```
+
+| If you see             | Then                                                                      |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `503` for `/`          | Access does not cover the host name, or the two settings are not deployed |
+| `403` for `/`          | Access does not cover the host name                                       |
+| `302` for `/v1/traces` | the public path of step 4 is missing                                      |
+| `503` for `/v1/traces` | `OTLP_TOKEN` is not set                                                   |
+
+Then open your host name and sign in. The graph is empty until traces arrive.
+
+### Update hotaru
+
+```sh
+git -C hotaru fetch --tags && git -C hotaru checkout <new version>
+git commit -am "Update hotaru" && git push
+```
+
+Compare your `wrangler.jsonc` with the one in `hotaru/apps/cloudflare`, in case
+the new version needs a new setting.
 
 ## Send traces
 
@@ -65,11 +143,11 @@ From another Cloudflare Worker, no code is needed:
    `persist: false` keeps Cloudflare from also storing the traces, which it
    may charge for.
 
-> [!NOTE]
-> We have not yet confirmed which calls of a Worker hotaru can draw. It draws
-> spans marked as a client or server call, and Cloudflare, whose tracing is in
-> beta, does not document how it marks them. Cloudflare does not pass the trace
-> on to services outside it, so their spans are not joined to the Worker's.
+The first traces can take a few minutes to arrive. We have confirmed that
+hotaru draws the `fetch` calls of a Worker, each to the host name it called, and
+its D1 queries. We have not tried calls to other bindings. Cloudflare does not
+pass the trace on to services outside it, so their spans are not joined to the
+Worker's.
 
 Do not turn on this export for hotaru itself: each export would cause the next.
 
@@ -102,12 +180,15 @@ forgets everything.
   monthly amount of the paid plan. Requests count too, one for each export.
   Check the [current prices](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 
-`pnpm run logs` shows the log. To remove hotaru, delete the Worker and the
-Access application in the dashboard.
+The log is in the dashboard, under Logs of the Worker. To remove hotaru, delete
+the Worker and the Access application in the dashboard.
 
 ## Try it on your machine
 
+This needs Node.js, pnpm and Go. In this directory:
+
 ```sh
+pnpm install
 echo 'OTLP_TOKEN=test' > .dev.vars
 pnpm dev                      # http://localhost:8787, without signing in
 ```
