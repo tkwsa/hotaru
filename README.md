@@ -231,6 +231,12 @@ Patterns only find what they describe: a password with a space in it, or a
 person's name, gets through. Try them on your own logs first, and leave `-logs`
 off if a leak would be serious.
 
+### Run it on Cloudflare
+
+hotaru also runs on Cloudflare Workers, with no server of your own to look
+after. Cloudflare Access signs people in, and applications send traces with a
+token. See [apps/cloudflare](apps/cloudflare/README.md).
+
 ## How it works
 
 ```mermaid
@@ -396,7 +402,7 @@ Code rules, kept by Biome (`biome.json`) and golangci-lint (`.golangci.yml`):
 - Files stay within 100 lines.
 - `if` bodies always have braces.
 
-Tests are exempt: TypeScript tests live in `apps/web/tests/`, Go tests in `_test.go` files.
+Tests are exempt: TypeScript tests live in the `tests/` of each app, Go tests in `_test.go` files.
 
 Repository layout:
 
@@ -405,6 +411,7 @@ Repository layout:
 | `apps/web`               | Web UI: React for the UI, PixiJS for drawing, ELK for layout, Zustand for statistics |
 | `apps/server`            | Go server: OTLP receiver, span pairing, topology, history, WebSocket hub             |
 | `apps/site`              | The website, with the demo at `/demo/`                                               |
+| `apps/cloudflare`        | hotaru on Cloudflare Workers, with the Go server built to WebAssembly                |
 | `schemas`                | Message schema and fixtures shared by the Go and TypeScript tests                    |
 | `examples/microservices` | The example shop, instrumented with the OpenTelemetry Go SDK                         |
 | `configs`                | OpenTelemetry Collector configuration                                                |
