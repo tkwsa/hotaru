@@ -48,6 +48,13 @@ describe("SlowRouteDetector", () => {
     expect(detector.check(recent(calls(900)), 11 * MINUTE).size).toBe(0);
   });
 
+  it("goes on without a gap after 10 minutes when the usual is known for sure", () => {
+    const detector = detectorFor(() => calls(10));
+    for (const now of [0, 10 * MINUTE, 20 * MINUTE]) {
+      expect(detector.check(recent(calls(900)), now).size).toBe(1);
+    }
+  });
+
   it("ends when the route is fast again or has no calls, but not when calls are few", () => {
     const detector = detectorFor(() => calls(10));
     detector.check(recent(calls(900)), 0);
@@ -63,7 +70,9 @@ describe("SlowRouteDetector", () => {
     detector.check(recent(calls(900)), 0);
     usual = calls(900);
     expect(detector.check(recent(calls(10)), 2 * MINUTE).size).toBe(0);
-    expect(detector.check(recent(calls(900)), 3 * MINUTE).size).toBe(1);
+    expect(detector.check(recent(calls(900)), 9 * MINUTE).size).toBe(1);
+    expect(detector.check(recent(calls(900)), 18 * MINUTE).size).toBe(1);
+    expect(detector.check(recent(calls(900)), 19 * MINUTE).size).toBe(0);
   });
 
   it("says nothing without a connection, and goes on after it before the calls arrive", () => {

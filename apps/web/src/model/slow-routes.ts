@@ -80,7 +80,9 @@ export class SlowRouteDetector {
     if (found === undefined || !isSlow(latencyMs ?? maxDurationMs, found.usualMs)) {
       this.slow.delete(key);
     } else if (latencyMs !== undefined) {
-      this.found.set(key, found);
+      // また遅くなったときは、そこから数え直す
+      const since = this.slow.has(key) ? found.since : now;
+      this.found.set(key, { usualMs: found.usualMs, since });
       this.slow.set(key, { source, target, usualMs: found.usualMs, latencyMs });
     }
   }

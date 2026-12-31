@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { WINDOW_SECONDS } from "../model/failure-window.ts";
-import { latencyOf } from "../model/latency.ts";
 import {
   type FindUsual,
   NO_SLOW_ROUTES,
@@ -35,12 +34,11 @@ export function useSlowRoutes(): SlowRoutes {
 
 /**
  * 直近の集計が更新されるたびに、普段と比べる。戻り値の関数で止める。
- * known は、履歴が足りないときに代わりに使う普段の通信（デモだけにある）
+ * known は、画面を開く前から分かっている普段の通信（デモだけにある）。あれば履歴より優先する
  */
 export function watchSlowRoutes(known?: FindUsual): () => void {
   function findUsual(edge: TopologyEdge, now: number): TrafficSummary | undefined {
-    const usual = sumHistoryBefore(edge, now - WINDOW_SECONDS * 1000);
-    return latencyOf(usual, 95) === undefined ? known?.(edge, now) : usual;
+    return known?.(edge, now) ?? sumHistoryBefore(edge, now - WINDOW_SECONDS * 1000);
   }
   const detector = new SlowRouteDetector(findUsual);
   return useRecentTraffic.subscribe(function check({ recent, refreshedAt }) {
