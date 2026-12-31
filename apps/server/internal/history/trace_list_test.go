@@ -1,6 +1,7 @@
 package history
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
@@ -44,7 +45,7 @@ func TestTracesSummarizesEveryRecordedCall(t *testing.T) {
 		TraceID: "a", Operation: "web>order", StartedAt: 1000, DurationMs: 30,
 		CallCount: 3, ErrorCount: 2, OwnErrorCount: 1, Services: []string{"order", "db", "web", "user"},
 	}
-	got := s.Traces(TraceQuery{Service: "order"}).Traces
+	got := s.Traces(t.Context(), TraceQuery{Service: "order"}).Traces
 	if len(got) != 1 || fmt.Sprint(got[0]) != fmt.Sprint(want) {
 		t.Errorf("Traces = %+v, want only %+v", got, want)
 	}
@@ -76,7 +77,7 @@ func TestTracesFilters(t *testing.T) {
 		"time of a later call":    {TraceQuery{From: 250, To: 251}, []string{"failed"}},
 		"service at another time": {TraceQuery{Service: "db", To: 250}, []string{}},
 	} {
-		if got := traceIDs(s.Traces(test.query)); !slices.Equal(got, test.want) {
+		if got := traceIDs(s.Traces(t.Context(), test.query)); !slices.Equal(got, test.want) {
 			t.Errorf("%s: Traces = %v, want %v", name, got, test.want)
 		}
 	}
@@ -90,13 +91,13 @@ func TestTracesPagesInAStableOrder(t *testing.T) {
 		call("c", "web", "api", 200, event.StatusOK),
 		call("d", "web", "api", 300, event.StatusOK),
 	)
-	first := s.Traces(TraceQuery{Limit: 2})
+	first := s.Traces(t.Context(), TraceQuery{Limit: 2})
 	if got, want := traceIDs(first), []string{"d", "a"}; !slices.Equal(got, want) || first.Next == nil {
 		t.Fatalf("first page = %v (next %v), want %v and more", got, first.Next, want)
 	}
 	// Replaces the oldest, and is newer than the first page.
 	s.Add(call("f", "web", "api", 400, event.StatusOK), time.Now())
-	second := s.Traces(TraceQuery{Limit: 2, Before: first.Next})
+	second := s.Traces(t.Context(), TraceQuery{Limit: 2, Before: first.Next})
 	if got, want := traceIDs(second), []string{"b", "c"}; !slices.Equal(got, want) || second.Next != nil {
 		t.Errorf("second page = %v (next %v), want %v and no more", got, second.Next, want)
 	}
@@ -107,18 +108,40 @@ func TestTracesIsBounded(t *testing.T) {
 	for i := range 1000 {
 		s.Add(call(fmt.Sprint(i), "web", "api", int64(i), event.StatusOK), time.Now())
 	}
-	if got := len(s.Traces(TraceQuery{Limit: 5000}).Traces); got != MaxTraces {
+	if got := len(s.Traces(t.Context(), TraceQuery{Limit: 5000}).Traces); got != MaxTraces {
 		t.Errorf("Traces returned %d, want at most %d", got, MaxTraces)
 	}
-	if got := len(s.Traces(TraceQuery{}).Traces); got != DefaultTraces {
+	if got := len(s.Traces(t.Context(), TraceQuery{}).Traces); got != DefaultTraces {
 		t.Errorf("Traces returned %d, want %d by default", got, DefaultTraces)
 	}
 	wide := NewStore(100)
 	for i := range 100 {
 		wide.Add(call("a", "web", fmt.Sprint(i), 1, event.StatusOK), time.Now())
 	}
-	if got := len(wide.Traces(TraceQuery{}).Traces[0].Services); got != maxServices {
+	if got := len(wide.Traces(t.Context(), TraceQuery{}).Traces[0].Services); got != maxServices {
 		t.Errorf("a trace lists %d services, want %d", got, maxServices)
+	}
+}
+
+func TestTracesNamesTheCallerOfThoseThatStartTogether(t *testing.T) {
+	outer := call("a", "web", "order", 1000, event.StatusOK)
+	outer.DurationMs = 20
+	for _, s := range []*Store{
+		storeOf(2, call("a", "order", "db", 1000, event.StatusOK), outer),
+		storeOf(2, outer, call("a", "order", "db", 1000, event.StatusOK)),
+	} {
+		if got := s.Traces(t.Context(), TraceQuery{}).Traces[0].Operation; got != "web>order" {
+			t.Errorf("Operation = %q, want that of the outer call", got)
+		}
+	}
+}
+
+func TestTracesStopsForAReaderThatLeft(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	s := storeOf(1, call("a", "web", "api", 1, event.StatusOK))
+	if got := s.Traces(ctx, TraceQuery{}).Traces; len(got) != 0 {
+		t.Errorf("Traces = %v, want none", got)
 	}
 }
 
@@ -133,7 +156,7 @@ func BenchmarkTraces(b *testing.B) {
 				s.Add(call(fmt.Sprintf("%032x", i/perTrace), "web", "api", int64(i), event.StatusOK), time.Now())
 			}
 			for b.Loop() {
-				s.Traces(TraceQuery{Service: "api"})
+				s.Traces(b.Context(), TraceQuery{Service: "api"})
 			}
 		})
 	}

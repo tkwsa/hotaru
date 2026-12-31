@@ -17,7 +17,7 @@ func (s *Server) handleTraces(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	body, err := protocol.EncodeTraces(s.history, query)
+	body, err := protocol.EncodeTraces(r.Context(), s.history, query)
 	s.writeJSON(w, r, body, err)
 }
 

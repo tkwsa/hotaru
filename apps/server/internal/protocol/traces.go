@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"context"
 	"errors"
 	"strconv"
 	"strings"
@@ -21,8 +22,8 @@ type TracesResponse struct {
 }
 
 // EncodeTraces encodes the traces s has for q.
-func EncodeTraces(s *history.Store, q history.TraceQuery) ([]byte, error) {
-	found := s.Traces(q)
+func EncodeTraces(ctx context.Context, s *history.Store, q history.TraceQuery) ([]byte, error) {
+	found := s.Traces(ctx, q)
 	response := TracesResponse{Enabled: s.Enabled(), Traces: found.Traces}
 	response.RecordedFrom, response.Dropped = s.Coverage()
 	if found.Next != nil {

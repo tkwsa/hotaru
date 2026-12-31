@@ -33,7 +33,9 @@ type TraceQuery struct {
 }
 
 // TraceCursor is a place in the list of traces. It is a value rather than a
-// position in the store, so it stays valid when old calls are replaced.
+// position in the store, so it can be used after old calls were replaced. A
+// trace whose first call arrives or is replaced between two pages moves in the
+// list, so it can be on both pages or on neither.
 type TraceCursor struct {
 	StartedAt int64
 	TraceID   string

@@ -19,14 +19,14 @@ func TestEncodeTracesMatchesFixtureAndSchema(t *testing.T) {
 	store.Add(older, recordedAt)
 	store.Add(failedOrder, recordedAt.Add(time.Second))
 
-	got, err := EncodeTraces(store, history.TraceQuery{Limit: 1})
+	got, err := EncodeTraces(t.Context(), store, history.TraceQuery{Limit: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertSameJSON(t, got, readFixture(t, "traces-response.json"))
 	validate(t, schema, got)
 
-	disabled, err := EncodeTraces(history.NewStore(0), history.TraceQuery{})
+	disabled, err := EncodeTraces(t.Context(), history.NewStore(0), history.TraceQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}

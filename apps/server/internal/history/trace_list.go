@@ -1,6 +1,9 @@
 package history
 
-import "slices"
+import (
+	"context"
+	"slices"
+)
 
 // maxServices bounds the services listed for one trace.
 const maxServices = 20
@@ -31,10 +34,13 @@ type TraceList struct {
 
 // Traces returns the traces that q picks. Like Trace, it scans the whole
 // store. Only one such scan runs at a time, so that many readers cannot take
-// all the CPU from the receiver.
-func (s *Store) Traces(q TraceQuery) TraceList {
+// all the CPU from the receiver. It returns nothing if ctx ends while it waits.
+func (s *Store) Traces(ctx context.Context, q TraceQuery) TraceList {
 	s.listing.Lock()
 	defer s.listing.Unlock()
+	if ctx.Err() != nil {
+		return TraceList{Traces: []TraceSummary{}}
+	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -54,6 +60,7 @@ func (s *Store) Traces(q TraceQuery) TraceList {
 // describe fills in what only the traces of the page need. s.mu must be held.
 func (s *Store) describe(traces []TraceSummary) {
 	byID := make(map[string]*TraceSummary, len(traces))
+	longest := make(map[string]float64, len(traces))
 	for i := range traces {
 		byID[traces[i].TraceID] = &traces[i]
 	}
@@ -64,8 +71,10 @@ func (s *Store) describe(traces []TraceSummary) {
 			if t == nil {
 				continue
 			}
-			if t.Operation == "" && e.StartedAt == t.StartedAt {
-				t.Operation = e.Operation
+			// Of those that started in the same millisecond, the caller is the
+			// longest. It is often recorded after what it called.
+			if e.StartedAt == t.StartedAt && (t.Operation == "" || e.DurationMs > longest[e.TraceID]) {
+				t.Operation, longest[e.TraceID] = e.Operation, e.DurationMs
 			}
 			t.addService(e.Source)
 			t.addService(e.Target)
