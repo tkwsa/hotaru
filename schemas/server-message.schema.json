@@ -129,6 +129,78 @@
         "events": { "type": "array", "items": { "$ref": "#/$defs/CommunicationEvent" } }
       }
     },
+    "TracesResponse": {
+      "description": "Recorded traces, those that started last first. A trace counts only the calls that the server still has.",
+      "type": "object",
+      "required": ["enabled", "recordedFrom", "dropped", "traces"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Whether the server keeps a history.",
+          "type": "boolean"
+        },
+        "recordedFrom": {
+          "description": "Unix time in milliseconds. When the kept record starts, as in TimelineResponse.",
+          "type": "integer"
+        },
+        "dropped": {
+          "description": "Whether older calls were replaced because the history is full.",
+          "type": "boolean"
+        },
+        "traces": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TraceSummary" }
+        },
+        "next": {
+          "description": "What to send as before to get the next page. Absent if there is none.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "TraceSummary": {
+      "type": "object",
+      "required": [
+        "traceId",
+        "operation",
+        "startedAt",
+        "durationMs",
+        "callCount",
+        "errorCount",
+        "ownErrorCount",
+        "services"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "traceId": { "type": "string", "minLength": 1 },
+        "operation": {
+          "description": "The operation of the first recorded call. May be empty.",
+          "type": "string"
+        },
+        "startedAt": {
+          "description": "Unix time in milliseconds. When the first recorded call started.",
+          "type": "integer"
+        },
+        "durationMs": {
+          "description": "From the start of the first recorded call to the end of the last. The request itself may have taken longer.",
+          "type": "number",
+          "minimum": 0
+        },
+        "callCount": { "type": "integer", "minimum": 1 },
+        "errorCount": { "type": "integer", "minimum": 0 },
+        "ownErrorCount": {
+          "description": "How many of the errors are of calls that meet the conditions and were received by the service or host asked for.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "services": {
+          "description": "The services of the recorded calls, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "TimelineResponse": {
       "description": "The number of recorded calls over the time the history covers, in buckets of equal length. No buckets if the server keeps no history.",
       "type": "object",

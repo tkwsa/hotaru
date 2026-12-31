@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "recordedFrom": 1765713500000,
+  "dropped": true,
+  "traces": [
+    {
+      "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+      "operation": "POST /orders",
+      "startedAt": 1765713600000,
+      "durationMs": 12.5,
+      "callCount": 1,
+      "errorCount": 1,
+      "ownErrorCount": 1,
+      "services": ["api-gateway", "order-service"]
+    }
+  ],
+  "next": "1765713600000.4bf92f3577b34da6a3ce929d0e0e4736"
+}

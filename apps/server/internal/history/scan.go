@@ -31,3 +31,20 @@ func (s *Store) Each(from int64, visit func(*event.CommunicationEvent)) {
 		}
 	}
 }
+
+// Coverage returns when the kept record starts, in Unix milliseconds, and
+// whether older calls were replaced by newer ones.
+func (s *Store) Coverage() (recordedFrom int64, dropped bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.recordedFrom(), s.dropped
+}
+
+// recordedFrom is when the store was created or, if calls were dropped, when
+// the oldest one left arrived. s.mu must be held.
+func (s *Store) recordedFrom() int64 {
+	if s.dropped {
+		return s.entries[s.oldest].recordedAt
+	}
+	return s.createdAt.UnixMilli()
+}
