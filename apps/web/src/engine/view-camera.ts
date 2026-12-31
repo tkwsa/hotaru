@@ -6,8 +6,6 @@ import type { PinchChange } from "./pinch-gesture.ts";
 import { wheelZoomFactor } from "./wheel-zoom.ts";
 
 const FIT_MAX_SCALE = 1.25;
-/** 探したノードの名前が読める大きさ */
-const READABLE_SCALE = 1;
 
 /**
  * Camera を world コンテナに反映する。利用者がズーム・パンするまでは全体表示を自動で保つ。
@@ -17,9 +15,11 @@ const READABLE_SCALE = 1;
 export class ViewCamera {
   /** 利用者がズーム・パンしたら true。全体表示に戻すと false */
   movedByUser = false;
+  /** 探したノードを中央に出したままなら true。利用者が動かすと false */
+  isCentered = false;
   private readonly camera = new Camera();
+  readonly screen: Viewport;
   private readonly world: Container;
-  private readonly screen: Viewport;
 
   constructor(world: Container, screen: Viewport) {
     this.world = world;
@@ -34,35 +34,28 @@ export class ViewCamera {
     return this.camera.screenToWorld(point);
   }
 
-  /** bounds が無い（ノードが無い）ときは何もしない */
-  fit(bounds: Bounds | undefined): void {
-    if (bounds === undefined) {
-      return;
-    }
-    this.camera.fit(bounds, this.screen, fitPadding(this.screen), FIT_MAX_SCALE);
+  /** ワールド座標の範囲を、画面座標にする */
+  toScreen(bounds: Bounds): Bounds {
+    return this.camera.boundsToScreen(bounds);
+  }
+
+  /** bounds 全体を、画面の area に収める */
+  fit(bounds: Bounds, area: Bounds): void {
+    this.camera.fit(bounds, area, fitPadding(this.screen), FIT_MAX_SCALE);
     this.apply();
   }
 
-  /** 利用者がズーム・パンしていなければ、bounds 全体が収まる表示に合わせる */
-  follow(bounds: Bounds | undefined): void {
-    if (!this.movedByUser) {
-      this.fit(bounds);
-    }
-  }
-
-  /** 利用者のズーム・パンを解除して、bounds 全体が収まる表示に戻す */
-  refit(bounds: Bounds | undefined): void {
-    this.movedByUser = false;
-    this.fit(bounds);
-  }
-
-  /** point が無い（まだグラフに無いノードの）ときは何もしない */
-  centerOn(point: Point | undefined): void {
-    if (point === undefined || !this.world.visible) {
-      return;
-    }
-    this.camera.centerOn(point, this.screen, READABLE_SCALE);
+  /** bounds を area の中央に、scale の大きさで出す。全体表示には自動で戻さない */
+  centerOn(bounds: Bounds, area: Bounds, scale: number): void {
+    this.camera.scale = scale;
+    this.camera.centerOn(bounds, area);
     this.keepMoved();
+  }
+
+  /** 利用者の操作とはみなさずに動かす */
+  shift({ x, y }: Point): void {
+    this.camera.panBy(x, y);
+    this.apply();
   }
 
   panBy(dx: number, dy: number): void {
@@ -80,6 +73,7 @@ export class ViewCamera {
     }
     this.camera.panBy(move.x, move.y);
     this.camera.zoomAt(center, factor);
+    this.isCentered = false;
     this.keepMoved();
   }
 

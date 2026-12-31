@@ -4,17 +4,19 @@ import type { Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
 import { CanvasHost, createApplication } from "./canvas-host.ts";
 import { FirstLayout, type LayoutState } from "./first-layout.ts";
+import { type Covers, Framing } from "./framing.ts";
 import { LayoutScheduler } from "./layout-scheduler.ts";
-import { nodeBounds } from "./node-bounds.ts";
 import { PointerInput } from "./pointer-input.ts";
 import type { RenderStats } from "./render-stats.ts";
 import { Scene } from "./scene.ts";
 import { Traffic } from "./traffic.ts";
 import { ViewCamera } from "./view-camera.ts";
+import { ViewControl } from "./view-control.ts";
 
 export type TopologyRendererOptions = {
   onSelect: (selection: Selection | undefined) => void;
   onLayoutChange: (state: LayoutState) => void;
+  covers: Covers;
 };
 
 /**
@@ -27,6 +29,7 @@ export class TopologyRenderer {
   private readonly scene = new Scene();
   readonly traffic: Traffic;
   private readonly camera: ViewCamera;
+  readonly view: ViewControl;
   private readonly layout: LayoutScheduler;
   private readonly firstLayout: FirstLayout;
   private readonly canvasHost: CanvasHost;
@@ -37,11 +40,13 @@ export class TopologyRenderer {
   private constructor(app: Application, host: HTMLElement, options: TopologyRendererOptions) {
     this.app = app;
     this.camera = new ViewCamera(this.scene.world, app.screen);
-    this.firstLayout = new FirstLayout(app, this.scene, this.camera, options.onLayoutChange);
+    const framing = new Framing(this.scene, this.camera, options.covers);
+    this.firstLayout = new FirstLayout(app, this.scene, framing, options.onLayoutChange);
     this.layout = new LayoutScheduler(this.scene, app.screen, this.firstLayout.events);
     this.include = this.layout.include.bind(this.layout);
     this.traffic = new Traffic(this.scene, this.layout);
     this.canvasHost = new CanvasHost(app, host, this.camera, this.layout);
+    this.view = new ViewControl(framing, this.canvasHost, this.scene, this.layout);
     app.stage.addChild(this.scene.world);
     const { scene, camera, layout } = this;
     new PointerInput(app.stage, app.screen, { scene, camera, layout, onSelect: options.onSelect });
@@ -69,16 +74,6 @@ export class TopologyRenderer {
   setSelection(selection: Highlight | undefined): void {
     this.scene.setSelection(selection);
     this.traffic.setSelection(selection);
-  }
-
-  /** ズーム・パンを解除して、全ノードが画面に収まる表示に戻す。 */
-  fitToView(): void {
-    this.camera.refit(nodeBounds(this.scene.positions, this.scene.nodeViews));
-  }
-
-  /** ノードを画面の中央に出す */
-  showNode(id: string): void {
-    this.camera.centerOn(this.scene.positions.get(id));
   }
 
   stats(): RenderStats {

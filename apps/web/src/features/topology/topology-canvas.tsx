@@ -18,6 +18,8 @@ type TopologyCanvasProps = {
   grouping: Grouping;
   selection: Highlight | undefined;
   replay: Replay | undefined;
+  /** 選んでいるノード */
+  pickedId: string | undefined;
   /** 画面の中央に出すノード */
   target: { id: string } | undefined;
   onSelectionChange: (selection: Selection | undefined) => void;
@@ -31,6 +33,7 @@ export function TopologyCanvas({
   grouping,
   selection,
   replay,
+  pickedId,
   target,
   onSelectionChange,
   showStats = false,
@@ -40,6 +43,7 @@ export function TopologyCanvas({
   const { renderer, initError, layoutState } = useTopologyRenderer(hostRef, source, {
     selection,
     replay,
+    pickedId,
     target,
     kinds: grouping === "service" ? kinds : HOST_KINDS,
     onSelectionChange,
@@ -66,7 +70,7 @@ export function TopologyCanvas({
           type="button"
           className="fit-button"
           onClick={function fitToView() {
-            renderer.fitToView();
+            renderer.view.fit();
           }}
         >
           {t.canvas.fitToView}

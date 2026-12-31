@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { LayoutState } from "../../engine/first-layout.ts";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { Selection } from "../../model/selection.ts";
+import { coversOver } from "./covers.ts";
 
 export type RendererState = {
   renderer: TopologyRenderer | undefined;
@@ -27,7 +28,11 @@ export function useRenderer(
       }
       let disposed = false;
       let created: TopologyRenderer | undefined;
-      TopologyRenderer.create(element, { onSelect, onLayoutChange: setLayoutState }).then(
+      TopologyRenderer.create(element, {
+        onSelect,
+        onLayoutChange: setLayoutState,
+        covers: coversOver(element),
+      }).then(
         function adopt(instance) {
           if (disposed) {
             instance.destroy();

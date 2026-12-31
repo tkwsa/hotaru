@@ -56,7 +56,8 @@ export class CanvasHost {
     this.camera.zoomByWheel(event);
   }
 
-  private resize(): void {
+  /** 描画の大きさを host に合わせる。すぐ測り直したいときは、監視の知らせを待たずに呼ぶ */
+  resize(): void {
     const oldSize = { width: this.app.screen.width, height: this.app.screen.height };
     const width = Math.max(1, this.host.clientWidth);
     const height = Math.max(1, this.host.clientHeight);

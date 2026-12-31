@@ -6,7 +6,6 @@ import { directionFor } from "./layout-direction.ts";
 import { planLayout, startNextTo } from "./layout-plan.ts";
 import { LayoutRunner } from "./layout-runner.ts";
 import { LayoutTransition } from "./layout-transition.ts";
-import { nodeBounds } from "./node-bounds.ts";
 import type { Scene } from "./scene.ts";
 
 /** ELK でノードを配置する。新しいノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
@@ -15,7 +14,7 @@ export class LayoutScheduler {
   private readonly scene: Scene;
   private readonly screen: Viewport;
   private readonly onLaidOut: LayoutEvents["onLaidOut"];
-  private readonly transition = new LayoutTransition();
+  readonly transition = new LayoutTransition();
   readonly runner: LayoutRunner;
   /** 通信から見つかり、まだレイアウトで位置が決まっていない（仮置きの）ノード */
   private readonly unplacedNodes = new Set<string>();
@@ -43,8 +42,7 @@ export class LayoutScheduler {
       this.runner.run();
       return;
     }
-    const settled = this.transition.settled(this.scene.positions);
-    this.onLaidOut(nodeBounds(settled, this.scene.nodeViews));
+    this.onLaidOut(this.transition.settled(this.scene.positions));
   }
 
   /** 初めて見えたサービスや経路を描画に加え、少し待ってからまとめて再レイアウトする。 */
@@ -96,6 +94,7 @@ export class LayoutScheduler {
     }
     this.scene.setRoutes(layout.routes);
     this.scene.syncNodes();
-    this.onLaidOut(nodeBounds(plan.targets, this.scene.nodeViews));
+    // ドラッグ中のノードは動かないので、plan の移動先ではなく実際に落ち着く座標を渡す
+    this.onLaidOut(this.transition.settled(positions));
   }
 }

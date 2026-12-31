@@ -1,11 +1,12 @@
 import type { Application } from "pixi.js";
-import type { Bounds } from "./camera.ts";
+import type { Point } from "../model/topology.ts";
+import type { Framing } from "./framing.ts";
 import type { Scene } from "./scene.ts";
-import type { ViewCamera } from "./view-camera.ts";
 
 /** 配置を計算した結果の知らせ */
 export type LayoutEvents = {
-  onLaidOut: (bounds: Bounds | undefined) => void;
+  /** positions は、動き終わったあとの座標 */
+  onLaidOut: (positions: ReadonlyMap<string, Point>) => void;
   onFailed: () => void;
 };
 
@@ -23,18 +24,18 @@ export class FirstLayout {
   };
   private readonly app: Application;
   private readonly scene: Scene;
-  private readonly camera: ViewCamera;
+  private readonly framing: Framing;
   private readonly onChange: (state: LayoutState) => void;
 
   constructor(
     app: Application,
     scene: Scene,
-    camera: ViewCamera,
+    framing: Framing,
     onChange: (state: LayoutState) => void,
   ) {
     this.app = app;
     this.scene = scene;
-    this.camera = camera;
+    this.framing = framing;
     this.onChange = onChange;
   }
 
@@ -47,8 +48,8 @@ export class FirstLayout {
   }
 
   /** 配置が決まるたびに呼ばれる */
-  private end(bounds: Bounds | undefined): void {
-    this.camera.follow(bounds);
+  private end(positions: ReadonlyMap<string, Point>): void {
+    this.framing.follow(positions);
     if (this.scene.world.visible) {
       this.app.start();
       this.onChange("ready");

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Camera, MAX_SCALE, MIN_SCALE } from "../../src/engine/camera.ts";
+import { wholeArea } from "../../src/engine/free-area.ts";
 
 describe("Camera", () => {
   it("converts between world and screen coordinates", () => {
@@ -24,16 +25,13 @@ describe("Camera", () => {
     expect(after.y).toBeCloseTo(before.y);
   });
 
-  it("centers a point, zooming in only when it is too small to read", () => {
-    const viewport = { width: 800, height: 600 };
+  it("centers bounds in a part of the screen without zooming", () => {
     const camera = new Camera();
-    camera.scale = 0.5;
-    camera.centerOn({ x: 100, y: 20 }, viewport, 1);
-    expect(camera.scale).toBe(1);
-    expect(camera.worldToScreen({ x: 100, y: 20 })).toEqual({ x: 400, y: 300 });
     camera.scale = 2;
-    camera.centerOn({ x: 100, y: 20 }, viewport, 1);
+    const area = { minX: 100, minY: 0, maxX: 500, maxY: 300 };
+    camera.centerOn({ minX: 90, minY: 10, maxX: 110, maxY: 30 }, area);
     expect(camera.scale).toBe(2);
+    expect(camera.worldToScreen({ x: 100, y: 20 })).toEqual({ x: 300, y: 150 });
   });
 
   it("clamps the zoom scale", () => {
@@ -53,7 +51,7 @@ describe("Camera", () => {
   it("fits the bounds into a narrow viewport and centers them", () => {
     const camera = new Camera();
     const bounds = { minX: -400, minY: -100, maxX: 400, maxY: 100 };
-    camera.fit(bounds, { width: 400, height: 600 }, 20, 1.5);
+    camera.fit(bounds, wholeArea({ width: 400, height: 600 }), 20, 1.5);
     expect(camera.scale).toBeCloseTo(360 / 800);
     const topLeft = camera.worldToScreen({ x: bounds.minX, y: bounds.minY });
     const bottomRight = camera.worldToScreen({ x: bounds.maxX, y: bounds.maxY });
@@ -64,7 +62,8 @@ describe("Camera", () => {
 
   it("does not zoom in beyond maxScale when fitting small content", () => {
     const camera = new Camera();
-    camera.fit({ minX: 0, minY: 0, maxX: 10, maxY: 10 }, { width: 1000, height: 1000 }, 0, 1.5);
+    const area = wholeArea({ width: 1000, height: 1000 });
+    camera.fit({ minX: 0, minY: 0, maxX: 10, maxY: 10 }, area, 0, 1.5);
     expect(camera.scale).toBe(1.5);
   });
 });

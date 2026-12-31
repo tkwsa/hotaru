@@ -28,11 +28,17 @@ export class Camera {
     this.y += dy;
   }
 
-  /** point を viewport の中央に出す。minScale より縮んでいれば、そこまで拡大する */
-  centerOn(point: Point, viewport: Viewport, minScale: number): void {
-    this.scale = Math.max(this.scale, minScale);
-    this.x = viewport.width / 2 - point.x * this.scale;
-    this.y = viewport.height / 2 - point.y * this.scale;
+  /** ワールド座標の範囲を、画面座標にする */
+  boundsToScreen({ minX, minY, maxX, maxY }: Bounds): Bounds {
+    const min = this.worldToScreen({ x: minX, y: minY });
+    const max = this.worldToScreen({ x: maxX, y: maxY });
+    return { minX: min.x, minY: min.y, maxX: max.x, maxY: max.y };
+  }
+
+  /** bounds の中心を、画面の area の中央に出す */
+  centerOn(bounds: Bounds, area: Bounds): void {
+    this.x = (area.minX + area.maxX - (bounds.minX + bounds.maxX) * this.scale) / 2;
+    this.y = (area.minY + area.maxY - (bounds.minY + bounds.maxY) * this.scale) / 2;
   }
 
   /** 画面上の anchor の下にあるワールド座標を動かさずに拡大・縮小する。 */
@@ -43,21 +49,18 @@ export class Camera {
     this.y = anchor.y - world.y * this.scale;
   }
 
-  /** bounds 全体が viewport に収まるように中央寄せする。拡大しすぎないよう maxScale で頭打ちにする。 */
-  fit(bounds: Bounds, viewport: Viewport, padding: number, maxScale: number): void {
+  /** bounds 全体が画面の area に収まるように中央寄せする。拡大しすぎないよう maxScale で頭打ちにする。 */
+  fit(bounds: Bounds, area: Bounds, padding: number, maxScale: number): void {
     const contentWidth = Math.max(1, bounds.maxX - bounds.minX);
     const contentHeight = Math.max(1, bounds.maxY - bounds.minY);
-    const availableWidth = Math.max(1, viewport.width - padding * 2);
-    const availableHeight = Math.max(1, viewport.height - padding * 2);
+    const availableWidth = Math.max(1, area.maxX - area.minX - padding * 2);
+    const availableHeight = Math.max(1, area.maxY - area.minY - padding * 2);
     this.scale = clamp(
       Math.min(availableWidth / contentWidth, availableHeight / contentHeight, maxScale),
       MIN_SCALE,
       MAX_SCALE,
     );
-    const centerX = (bounds.minX + bounds.maxX) / 2;
-    const centerY = (bounds.minY + bounds.maxY) / 2;
-    this.x = viewport.width / 2 - centerX * this.scale;
-    this.y = viewport.height / 2 - centerY * this.scale;
+    this.centerOn(bounds, area);
   }
 }
 
