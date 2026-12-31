@@ -65,11 +65,11 @@ From another Cloudflare Worker, no code is needed:
    `persist: false` keeps Cloudflare from also storing the traces, which it
    may charge for.
 
-> [!NOTE]
-> We have not yet confirmed which calls of a Worker hotaru can draw. It draws
-> spans marked as a client or server call, and Cloudflare, whose tracing is in
-> beta, does not document how it marks them. Cloudflare does not pass the trace
-> on to services outside it, so their spans are not joined to the Worker's.
+The first traces can take a few minutes to arrive. We have confirmed that
+hotaru draws the `fetch` calls of a Worker, each to the host name it called, and
+its D1 queries. We have not tried calls to other bindings. Cloudflare does not
+pass the trace on to services outside it, so their spans are not joined to the
+Worker's.
 
 Do not turn on this export for hotaru itself: each export would cause the next.
 
