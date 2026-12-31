@@ -1,4 +1,5 @@
 import type { Application, Ticker } from "pixi.js";
+import type { GraphLook } from "../model/graph-look.ts";
 import type { Highlight } from "../model/highlight.ts";
 import type { Selection } from "../model/selection.ts";
 import type { Topology } from "../model/topology.ts";
@@ -63,10 +64,10 @@ export class TopologyRenderer {
     }
   }
 
-  setTopology(topology: Topology): void {
+  setTopology(topology: Topology, look: GraphLook): void {
     this.firstLayout.begin();
     this.traffic.clear();
-    this.scene.reset(topology);
+    this.scene.reset(topology, look);
     this.camera.movedByUser = false;
     this.layout.restart();
   }

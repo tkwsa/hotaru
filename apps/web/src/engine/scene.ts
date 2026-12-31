@@ -1,6 +1,7 @@
 import { Container, Graphics } from "pixi.js";
+import type { GraphLook } from "../model/graph-look.ts";
 import type { Highlight } from "../model/highlight.ts";
-import type { Point, Topology } from "../model/topology.ts";
+import type { Point, Topology, TopologyNode } from "../model/topology.ts";
 import type { EdgeRoute } from "./bend.ts";
 import { drawEdges } from "./edge.ts";
 import { NodeLayer } from "./node-layer.ts";
@@ -37,22 +38,22 @@ export class Scene {
     this.world.visible = false;
   }
 
-  reset(topology: Topology): void {
-    this.graph.reset(topology);
+  reset(topology: Topology, look: GraphLook): void {
+    this.graph.reset(topology, look);
     this.positions.clear();
     this.routes = new Map();
     this.nodes.clear();
     for (const node of this.graph.nodes) {
-      this.addNode(node.id, node.label, { x: 0, y: 0 });
+      this.addNode(node, { x: 0, y: 0 });
     }
     this.world.visible = false;
     this.setSelection(this.selection);
   }
 
-  addNode(id: string, label: string, position: Point): void {
+  addNode(node: TopologyNode, position: Point): void {
     const point = { ...position };
-    this.positions.set(id, point);
-    this.nodes.add({ id, label }, point);
+    this.positions.set(node.id, point);
+    this.nodes.add(node, point);
   }
 
   setSelection(selection: Highlight | undefined): void {

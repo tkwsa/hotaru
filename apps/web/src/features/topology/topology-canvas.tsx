@@ -7,6 +7,7 @@ import type { Selection } from "../../model/selection.ts";
 import { useMessages } from "../../stores/locale.ts";
 import { selectKinds, useNodeKinds } from "../../stores/node-kinds.ts";
 import type { GraphSource } from "../../transport/graph-source.ts";
+import { useGraphLook } from "./use-graph-look.ts";
 import { useRenderStats } from "./use-render-stats.ts";
 import { useTopologyRenderer } from "./use-topology-renderer.ts";
 
@@ -41,6 +42,7 @@ export function TopologyCanvas({
   const hostRef = useRef<HTMLDivElement>(null);
   const kinds = useNodeKinds(selectKinds);
   const { renderer, initError, layoutState } = useTopologyRenderer(hostRef, source, {
+    look: useGraphLook(grouping),
     selection,
     replay,
     pickedId,

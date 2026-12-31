@@ -69,20 +69,3 @@ export async function layeredLayout(
   }
   return { positions, routes: routesOf(result.edges ?? [], positions, children, direction) };
 }
-
-type LayoutScene = {
-  nodeViews: ReadonlyMap<string, { width: number; height: number }>;
-  graph: { edges: Iterable<TopologyEdge> };
-};
-
-/** 描画しているノードを、描画上の大きさで配置する */
-export function layoutScene(
-  { nodeViews, graph }: LayoutScene,
-  direction: LayoutDirection,
-): Promise<LayoutResult> {
-  const nodes: LayoutNode[] = [];
-  for (const [id, { width, height }] of nodeViews) {
-    nodes.push({ id, width, height });
-  }
-  return layeredLayout(nodes, [...graph.edges], direction);
-}

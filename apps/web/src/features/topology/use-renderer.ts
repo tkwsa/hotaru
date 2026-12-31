@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { LayoutState } from "../../engine/first-layout.ts";
 import { TopologyRenderer } from "../../engine/renderer.ts";
 import type { Selection } from "../../model/selection.ts";
+import { setShownGraph } from "../../stores/shown-graph.ts";
 import { coversOver } from "./covers.ts";
 
 export type RendererState = {
@@ -57,6 +58,16 @@ export function useRenderer(
       };
     },
     [host],
+  );
+
+  useEffect(
+    function shareGraph() {
+      setShownGraph(renderer?.graph);
+      return function stopSharing() {
+        setShownGraph(undefined);
+      };
+    },
+    [renderer],
   );
 
   return { renderer, initError, layoutState };

@@ -3,6 +3,7 @@ import type { PeerKind } from "../model/node-kind.ts";
 import type { NodeEmphasis } from "../model/selection.ts";
 import type { Point, TopologyNode } from "../model/topology.ts";
 import { drawBadge } from "./node-badge.ts";
+import { drawBox } from "./node-box.ts";
 import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
 import { themeColor } from "./theme.ts";
 
@@ -12,7 +13,6 @@ const NODE_HEIGHT = 44;
 const NODE_RADIUS = 10;
 /** 種類の印は右上の角に掛けて置く。左上だと、左から届く線の矢印に重なる */
 const BADGE_INSET = 6;
-const NODE_FILL = themeColor("surface");
 const NODE_STROKE = themeColor("secondary");
 const STROKES: Record<NodeEmphasis, string> = {
   normal: NODE_STROKE,
@@ -25,7 +25,7 @@ const LABEL_COLOR = themeColor("foreground");
 // ズームしてもラベルがぼやけないよう、画面解像度より高めに描いておく
 const LABEL_RESOLUTION_SCALE = 2;
 
-/** サービスを表す角丸の四角形とラベル。container の position がノード中心。 */
+/** サービスを表す角丸の四角形とラベル。1 つの相手とは限らないノードは点線で囲む。container の position がノード中心。 */
 export class NodeView {
   readonly container = new Container();
   readonly width: number;
@@ -34,10 +34,12 @@ export class NodeView {
   private readonly box = new Graphics();
   private readonly badge = new Graphics();
   private readonly label: Text;
+  private readonly isDashed: boolean;
   private emphasis: NodeEmphasis | undefined;
   private kind: PeerKind | undefined;
 
   constructor(node: TopologyNode) {
+    this.isDashed = node.isGroup === true;
     this.container.label = node.id;
     this.container.eventMode = "static";
     this.container.cursor = "pointer";
@@ -83,14 +85,9 @@ export class NodeView {
       return;
     }
     this.emphasis = emphasis;
-    // 下の線が透けないよう、塗りは薄くしない
     const alpha = emphasis === "dimmed" ? DIMMED_ALPHA : 1;
     this.label.alpha = alpha;
     this.badge.alpha = alpha;
-    this.box
-      .clear()
-      .roundRect(-this.width / 2, -this.height / 2, this.width, this.height, this.radius)
-      .fill({ color: NODE_FILL })
-      .stroke({ width: 2, color: STROKES[emphasis], alpha });
+    drawBox(this.box, this, { color: STROKES[emphasis], alpha, isDashed: this.isDashed });
   }
 }

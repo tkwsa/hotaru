@@ -1,14 +1,15 @@
 import type { TopologyEdge } from "../model/topology.ts";
 import type { Viewport } from "./camera.ts";
 import type { LayoutEvents } from "./first-layout.ts";
-import { type LayoutResult, layoutScene } from "./layout.ts";
+import type { LayoutResult } from "./layout.ts";
 import { directionFor } from "./layout-direction.ts";
 import { planLayout, startNextTo } from "./layout-plan.ts";
 import { LayoutRunner } from "./layout-runner.ts";
 import { LayoutTransition } from "./layout-transition.ts";
 import type { Scene } from "./scene.ts";
+import { layoutScene } from "./scene-layout.ts";
 
-/** ELK でノードを配置する。新しいノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
+/** ノードを配置する。新しいノードは隣に仮置きし、少し待ってまとめて再レイアウトする。
  * 2 回目以降の配置は確定済みノードの重心に揃え、アニメーションで動かす。 */
 export class LayoutScheduler {
   private readonly scene: Scene;
@@ -51,9 +52,9 @@ export class LayoutScheduler {
     if (!change.addedEdge && change.addedNodes.length === 0) {
       return;
     }
-    for (const id of change.addedNodes) {
-      this.scene.addNode(id, id, startNextTo(this.scene.positions, route, id, this.direction));
-      this.unplacedNodes.add(id);
+    for (const node of change.addedNodes) {
+      this.scene.addNode(node, startNextTo(this.scene.positions, route, node.id, this.direction));
+      this.unplacedNodes.add(node.id);
     }
     this.scene.markEdgesDirty();
     this.runner.runSoon();

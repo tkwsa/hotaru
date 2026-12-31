@@ -13,8 +13,13 @@ type SearchBoxProps = {
   onFind: (nodeId: string) => void;
 };
 
-function nodeId({ id }: { id: string }): string {
-  return id;
+/** グラフに出ている名前から、ノードの ID を引く */
+function idsByName(): Map<string, string> {
+  const ids = new Map<string, string>();
+  for (const { id, label } of shownGraph().nodes) {
+    ids.set(label, id);
+  }
+  return ids;
 }
 
 /** グラフのノードを名前で、トレースを ID で探して開く。名前が合うあいだは、名前を優先する */
@@ -23,7 +28,8 @@ export function SearchBox({ findInHistory, inspector, onFind }: SearchBoxProps) 
   const grouping = useGrouping(selectGrouping);
   const [query, setQuery] = useState("");
   const { status, search, cancel } = useTraceSearch(findInHistory, inspector, inspector.openTrace);
-  const names = query === "" ? [] : matchNames(Array.from(shownGraph().nodes, nodeId), query);
+  const ids = query === "" ? new Map<string, string>() : idsByName();
+  const names = matchNames(ids.keys(), query);
   const statusText = {
     idle: "",
     searching: t.traces.searching,
@@ -33,7 +39,7 @@ export function SearchBox({ findInHistory, inspector, onFind }: SearchBoxProps) 
 
   function find(name: string): void {
     setQuery("");
-    onFind(name);
+    onFind(ids.get(name) ?? name);
   }
 
   function submit(event: React.SubmitEvent<HTMLFormElement>): void {

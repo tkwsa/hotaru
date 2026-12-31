@@ -36,7 +36,7 @@ export function InspectorPanel({ inspector, fetchLogs }: InspectorPanelProps) {
   if (selection === undefined && !isTraceOpen) {
     return null;
   }
-  const title = selection === undefined ? undefined : titleOf(selection, t.places.unknown);
+  const title = selection === undefined ? undefined : titleOf(selection, t.places.unknownHost);
 
   return (
     <aside className="detail" aria-label={isTraceOpen ? t.traces.label : t.detail.label}>
