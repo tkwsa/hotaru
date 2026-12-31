@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { bucketOf } from "../../src/model/durations.ts";
+import type { RouteTotals } from "../../src/model/route-totals.ts";
+import { type FindUsual, SlowRouteDetector } from "../../src/model/slow-routes.ts";
+import { edgeKey } from "../../src/model/topology.ts";
+
+const KEY = edgeKey("web", "api");
+const MINUTE = 60_000;
+
+function calls(ms: number, count = 100): RouteTotals {
+  const totals = { count, errorCount: 0, totalDurationMs: ms * count, maxDurationMs: ms };
+  return { source: "web", target: "api", ...totals, durations: new Map([[bucketOf(ms), count]]) };
+}
+
+function detectorFor(usual: () => ReturnType<FindUsual>): SlowRouteDetector {
+  return new SlowRouteDetector(usual);
+}
+
+describe("SlowRouteDetector", () => {
+  it.each([
+    ["twice the usual and 100 ms more", 200, 500, true],
+    ["less than twice", 1000, 1700, false],
+    ["less than 100 ms more", 10, 90, false],
+    ["as fast as usual", 200, 200, false],
+  ])("takes %s for slow or not", (_, usual, latency, isSlow) => {
+    const detector = detectorFor(() => calls(usual));
+    expect(detector.check([calls(latency)], 0).has(KEY)).toBe(isSlow);
+  });
+
+  it("does not judge from fewer than 20 calls on either side", () => {
+    expect(detectorFor(() => calls(10)).check([calls(900, 19)], 0).size).toBe(0);
+    expect(detectorFor(() => calls(10, 19)).check([calls(900)], 0).size).toBe(0);
+    expect(detectorFor(() => undefined).check([calls(900)], 0).size).toBe(0);
+  });
+
+  it("keeps the usual it was found with, until it lasts 10 minutes", () => {
+    let usual = calls(10);
+    const detector = detectorFor(() => usual);
+    expect(detector.check([calls(900)], 0).size).toBe(1);
+    usual = calls(900);
+    expect(detector.check([calls(900)], 9 * MINUTE).size).toBe(1);
+    expect(detector.check([calls(900)], 10 * MINUTE).size).toBe(0);
+    expect(detector.check([calls(900)], 11 * MINUTE).size).toBe(0);
+  });
+
+  it("ends when the route is fast again or has no calls, but not when calls are few", () => {
+    const detector = detectorFor(() => calls(10));
+    detector.check([calls(900)], 0);
+    expect(detector.check([calls(900, 5)], 1000).size).toBe(1);
+    expect(detector.check([calls(10)], 2000).size).toBe(0);
+    detector.check([calls(900)], 3000);
+    expect(detector.check([], 4000).size).toBe(0);
+  });
+
+  it("says nothing without a connection, and goes on after it", () => {
+    const detector = detectorFor(() => calls(10));
+    detector.check([calls(900)], 0);
+    expect(detector.check(undefined, 1000).size).toBe(0);
+    expect(detector.check([calls(900, 5)], 2000).size).toBe(1);
+  });
+});

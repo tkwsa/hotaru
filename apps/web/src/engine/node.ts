@@ -4,7 +4,7 @@ import type { NodeEmphasis } from "../model/selection.ts";
 import type { Point, TopologyNode } from "../model/topology.ts";
 import { drawBadge } from "./node-badge.ts";
 import { drawBox } from "./node-box.ts";
-import { SELECTION_COLOR, STATUS_COLORS } from "./status-colors.ts";
+import { lookOf } from "./node-look.ts";
 import { themeColor } from "./theme.ts";
 
 const MIN_NODE_WIDTH = 140;
@@ -13,14 +13,6 @@ const NODE_HEIGHT = 44;
 const NODE_RADIUS = 10;
 /** 種類の印は右上の角に掛けて置く。左上だと、左から届く線の矢印に重なる */
 const BADGE_INSET = 6;
-const NODE_STROKE = themeColor("secondary");
-const STROKES: Record<NodeEmphasis, string> = {
-  normal: NODE_STROKE,
-  selected: SELECTION_COLOR,
-  cause: STATUS_COLORS.error,
-  dimmed: NODE_STROKE,
-};
-const DIMMED_ALPHA = 0.35;
 const LABEL_COLOR = themeColor("foreground");
 // ズームしてもラベルがぼやけないよう、画面解像度より高めに描いておく
 const LABEL_RESOLUTION_SCALE = 2;
@@ -35,7 +27,8 @@ export class NodeView {
   private readonly badge = new Graphics();
   private readonly label: Text;
   private readonly isDashed: boolean;
-  private emphasis: NodeEmphasis | undefined;
+  private emphasis: NodeEmphasis = "normal";
+  private isSlow = false;
   private kind: PeerKind | undefined;
 
   constructor(node: TopologyNode) {
@@ -61,7 +54,7 @@ export class NodeView {
       this.height,
     );
     this.badge.position.set(this.width / 2 - BADGE_INSET, -this.height / 2);
-    this.setEmphasis("normal");
+    this.draw();
     this.container.addChild(this.box, this.label, this.badge);
   }
 
@@ -85,9 +78,20 @@ export class NodeView {
       return;
     }
     this.emphasis = emphasis;
-    const alpha = emphasis === "dimmed" ? DIMMED_ALPHA : 1;
+    this.draw();
+  }
+
+  setSlow(isSlow: boolean): void {
+    if (isSlow !== this.isSlow) {
+      this.isSlow = isSlow;
+      this.draw();
+    }
+  }
+
+  private draw(): void {
+    const { color, alpha } = lookOf(this.emphasis, this.isSlow);
     this.label.alpha = alpha;
     this.badge.alpha = alpha;
-    drawBox(this.box, this, { color: STROKES[emphasis], alpha, isDashed: this.isDashed });
+    drawBox(this.box, this, { color, alpha, isDashed: this.isDashed });
   }
 }

@@ -5,6 +5,7 @@ import { EN_KINDS } from "./kind-messages.ts";
 import { EN_LOGS } from "./log-messages.ts";
 import type { Messages } from "./messages.ts";
 import { EN_PLACES } from "./place-messages.ts";
+import { EN_SLOW } from "./slow-messages.ts";
 import { EN_TIME_BAR } from "./time-bar-messages.ts";
 import { EN_TRACE_LIST } from "./trace-list-messages.ts";
 import { EN_TRAFFIC } from "./traffic-messages.ts";
@@ -57,6 +58,7 @@ export const EN_MESSAGES: Messages = {
   logs: EN_LOGS,
   places: EN_PLACES,
   kinds: EN_KINDS,
+  slow: EN_SLOW,
   timeBar: EN_TIME_BAR,
   traffic: EN_TRAFFIC,
   trends: EN_TRENDS,

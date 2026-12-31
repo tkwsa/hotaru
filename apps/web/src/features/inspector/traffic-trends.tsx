@@ -5,6 +5,7 @@ import { selectIsPast, useCommunicationStats } from "../../stores/communication-
 import { selectLocale, useLocale, useMessages } from "../../stores/locale.ts";
 import { useTrafficHistory } from "../../stores/traffic-history.ts";
 import { formatLatency } from "./format-traffic.ts";
+import { SlowNote } from "./slow-note.tsx";
 import { TrendChart } from "./trend-chart.tsx";
 
 /** 棒の高さにする値。出せない区間は undefined */
@@ -49,6 +50,7 @@ function LiveTrends({ ends }: TrafficTrendsProps) {
 
   return (
     <figure className="trends">
+      <SlowNote ends={ends} />
       <figcaption>{t.title}</figcaption>
       <TrendChart label={t.count} spans={spans} pick={countIn} format={formatCount} />
       <TrendChart

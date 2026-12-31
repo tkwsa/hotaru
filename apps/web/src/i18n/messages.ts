@@ -8,6 +8,7 @@ import type { LogMessages } from "./log-messages.ts";
 import { EN_MESSAGES } from "./messages-en.ts";
 import { JA_MESSAGES } from "./messages-ja.ts";
 import type { PlaceMessages } from "./place-messages.ts";
+import type { SlowMessages } from "./slow-messages.ts";
 import type { TimeBarMessages } from "./time-bar-messages.ts";
 import type { TraceListMessages } from "./trace-list-messages.ts";
 import type { TrafficMessages } from "./traffic-messages.ts";
@@ -65,6 +66,7 @@ export type Messages = {
   logs: LogMessages;
   places: PlaceMessages;
   kinds: KindMessages;
+  slow: SlowMessages;
   timeBar: TimeBarMessages;
   traffic: TrafficMessages;
   trends: TrendMessages;

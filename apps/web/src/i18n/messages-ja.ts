@@ -5,6 +5,7 @@ import { JA_KINDS } from "./kind-messages.ts";
 import { JA_LOGS } from "./log-messages.ts";
 import type { Messages } from "./messages.ts";
 import { JA_PLACES } from "./place-messages.ts";
+import { JA_SLOW } from "./slow-messages.ts";
 import { JA_TIME_BAR } from "./time-bar-messages.ts";
 import { JA_TRACE_LIST } from "./trace-list-messages.ts";
 import { JA_TRAFFIC } from "./traffic-messages.ts";
@@ -55,6 +56,7 @@ export const JA_MESSAGES: Messages = {
   logs: JA_LOGS,
   places: JA_PLACES,
   kinds: JA_KINDS,
+  slow: JA_SLOW,
   timeBar: JA_TIME_BAR,
   traffic: JA_TRAFFIC,
   trends: JA_TRENDS,

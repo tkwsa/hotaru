@@ -6,7 +6,9 @@ import { DEMO_FAILURES, recordDemoCall } from "../../stores/incidents.ts";
 import { followConnection, recordLiveTraffic } from "../../stores/live-traffic.ts";
 import { recordKinds, resetKinds } from "../../stores/node-kinds.ts";
 import { startRefreshing } from "../../stores/recent-traffic.ts";
+import { watchSlowRoutes } from "../../stores/slow-routes.ts";
 import { TRACES } from "../../stores/traces.ts";
+import { findDemoUsual } from "../../transport/demo-usual.ts";
 
 /** 届いた通信を、画面の各所が読む記録に渡し続ける */
 export function useRecording(source: CommunicationSource, history: History): void {
@@ -23,6 +25,14 @@ export function useRecording(source: CommunicationSource, history: History): voi
     [source],
   );
   useEffect(startRefreshing, []);
+  // ブラウザの中に記録するのはデモだけ
+  const isDemo = history.record !== undefined;
+  useEffect(
+    function followSlowRoutes() {
+      return watchSlowRoutes(isDemo ? findDemoUsual : undefined);
+    },
+    [isDemo],
+  );
   useEffect(
     function recordTraces() {
       return source.subscribeEvents(TRACES.record);
