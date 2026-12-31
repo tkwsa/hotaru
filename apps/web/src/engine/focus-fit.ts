@@ -7,6 +7,9 @@ import { MIN_READABLE_SCALE, type ViewCamera } from "./view-camera.ts";
 /** 寄るときの大きさの上限 */
 const FOCUS_MAX_SCALE = 1;
 
+/** area に収めるノードの範囲と数 */
+type Fitting = { bounds: Bounds | undefined; count: number; area: Bounds };
+
 /** 調べているノード（nodes）を、隠れない所に収める。bounds は、それら全体の範囲 */
 export function fitFocused(
   camera: ViewCamera,
@@ -22,29 +25,40 @@ export function fitFocused(
   fitAround(camera, bounds, nodes, panels, FOCUS_MAX_SCALE);
 }
 
-/**
- * 空いている所に、先頭のノードから、読める大きさで入るだけを収める
- * @returns 収めたノードの数
- */
-function fitFirst(camera: ViewCamera, nodes: readonly Bounds[], panels: readonly Bounds[]): number {
-  const area = largestFor({ minX: 0, minY: 0, maxX: 0, maxY: 0 }, freeAreas(camera.screen, panels));
-  if (area === undefined) {
-    return 0;
-  }
-  let fitting: Bounds | undefined;
+/** 先頭のノードから、area に読める大きさで入るだけを選ぶ */
+function takeFitting(camera: ViewCamera, nodes: readonly Bounds[], area: Bounds): Fitting {
+  let bounds: Bounds | undefined;
   let count = 0;
   for (const node of nodes) {
-    const next = nodeBounds(fitting === undefined ? [node] : [fitting, node]) ?? node;
+    const next = nodeBounds(bounds === undefined ? [node] : [bounds, node]) ?? node;
     camera.fit(next, area, FOCUS_MAX_SCALE);
     if (camera.scale >= MIN_READABLE_SCALE) {
-      fitting = next;
+      bounds = next;
       count += 1;
     }
   }
-  if (fitting !== undefined) {
-    camera.fit(fitting, area, FOCUS_MAX_SCALE);
+  return { bounds, count, area };
+}
+
+/**
+ * 空いている所のうち、先頭のノードからいちばん多く入る所に収める
+ * @returns 収めたノードの数
+ */
+function fitFirst(camera: ViewCamera, nodes: readonly Bounds[], panels: readonly Bounds[]): number {
+  let best: Fitting | undefined;
+  for (const area of freeAreas(camera.screen, panels)) {
+    const fitting = takeFitting(camera, nodes, area);
+    const isRoomier = best === undefined || largestFor(best.area, [area]) !== undefined;
+    const count = best?.count ?? 0;
+    if (fitting.count > count || (fitting.count === count && isRoomier)) {
+      best = fitting;
+    }
   }
-  return count;
+  if (best?.bounds === undefined) {
+    return 0;
+  }
+  camera.fit(best.bounds, best.area, FOCUS_MAX_SCALE);
+  return best.count;
 }
 
 /** 隠れずに、読める大きさで出ているノードの数 */

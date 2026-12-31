@@ -37,3 +37,12 @@ export function isSameFocus(a: Focus, b: Focus): boolean {
   }
   return a?.kind === "node" && b?.kind === "node" ? a.id === b.id : a === b;
 }
+
+/** next は、prev のトレースに通ったノードが増えたものか */
+export function isGrownTrace(prev: Focus, next: Focus): boolean {
+  return (
+    prev?.kind === "trace" &&
+    next?.kind === "trace" &&
+    [...prev.nodes].every(next.nodes.has, next.nodes)
+  );
+}

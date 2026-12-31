@@ -1,4 +1,4 @@
-import { type Focus, focusedNodes, isSameFocus } from "../model/focus.ts";
+import { type Focus, focusedNodes, isGrownTrace, isSameFocus } from "../model/focus.ts";
 import type { Point } from "../model/topology.ts";
 import type { Bounds } from "./camera.ts";
 import { fitGraph } from "./graph-fit.ts";
@@ -39,9 +39,10 @@ export class Framing {
       return;
     }
     const isPicked = pickedId !== this.pickedId;
+    // 開いているトレースに通信が届いただけなら、「全体を表示」を続ける
+    this.showsWhole &&= !isPicked && isGrownTrace(this.focus, focus);
     this.focus = focus;
     this.pickedId = pickedId;
-    this.showsWhole = false;
     this.camera.stopCentering();
     this.follow(positions);
     if (isPicked) {

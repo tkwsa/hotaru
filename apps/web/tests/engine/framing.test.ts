@@ -254,6 +254,8 @@ describe("Framing", () => {
     framing.follow(positions);
     expect(camera.scale).toBe(scale);
     framing.look(trace("a", "b", "c"), undefined, positions);
+    expect(camera.scale).toBe(scale);
+    framing.look(trace("b", "c"), undefined, positions);
     expect(camera.scale).toBeGreaterThan(scale);
   });
 
