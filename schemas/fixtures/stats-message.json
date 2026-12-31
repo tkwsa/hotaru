@@ -18,7 +18,8 @@
       "count": 2,
       "errorCount": 1,
       "totalDurationMs": 42.5,
-      "maxDurationMs": 30
+      "maxDurationMs": 30,
+      "durations": [[51, 1], [60, 1]]
     },
     {
       "source": "order-service",
@@ -29,7 +30,8 @@
       "count": 1,
       "errorCount": 0,
       "totalDurationMs": 2,
-      "maxDurationMs": 2
+      "maxDurationMs": 2,
+      "durations": [[32, 1]]
     }
   ],
   "failures": [

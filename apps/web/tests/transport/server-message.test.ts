@@ -47,7 +47,11 @@ describe("parseServerMessage", () => {
   });
 
   it("parses the shared stats fixture", () => {
-    const { type, calls, heldBack, routes } = JSON.parse(statsFixture);
+    const { type, calls, heldBack, routes: sent } = JSON.parse(statsFixture);
+    const routes = sent.map((route: { durations: [number, number][] }) => ({
+      ...route,
+      durations: new Map(route.durations),
+    }));
     const failures = new Map([
       [
         "order-service",
@@ -78,6 +82,15 @@ describe("parseServerMessage", () => {
     const message = { ...JSON.parse(statsFixture), [key]: value };
     expect(() => parseServerMessage(JSON.stringify(message))).toThrow(ServerMessageError);
   });
+
+  it.each([[[[201, 1]]], [[[1]]], [[[1, -1]]], [[5]], [{}], [undefined]])(
+    "rejects the durations %j",
+    (durations) => {
+      const message = JSON.parse(statsFixture);
+      message.routes[0].durations = durations;
+      expect(() => parseServerMessage(JSON.stringify(message))).toThrow(/durations/);
+    },
+  );
 
   it("accepts an event without a place, but not a malformed one", () => {
     const message = JSON.parse(eventFixture);

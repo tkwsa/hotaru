@@ -3,7 +3,12 @@ import { addPlace, mergePlaces, type PlaceStats, type Places } from "./place-sta
 import { addSourceHost } from "./source-hosts.ts";
 import { edgeKey } from "./topology.ts";
 import type { RouteTraffic } from "./traffic-report.ts";
-import { addTraffic, EMPTY_SUMMARY, type TrafficSummary } from "./traffic-summary.ts";
+import {
+  addTraffic,
+  draftSummary,
+  type SummaryDraft,
+  type TrafficSummary,
+} from "./traffic-summary.ts";
 
 export type EdgeStats = TrafficSummary & {
   source: string;
@@ -26,11 +31,16 @@ export type NodeStats = {
 };
 
 /** 足し込んでいる途中の集計 */
-type Draft = EdgeStats & { places: Map<string, PlaceStats>; sourceHosts: Set<string> };
+type Draft = EdgeStats &
+  SummaryDraft & { places: Map<string, PlaceStats>; sourceHosts: Set<string> };
 
 function draftOf(current: EdgeStats | undefined, { source, target }: RouteTraffic): Draft {
   return {
-    ...(current ?? { ...EMPTY_SUMMARY, source, target, protocol: "", lastOperation: "" }),
+    ...draftSummary(current),
+    source,
+    target,
+    protocol: "",
+    lastOperation: "",
     places: new Map(current?.places),
     sourceHosts: new Set(current?.sourceHosts),
   };
@@ -51,7 +61,7 @@ export function recordTraffic(
     const draft = drafts.get(key) ?? draftOf(edges.get(key), traffic);
     drafts.set(key, draft);
     next.set(key, draft);
-    Object.assign(draft, addTraffic(draft, traffic));
+    addTraffic(draft, traffic);
     draft.protocol = traffic.protocol;
     draft.lastOperation = traffic.lastOperation;
     addPlace(draft.places, traffic);
@@ -62,19 +72,19 @@ export function recordTraffic(
 
 /** サービス単位の受信・送信を、経路ごとの集計から組み立てる。 */
 export function summarizeNode(edges: Iterable<EdgeStats>, nodeId: string): NodeStats {
-  let incoming = EMPTY_SUMMARY;
-  let outgoing = EMPTY_SUMMARY;
+  const incoming = draftSummary();
+  const outgoing = draftSummary();
   const callers: string[] = [];
   const callees: string[] = [];
   const places: Places[] = [];
   for (const edge of edges) {
     if (edge.target === nodeId) {
-      incoming = addTraffic(incoming, edge);
+      addTraffic(incoming, edge);
       callers.push(edge.source);
       places.push(edge.places);
     }
     if (edge.source === nodeId) {
-      outgoing = addTraffic(outgoing, edge);
+      addTraffic(outgoing, edge);
       callees.push(edge.target);
     }
   }

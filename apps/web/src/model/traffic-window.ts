@@ -1,7 +1,12 @@
 import { WINDOW_SECONDS } from "./failure-window.ts";
 import { edgeKey, type TopologyEdge } from "./topology.ts";
 import type { RouteTraffic } from "./traffic-report.ts";
-import { addTraffic, EMPTY_SUMMARY, type TrafficSummary } from "./traffic-summary.ts";
+import {
+  addTraffic,
+  draftSummary,
+  type SummaryDraft,
+  type TrafficSummary,
+} from "./traffic-summary.ts";
 
 /** 供給元は 1 秒ごとに報告する。これだけ途絶えたら、接続が切れたことにまだ気づいていないだけかもしれない */
 const SILENCE_MS = 5000;
@@ -14,11 +19,14 @@ export type RecentTraffic = {
   routes: readonly RouteTotals[];
 };
 
-function addRoute(totals: Map<string, RouteTotals>, route: RouteTotals): void {
+type RouteDraft = SummaryDraft & TopologyEdge;
+
+function addRoute(totals: Map<string, RouteDraft>, route: RouteTotals): void {
   const { source, target } = route;
   const key = edgeKey(source, target);
-  const summary = addTraffic(totals.get(key) ?? EMPTY_SUMMARY, route);
-  totals.set(key, { ...summary, source, target });
+  const draft = totals.get(key) ?? { ...draftSummary(), source, target };
+  totals.set(key, draft);
+  addTraffic(draft, route);
 }
 
 /**
@@ -26,7 +34,7 @@ function addRoute(totals: Map<string, RouteTotals>, route: RouteTotals): void {
  * 時刻はミリ秒で、戻ることのない時計（performance.now）から渡す。
  */
 export class TrafficWindow {
-  private readonly buckets = new Map<number, Map<string, RouteTotals>>();
+  private readonly buckets = new Map<number, Map<string, RouteDraft>>();
   private firstSecond: number | undefined;
   private lastAddedAt = 0;
 
@@ -35,7 +43,7 @@ export class TrafficWindow {
     this.firstSecond ??= second;
     this.lastAddedAt = now;
     this.dropBefore(second - WINDOW_SECONDS);
-    const bucket = this.buckets.get(second) ?? new Map<string, RouteTotals>();
+    const bucket = this.buckets.get(second) ?? new Map<string, RouteDraft>();
     this.buckets.set(second, bucket);
     for (const route of routes) {
       addRoute(bucket, route);
@@ -55,7 +63,7 @@ export class TrafficWindow {
       return undefined;
     }
     this.dropBefore(current - WINDOW_SECONDS);
-    const totals = new Map<string, RouteTotals>();
+    const totals = new Map<string, RouteDraft>();
     for (const [second, bucket] of this.buckets) {
       for (const route of second < current ? bucket.values() : []) {
         addRoute(totals, route);
@@ -77,20 +85,4 @@ export class TrafficWindow {
       }
     }
   }
-}
-
-/** 指定した端に合う経路の合計。どちらも省けば全体 */
-export function sumTraffic(
-  routes: Iterable<RouteTotals>,
-  { source, target }: Partial<TopologyEdge> = {},
-): TrafficSummary {
-  let sum = EMPTY_SUMMARY;
-  for (const route of routes) {
-    const isSource = source === undefined || route.source === source;
-    const isTarget = target === undefined || route.target === target;
-    if (isSource && isTarget) {
-      sum = addTraffic(sum, route);
-    }
-  }
-  return sum;
 }

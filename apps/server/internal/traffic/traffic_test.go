@@ -27,11 +27,12 @@ func TestCounterAddsUpEachRouteAndPlace(t *testing.T) {
 	c.Add(query)
 	c.HoldBack()
 	want := Report{Calls: 3, HeldBack: 1, Routes: []Route{
-		{Source: "api", Target: "db", Protocol: "sql", Count: 1, TotalDurationMs: 1, MaxDurationMs: 1},
+		{Source: "api", Target: "db", Protocol: "sql", Count: 1, TotalDurationMs: 1, MaxDurationMs: 1, Durations: Durations{{25, 1}}},
 		{
 			Source: "web", SourcePlace: &event.Place{Host: "node-w"}, Target: "api", TargetPlace: podA,
 			Protocol: "http", LastOperation: "POST /",
 			Count: 2, ErrorCount: 1, TotalDurationMs: 40, MaxDurationMs: 30,
+			Durations: Durations{{49, 1}, {60, 1}},
 		},
 	}}
 	if got := c.Take(); !reflect.DeepEqual(got, want) {

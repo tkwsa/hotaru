@@ -1,0 +1,58 @@
+[
+  {
+    "durationMs": 0,
+    "bucket": 0
+  },
+  {
+    "durationMs": 0.05,
+    "bucket": 0
+  },
+  {
+    "durationMs": 0.1,
+    "bucket": 0
+  },
+  {
+    "durationMs": 0.105,
+    "bucket": 1
+  },
+  {
+    "durationMs": 1,
+    "bucket": 25
+  },
+  {
+    "durationMs": 2,
+    "bucket": 32
+  },
+  {
+    "durationMs": 10,
+    "bucket": 49
+  },
+  {
+    "durationMs": 12.5,
+    "bucket": 51
+  },
+  {
+    "durationMs": 30,
+    "bucket": 60
+  },
+  {
+    "durationMs": 100,
+    "bucket": 73
+  },
+  {
+    "durationMs": 1234,
+    "bucket": 99
+  },
+  {
+    "durationMs": 3600000,
+    "bucket": 183
+  },
+  {
+    "durationMs": 20000000,
+    "bucket": 200
+  },
+  {
+    "durationMs": 1000000000000.0,
+    "bucket": 200
+  }
+]
