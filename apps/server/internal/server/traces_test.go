@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/tkwsa/hotaru/apps/server/internal/protocol"
 )
@@ -41,6 +42,21 @@ func TestListsTracesThatWereNeverPublished(t *testing.T) {
 	}
 }
 
+func TestListsTracesOfTheLastMilliseconds(t *testing.T) {
+	s := New(Options{HistorySize: 10})
+	for id, age := range map[string]time.Duration{"recent": time.Second, "old": time.Hour} {
+		recorded := call(id, "web", "api")
+		recorded.TraceID = id
+		recorded.StartedAt = time.Now().Add(-age).UnixMilli()
+		if err := s.Record(recorded); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := getTraces(t, s, "?last=60000").Traces; len(got) != 1 || got[0].TraceID != "recent" {
+		t.Errorf("traces of the last minute = %+v, want only the recent one", got)
+	}
+}
+
 func TestTellsThatThereIsNoHistory(t *testing.T) {
 	if got := getTraces(t, New(Options{}), ""); got.Enabled {
 		t.Errorf("response = %+v, want enabled to be false", got)
@@ -51,7 +67,7 @@ func TestRejectsInvalidTraceQueries(t *testing.T) {
 	s := New(Options{HistorySize: 1})
 	for _, query := range []string{
 		"from=a", "to=a", "from=2&to=1", "from=1&to=1", "from=-1", "to=0", "failed=maybe",
-		"limit=0", "limit=-1", "limit=a", "before=1", "before=a.b", "before=1.",
+		"last=0", "last=a", "last=1&from=1", "limit=0", "limit=-1", "limit=a", "before=1", "before=a.b", "before=1.",
 	} {
 		if code := get(t, s, "/api/traces?"+query, "").Code; code != http.StatusBadRequest {
 			t.Errorf("GET /api/traces?%s = %d, want 400", query, code)

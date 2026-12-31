@@ -1,5 +1,6 @@
 import type { CommunicationEvent, CommunicationEventListener } from "./communication-event.ts";
 import type { FetchLogs } from "./log-record.ts";
+import type { FetchTraces } from "./trace-summary.ts";
 
 /** 記録に残っているトレースの通信を取り出す。無ければ空。取り出せなければ reject する */
 export type FindTraceEvents = (
@@ -30,6 +31,7 @@ export type FetchEvents = (from: number, to: number, signal: AbortSignal) => Pro
 /** 通信の履歴。サーバーが持つものと、デモでブラウザが持つものがある */
 export type History = {
   findTraceEvents: FindTraceEvents;
+  fetchTraces: FetchTraces;
   fetchTimeline: (signal: AbortSignal) => Promise<Timeline>;
   fetchEvents: FetchEvents;
   fetchLogs: FetchLogs;

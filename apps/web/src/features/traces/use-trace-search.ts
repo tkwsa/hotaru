@@ -25,6 +25,11 @@ export function useTraceSearch(
   useEffect(function rememberView() {
     latestView.current = view;
   });
+  useEffect(function abandonOnUnmount() {
+    return function abandon() {
+      pending.current?.abort();
+    };
+  }, []);
 
   function cancel(): void {
     pending.current?.abort();

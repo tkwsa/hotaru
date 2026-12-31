@@ -22,7 +22,7 @@ function call(traceId: string, overrides: Partial<CommunicationEvent> = {}): Com
 }
 
 function ids(buffer: TraceBuffer, selection = NODE_A, errorsOnly = false, limit = 10): string[] {
-  return buffer.find({ selection, errorsOnly, limit }).map((trace) => trace.id);
+  return buffer.find({ selection, errorsOnly, from: 0, limit }).map((trace) => trace.id);
 }
 
 describe("TraceBuffer", () => {
@@ -33,7 +33,7 @@ describe("TraceBuffer", () => {
     }
     expect(ids(buffer)).toEqual(["t2", "t1"]);
     expect(
-      buffer.find({ selection: NODE_A, errorsOnly: false, limit: 10 })[1]?.events,
+      buffer.find({ selection: NODE_A, errorsOnly: false, from: 0, limit: 10 })[1]?.events,
     ).toHaveLength(2);
     expect(ids(buffer, NODE_A, false, 1)).toEqual(["t2"]);
   });
@@ -55,10 +55,19 @@ describe("TraceBuffer", () => {
     expect(ids(buffer, NODE_A, true)).toEqual(["t1"]);
   });
 
+  it("leaves out traces whose calls started too early", () => {
+    const buffer = new TraceBuffer();
+    buffer.record(call("early", { startedAt: 100 }));
+    buffer.record(call("late", { startedAt: 200 }));
+    const query = { selection: NODE_A, errorsOnly: false, limit: 10 };
+    expect(buffer.find({ ...query, from: 0 })).toHaveLength(2);
+    expect(buffer.find({ ...query, from: 200 }).map(({ id }) => id)).toEqual(["late"]);
+  });
+
   it("drops the oldest trace over the limit, but not the pinned one", () => {
     const buffer = new TraceBuffer(2);
     buffer.record(call("t1"));
-    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, limit: 1 });
+    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, from: 0, limit: 1 });
     buffer.pin(first);
     buffer.record(call("t2"));
     buffer.record(call("t3"));
@@ -74,7 +83,7 @@ describe("TraceBuffer", () => {
   it("takes back a trace that was dropped before it was pinned", () => {
     const buffer = new TraceBuffer(1);
     buffer.record(call("t1"));
-    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, limit: 1 });
+    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, from: 0, limit: 1 });
     buffer.record(call("t2"));
     buffer.pin(first);
     buffer.record(call("t1", { id: "x" }));
@@ -85,7 +94,7 @@ describe("TraceBuffer", () => {
   it("keeps following a trace that was dropped and started again before it was pinned", () => {
     const buffer = new TraceBuffer(1);
     buffer.record(call("t1"));
-    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, limit: 1 });
+    const [first] = buffer.find({ selection: NODE_A, errorsOnly: false, from: 0, limit: 1 });
     buffer.record(call("t2"));
     buffer.record(call("t1", { id: "late", status: "error" }));
     buffer.pin(first);

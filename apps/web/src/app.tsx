@@ -95,7 +95,7 @@ export function App() {
           onDismiss={dismiss}
         />
       )}
-      <InspectorPanel inspector={inspector} fetchLogs={HISTORY.fetchLogs} />
+      <InspectorPanel inspector={inspector} history={HISTORY} />
       <TimeBar history={HISTORY} view={VIEW} />
     </main>
   );

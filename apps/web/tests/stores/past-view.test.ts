@@ -21,7 +21,12 @@ function call(id: string): CommunicationEvent {
   };
 }
 
-const ROUTE = { selection: { kind: "node", id: "a" }, errorsOnly: false, limit: 10 } as const;
+const ROUTE = {
+  selection: { kind: "node", id: "a" },
+  errorsOnly: false,
+  from: 0,
+  limit: 10,
+} as const;
 
 describe("ViewSource", () => {
   it("replaces the live events while the past is shown", () => {

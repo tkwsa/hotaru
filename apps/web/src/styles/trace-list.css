@@ -1,5 +1,7 @@
 .trace-list-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: baseline;
   justify-content: space-between;
 }
@@ -18,4 +20,34 @@
 .trace-row-errors {
   grid-column: 1 / -1;
   color: var(--error-text);
+}
+
+.trace-list-header select {
+  margin-left: auto;
+  border: 1px solid var(--wanoiro-border);
+  border-radius: 4px;
+  background: var(--wanoiro-surface);
+  color: inherit;
+  font: inherit;
+}
+
+/* 空でも消さない。消すと、次に出した文が読み上げられないことがある */
+.trace-list-status {
+  margin: 0;
+  color: var(--wanoiro-muted);
+}
+
+.trace-list-end:focus {
+  outline: none;
+}
+
+.trace-more {
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--wanoiro-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }

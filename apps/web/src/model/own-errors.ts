@@ -1,6 +1,15 @@
+import type { CommunicationEvent } from "./communication-event.ts";
 import { endsOf } from "./grouping.ts";
 import type { Selection } from "./selection.ts";
 import type { TraceTimeline } from "./trace-timeline.ts";
+
+/** 選んだサービスかホストが受けた通信、または選んだ経路の通信か */
+export function isOwnCall(selection: Selection, event: CommunicationEvent): boolean {
+  const { source, target } = endsOf(event, selection.kind === "host" ? "host" : "service");
+  return selection.kind === "edge"
+    ? selection.source === source && selection.target === target
+    : selection.id === target;
+}
 
 /**
  * トレースの失敗のうち、選んだサービスかホストが受けた通信、または選んだ経路で起きた件数。
@@ -16,12 +25,7 @@ export function countOwnErrors(
   for (const event of events) {
     if (event.status === "error") {
       known += 1;
-      const { source, target } = endsOf(event, selection.kind === "host" ? "host" : "service");
-      const isOwn =
-        selection.kind === "edge"
-          ? selection.source === source && selection.target === target
-          : selection.id === target;
-      own += isOwn ? 1 : 0;
+      own += isOwnCall(selection, event) ? 1 : 0;
     }
   }
   return known === errorCount && !isCountCapped ? own : undefined;
