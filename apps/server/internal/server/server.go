@@ -65,8 +65,8 @@ func New(opts Options) *Server {
 		mux.Handle("POST /mcp", tools)
 		mux.Handle("GET /mcp", tools)
 	}
-	if opts.WebDir != "" {
-		mux.Handle("GET /", http.FileServer(http.Dir(opts.WebDir)))
+	if opts.Web != nil {
+		mux.Handle("GET /", webHandler(opts.Web))
 	}
 	s.handler = hostGuard{allowed: opts.AllowedHosts, next: mux}
 	return s

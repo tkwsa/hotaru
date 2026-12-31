@@ -1,6 +1,8 @@
 # The hotaru image: the Go server, which also serves the web UI, so the
 # browser reaches the WebSocket on the same origin.
 #
+# Releases publish it as ghcr.io/tkwsa/hotaru. To build it yourself:
+#
 #   docker build -t hotaru .
 #   docker run --rm -p 127.0.0.1:8080:8080 -p 127.0.0.1:4319:4319 hotaru
 #
@@ -26,14 +28,18 @@ WORKDIR /src/apps/server
 COPY apps/server/go.mod apps/server/go.sum ./
 RUN go mod download
 COPY apps/server ./
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/hotaru-server ./cmd/hotaru-server
+COPY tools/release/embed-web.sh /src/tools/release/
+COPY --from=web /src/apps/web/dist /web
+RUN /src/tools/release/embed-web.sh /web
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -tags webui \
+  -ldflags="-s -w -X main.version=$VERSION" -o /out/hotaru ./cmd/hotaru-server
 
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.source="https://github.com/tkwsa/hotaru" \
       org.opencontainers.image.licenses="MIT"
-COPY --from=server /out/hotaru-server /hotaru-server
-COPY --from=web /src/apps/web/dist /web
+COPY --from=server /out/hotaru /hotaru
 EXPOSE 8080 4319
 # Listen on every interface: inside a container, localhost is unreachable
 # from outside. Publish the ports on 127.0.0.1 to keep them off the network.
-ENTRYPOINT ["/hotaru-server", "-addr", ":8080", "-otlp-addr", ":4319", "-web-dir", "/web"]
+ENTRYPOINT ["/hotaru", "-addr", ":8080", "-otlp-addr", ":4319"]
