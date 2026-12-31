@@ -1,6 +1,7 @@
 import type { CommunicationEvent } from "../model/communication-event.ts";
-import { FailureWindow, type RecentFailures } from "../model/failure-window.ts";
+import { FailureWindow } from "../model/failure-window.ts";
 import { IncidentDetector } from "../model/incident.ts";
+import type { RecentFailures } from "../model/service-failures.ts";
 
 const IS_SERVER = import.meta.env.MODE === "server";
 

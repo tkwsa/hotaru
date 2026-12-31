@@ -134,7 +134,7 @@ func TestEncodeStatsMatchesFixtureAndSchema(t *testing.T) {
 	})
 	counter.HoldBack()
 	got, err := EncodeStats(counter.Take(), []failures.Service{{
-		Service: "order-service", FailureCount: 6, CallCount: 20, Since: 1765713600000,
+		Service: "order-service", FailureCount: 6, Estimated: true, CallCount: 20, Since: 1765713600000,
 		TraceID: failedOrder.TraceID, Affected: []string{"api-gateway"},
 		Routes: []topology.Edge{{Source: "api-gateway", Target: "order-service"}},
 	}})

@@ -22,7 +22,7 @@ export function IncidentBanner({
 }: IncidentBannerProps) {
   const { incident: t, traces } = useMessages();
   const locale = useLocale(selectLocale);
-  const { cause, failureCount, callCount, since, affected, traceId } = incident;
+  const { cause, failureCount, estimated, callCount, since, affected, traceId } = incident;
   const { status, search } = useTraceSearch(findInHistory, inspector, openUnderCause);
   const statusText = {
     idle: "",
@@ -44,7 +44,7 @@ export function IncidentBanner({
         <h2>{t.title(cause)}</h2>
       </div>
       <p>
-        {t.summary(failureCount, callCount)}
+        {t.summary(failureCount, callCount, estimated)}
         {" / "}
         <span className="incident-since">
           {t.since(new Date(since).toLocaleTimeString(locale))}
@@ -52,6 +52,7 @@ export function IncidentBanner({
       </p>
       {affected.length > 0 && <p>{t.affected(affected)}</p>}
       <p className="incident-basis">{t.basis(SETTLE_SECONDS)}</p>
+      {estimated && <p className="incident-basis">{t.estimated}</p>}
       <div className="incident-actions">
         <button type="button" onClick={search.bind(undefined, traceId)}>
           {t.openTrace}

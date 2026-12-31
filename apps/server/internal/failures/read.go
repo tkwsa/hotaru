@@ -14,9 +14,11 @@ const maxServices = 200
 
 // Service has the recent failures that began at one service.
 type Service struct {
-	Service string `json:"service"`
-	// FailureCount is estimated from a sample of the traces if there are too many.
-	FailureCount int `json:"failureCount"`
+	Service      string `json:"service"`
+	FailureCount int    `json:"failureCount"`
+	// Estimated is true if FailureCount is worked out from a sample of the
+	// traces, because there were too many to keep.
+	Estimated bool `json:"estimated"`
 	// CallCount is every call the service took in the same time.
 	CallCount int `json:"callCount"`
 	// Since is when the first of the failures started, in Unix milliseconds.
@@ -38,7 +40,8 @@ func (w *Window) Read(now time.Time) []Service {
 	// Kept for longer than the window on both ends, so that a failure and its
 	// caller do not leave one after the other.
 	w.expire(second - windowSeconds - w.settle*2)
-	w.widen()
+	w.sample.advance(second, w.settle)
+	w.widen(second)
 	services := []Service{}
 	if len(w.failures) == 0 {
 		return services
@@ -48,7 +51,7 @@ func (w *Window) Read(now time.Time) []Service {
 	g := link(w.failures, w.succeeded)
 	for service, origins := range w.origins(g, from, to) {
 		found := Service{
-			Service: service, CallCount: w.count(service, from, to),
+			Service: service, CallCount: w.count(service, from, to), Estimated: w.sample.thinnedAt >= from,
 			Since: origins[0].startedAt, TraceID: origins[len(origins)-1].traceID,
 		}
 		for _, f := range origins {
@@ -72,7 +75,7 @@ func (w *Window) origins(g graph, from, to int64) map[string][]*failure {
 	}
 	origins := map[string][]*failure{}
 	for _, f := range w.failures {
-		if f.second >= from && f.second < to && !passedOn[f] {
+		if f.second >= from && f.second < to && f.weight > 0 && !passedOn[f] {
 			origins[f.route.Target] = append(origins[f.route.Target], f)
 		}
 	}

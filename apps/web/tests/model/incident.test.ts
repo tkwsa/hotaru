@@ -72,6 +72,7 @@ describe("IncidentDetector", () => {
     expect(detector.check()).toEqual({
       cause: "db",
       failureCount: 6,
+      estimated: false,
       callCount: 6,
       since: START,
       traceId: "t11",

@@ -57,15 +57,17 @@ func (w *Window) Add(e event.CommunicationEvent, now time.Time) {
 		w.calls[second] = counts
 	}
 	counts[e.Target]++
+	w.sample.advance(second, w.settle)
 	if !w.sample.has(e.TraceID) {
 		return
 	}
 	if e.Status == event.StatusError {
-		w.failures = append(w.failures, newFailure(e, second, w.sample.weight()))
+		w.failures = append(w.failures, newFailure(e, second, w.sample.weightOf(e.TraceID)))
 	} else {
 		w.succeeded[spanKey{e.TraceID, cmp.Or(e.CalleeSpanID, e.SpanID)}] = second
 	}
 	w.fit()
+	w.sample.advance(second, w.settle)
 }
 
 // expire forgets what arrived before oldest. w.mu must be held.

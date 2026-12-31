@@ -1,5 +1,5 @@
 import type { CallEnds, CommunicationEvent } from "./communication-event.ts";
-import type { RecentFailures } from "./failure-window.ts";
+import type { RecentFailures } from "./service-failures.ts";
 import type { TrafficSummary } from "./traffic-summary.ts";
 
 /** 1 つの経路の、ある期間の通信の集計。両端が動いている場所ごとに分かれている */
