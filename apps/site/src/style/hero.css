@@ -32,16 +32,6 @@
   letter-spacing: 0.02em;
 }
 
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--glow);
-  box-shadow:
-    0 0 12px var(--glow),
-    0 0 24px var(--glow);
-}
-
 .nav-link {
   color: var(--muted);
   text-decoration: none;
