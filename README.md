@@ -1,3 +1,5 @@
+<img src="apps/web/public/icon-192.png" alt="" width="96" height="96">
+
 # hotaru
 
 [![CI](https://github.com/tkwsa/hotaru/actions/workflows/ci.yml/badge.svg)](https://github.com/tkwsa/hotaru/actions/workflows/ci.yml)
